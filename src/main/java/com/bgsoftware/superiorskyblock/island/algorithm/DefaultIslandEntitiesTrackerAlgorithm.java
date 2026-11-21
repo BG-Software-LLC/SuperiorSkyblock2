@@ -202,16 +202,14 @@ public class DefaultIslandEntitiesTrackerAlgorithm implements IslandEntitiesTrac
         }
 
         Key blockKey = EntityBlockMapper.getBlockFromEntity(entityKey);
+        if (blockKey == null)
+            return false;
 
-        if (blockKey != null) {
-            boolean hasBlockValue = plugin.getBlockValues().getBlockValue(blockKey) != BlockValue.ZERO;
-            boolean hasBlockLimit = island.getBlockLimit(blockKey) != IslandUpgradeConstants.NO_LIMIT_VALUE;
-            boolean isValuesMenu = plugin.getBlockValues().isValuesMenu(blockKey);
+        boolean hasBlockValue = plugin.getBlockValues().getBlockValue(blockKey) != BlockValue.ZERO;
+        boolean hasBlockLimit = island.getBlockLimit(blockKey) != IslandUpgradeConstants.NO_LIMIT_VALUE;
+        boolean isValuesMenu = plugin.getBlockValues().isValuesMenu(blockKey);
 
-            return hasBlockValue || hasBlockLimit || isValuesMenu;
-        }
-
-        return false;
+        return hasBlockValue || hasBlockLimit || isValuesMenu;
     }
 
 }

@@ -23,14 +23,7 @@ public class EntityBlockMapper {
         registerMinecart(ConstantKeys.HOPPER, EntityType.MINECART_HOPPER, "HOPPER_MINECART");
         registerMinecart(ConstantKeys.MOB_SPAWNER, EntityType.MINECART_MOB_SPAWNER);
         registerMinecart(ConstantKeys.TNT, EntityType.MINECART_TNT, "TNT_MINECART", "EXPLOSIVE_MINECART");
-        registerChestBoats(
-                new String[]{"ACACIA_CHEST_BOAT", "BAMBOO_CHEST_RAFT", "BIRCH_CHEST_BOAT", "CHERRY_CHEST_BOAT",
-                        "DARK_OAK_CHEST_BOAT", "JUNGLE_CHEST_BOAT", "MANGROVE_CHEST_BOAT", "OAK_CHEST_BOAT",
-                        "PALE_OAK_CHEST_BOAT", "SPRUCE_CHEST_BOAT", "CHEST_BOAT"},
-                new String[]{"ACACIA_CHEST_BOAT", "BAMBOO_CHEST_RAFT", "BIRCH_CHEST_BOAT", "CHERRY_CHEST_BOAT",
-                        "DARK_OAK_CHEST_BOAT", "JUNGLE_CHEST_BOAT", "MANGROVE_CHEST_BOAT", "OAK_CHEST_BOAT",
-                        "PALE_OAK_CHEST_BOAT", "SPRUCE_CHEST_BOAT"}
-        );
+        registerChestBoats();
     }
 
     @Nullable
@@ -53,40 +46,26 @@ public class EntityBlockMapper {
 
         for (String materialName : materialNames) {
             Key materialKey = getMaterialKey(materialName);
-
             if (materialKey != null) {
                 ITEM_TO_BLOCK.put(materialKey, blockKey);
             }
         }
     }
 
-    private static void registerChestBoats(String[] entityTypeNames, String[] materialNames) {
-        for (String entityTypeName : entityTypeNames) {
-            Key entityTypeKey = getEntityTypeKey(entityTypeName);
-
-            if (entityTypeKey != null) {
-                ENTITY_TO_BLOCK.put(entityTypeKey, ConstantKeys.CHEST);
+    private static void registerChestBoats() {
+        for (EntityType entityType : EntityType.values()) {
+            String entityTypeName = entityType.name();
+            if (entityTypeName.endsWith("CHEST_BOAT") || entityTypeName.endsWith("CHEST_RAFT")) {
+                ENTITY_TO_BLOCK.put(Keys.of(entityType), ConstantKeys.CHEST);
             }
         }
 
-        for (String materialName : materialNames) {
-            Key materialKey = getMaterialKey(materialName);
-
-            if (materialKey != null) {
-                ITEM_TO_BLOCK.put(materialKey, ConstantKeys.CHEST);
+        for (Material material : Material.values()) {
+            String materialName = material.name();
+            if (!materialName.startsWith("LEGACY_") && (materialName.endsWith("CHEST_BOAT") || materialName.endsWith("CHEST_RAFT"))) {
+                ITEM_TO_BLOCK.put(Keys.of(material), ConstantKeys.CHEST);
             }
         }
-    }
-
-    @Nullable
-    private static Key getEntityTypeKey(String... names) {
-        EntityType entityType = EnumHelper.getEnum(EntityType.class, names);
-
-        if (entityType != null) {
-            return Keys.of(entityType);
-        }
-
-        return null;
     }
 
     @Nullable

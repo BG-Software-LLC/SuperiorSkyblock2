@@ -320,9 +320,11 @@ public class WorldRecordServiceImpl implements WorldRecordService, IService {
             return RecordResult.ENTITY_CANNOT_BE_TRACKED;
         }
 
+        Key entityKey = Keys.of(entity);
+
         RecordResult recordResult;
         try (ObjectsPools.Wrapper<Location> wrapper = ObjectsPools.LOCATION.obtain()) {
-            recordResult = recordEntityDespawnInternal(Keys.of(entity), entity.getLocation(wrapper.getHandle()));
+            recordResult = recordEntityDespawnInternal(entityKey, entity.getLocation(wrapper.getHandle()));
         }
 
         if (recordResult != RecordResult.SUCCESS) {
@@ -330,7 +332,7 @@ public class WorldRecordServiceImpl implements WorldRecordService, IService {
         }
 
         if (plugin.getSettings().isCountEntitiesAsBlocks() && BukkitEntities.canHaveBlock(entity.getType())) {
-            Key blockKey = EntityBlockMapper.getBlockFromEntity(Keys.of(entity));
+            Key blockKey = EntityBlockMapper.getBlockFromEntity(entityKey);
 
             if (blockKey != null) {
                 try (ObjectsPools.Wrapper<Location> wrapper = ObjectsPools.LOCATION.obtain()) {
