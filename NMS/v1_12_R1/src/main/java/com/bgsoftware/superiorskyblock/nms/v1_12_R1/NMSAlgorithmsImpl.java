@@ -40,6 +40,7 @@ import org.bukkit.entity.FallingBlock;
 import org.bukkit.event.inventory.InventoryType;
 import org.bukkit.inventory.Inventory;
 import org.bukkit.inventory.InventoryHolder;
+import org.bukkit.inventory.ItemStack;
 import org.bukkit.inventory.meta.ItemMeta;
 import org.bukkit.inventory.meta.PotionMeta;
 import org.bukkit.potion.PotionEffect;
@@ -53,6 +54,8 @@ public class NMSAlgorithmsImpl implements NMSAlgorithms {
     private static final ReflectField<String> TITLE_FIELD = new ReflectField<String>(
             new ClassInfo("inventory.CraftInventoryCustom$MinecraftInventory",
                     ClassInfo.PackageType.CRAFTBUKKIT), String.class, "title").removeFinal();
+    private static final ReflectField<Object> MINECRAFT_SERVER_TPS1 = new ReflectField<>(
+            MinecraftServer.class, Object.class, "tps1");
 
     private static final Enchantment GLOW_ENCHANT = initializeGlowEnchantment();
 
@@ -154,6 +157,12 @@ public class NMSAlgorithmsImpl implements NMSAlgorithms {
     }
 
     @Override
+    public boolean canPlaceBookIntoLectern(org.bukkit.block.Block lectern, ItemStack book) {
+        // Does not exist
+        return false;
+    }
+
+    @Override
     public void setCustomModel(ItemMeta itemMeta, int customModel) {
         // Doesn't exist
     }
@@ -204,12 +213,11 @@ public class NMSAlgorithmsImpl implements NMSAlgorithms {
 
     @Override
     public double getCurrentTps() {
-        try {
+        if (MINECRAFT_SERVER_TPS1.isValid())
             return MinecraftServer.getServer().tps1.getAverage();
-        } catch (Throwable error) {
-            //noinspection removal
-            return MinecraftServer.getServer().recentTps[0];
-        }
+
+        //noinspection removal
+        return MinecraftServer.getServer().recentTps[0];
     }
 
     @Override
