@@ -66,8 +66,8 @@ public class SUpgradeLevel implements UpgradeLevel {
     private final Value<OptionalInt> coopLimit;
     private final Value<OptionalInt> borderSize;
     private final Value<KeyMap<Integer>> blockLimits;
-    private final Value<Map<String, Integer>> blockCategoryLimits;
-    private final Value<Map<String, Integer>> entityCategoryLimits;
+    private final Value<KeyMap<Integer>> blockCategoryLimits;
+    private final Value<KeyMap<Integer>> entityCategoryLimits;
     private final Value<KeyMap<Integer>> entityLimits;
     private final Value<EnumerateMap<Dimension, Map<Key, Integer>>> generatorRates;
     private final Value<Map<PotionEffectType, Integer>> islandEffects;
@@ -81,8 +81,9 @@ public class SUpgradeLevel implements UpgradeLevel {
                          Value<OptionalDouble> cropGrowth, Value<OptionalDouble> spawnerRates, Value<OptionalDouble> mobDrops,
                          Value<OptionalInt> teamLimit, Value<OptionalInt> warpsLimit, Value<OptionalInt> coopLimit,
                          Value<OptionalInt> borderSize, Value<KeyMap<Integer>> blockLimits,
-                         Value<Map<String, Integer>> blockCategoryLimits, Value<Map<String, Integer>> entityCategoryLimits,
-                         Value<KeyMap<Integer>> entityLimits, Value<EnumerateMap<Dimension, Map<Key, Integer>>> generatorRates,
+                         Value<KeyMap<Integer>> blockCategoryLimits, Value<KeyMap<Integer>> entityLimits,
+                         Value<KeyMap<Integer>> entityCategoryLimits,
+                         Value<EnumerateMap<Dimension, Map<Key, Integer>>> generatorRates,
                          Value<Map<PotionEffectType, Integer>> islandEffects, Value<Optional<BigDecimal>> bankLimit,
                          Value<Int2IntMapView> roleLimits) {
         this.level = level;
@@ -224,13 +225,13 @@ public class SUpgradeLevel implements UpgradeLevel {
         return convertCategoryLimits(this.entityCategoryLimits.get(), plugin.getSettings().getEntityCategoriesMapping());
     }
 
-    private static Map<KeyCategory, Integer> convertCategoryLimits(Map<String, Integer> limits, SettingsManager.CategoriesMapper mapper) {
+    private static Map<KeyCategory, Integer> convertCategoryLimits(KeyMap<Integer> limits, SettingsManager.CategoriesMapper mapper) {
         if (limits.isEmpty())
             return Collections.emptyMap();
 
         Map<KeyCategory, Integer> converted = new LinkedHashMap<>();
-        for (Map.Entry<String, Integer> entry : limits.entrySet()) {
-            KeyCategory category = mapper.getCategoryByName(entry.getKey());
+        for (Map.Entry<Key, Integer> entry : limits.entrySet()) {
+            KeyCategory category = mapper.getCategoryByName(entry.getKey().toString());
             if (category != null)
                 converted.put(category, entry.getValue());
         }
@@ -386,13 +387,13 @@ public class SUpgradeLevel implements UpgradeLevel {
         return convertCategoryLimitsToUpgradeValues(this.entityCategoryLimits.get());
     }
 
-    private static Map<KeyCategoryId, IntValue> convertCategoryLimitsToUpgradeValues(Map<String, Integer> limits) {
+    private static Map<KeyCategoryId, IntValue> convertCategoryLimitsToUpgradeValues(KeyMap<Integer> limits) {
         if (limits.isEmpty())
             return Collections.emptyMap();
 
         Map<KeyCategoryId, IntValue> converted = new LinkedHashMap<>();
-        for (Map.Entry<String, Integer> entry : limits.entrySet()) {
-            KeyCategoryId id = KeyCategoryId.getByName(entry.getKey());
+        for (Map.Entry<Key, Integer> entry : limits.entrySet()) {
+            KeyCategoryId id = KeyCategoryId.getByName(entry.getKey().toString());
             if (id != null)
                 converted.put(id, IntValue.syncedFixed(entry.getValue()));
         }

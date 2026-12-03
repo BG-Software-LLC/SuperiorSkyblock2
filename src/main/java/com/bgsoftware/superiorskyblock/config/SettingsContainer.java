@@ -27,7 +27,6 @@ import com.bgsoftware.superiorskyblock.core.formatting.impl.NumberFormatter;
 import com.bgsoftware.superiorskyblock.core.io.Resources;
 import com.bgsoftware.superiorskyblock.core.key.KeyIndicator;
 import com.bgsoftware.superiorskyblock.core.key.Keys;
-import com.bgsoftware.superiorskyblock.core.key.category.KeyCategoryId;
 import com.bgsoftware.superiorskyblock.core.key.map.KeyMaps;
 import com.bgsoftware.superiorskyblock.core.key.set.KeySets;
 import com.bgsoftware.superiorskyblock.core.logging.Log;
@@ -84,9 +83,9 @@ public class SettingsContainer {
     public final String islandCommand;
     public final int defaultIslandSize;
     public final KeyMap<Integer> defaultBlockLimits;
-    public final Map<String, Integer> defaultBlockCategoryLimits;
-    public final Map<String, Integer> defaultEntityCategoryLimits;
+    public final Map<Key, Integer> defaultBlockCategoryLimits;
     public final KeyMap<Integer> defaultEntityLimits;
+    public final Map<Key, Integer> defaultEntityCategoryLimits;
     public final EnumerateMap<Dimension, Map<Key, Integer>> defaultGenerator;
     public final int defaultWarpsLimit;
     public final int defaultTeamLimit;
@@ -278,30 +277,16 @@ public class SettingsContainer {
             }
         }
         this.defaultBlockLimits = KeyMaps.unmodifiableKeyMap(defaultBlockLimits);
-        Map<String, Integer> defaultBlockCategoryLimits = new ArrayMap<>();
+        KeyMap<Integer> defaultBlockCategoryLimits = KeyMaps.createArrayMap(KeyIndicator.MATERIAL);
         if (config.isConfigurationSection("default-values.block-category-limits")) {
             for (String blockCategoryName : config.getConfigurationSection("default-values.block-category-limits").getKeys(false)) {
                 int limit = config.getInt("default-values.block-category-limits." + blockCategoryName);
                 if (limit >= 0) {
-                    String categoryName = blockCategoryName.toUpperCase(Locale.ENGLISH);
-                    KeyCategoryId.getOrRegister(categoryName);
-                    defaultBlockCategoryLimits.put(categoryName, limit);
+                    defaultBlockCategoryLimits.put(Keys.ofMaterialAndData(blockCategoryName), limit);
                 }
             }
         }
-        this.defaultBlockCategoryLimits = Collections.unmodifiableMap(defaultBlockCategoryLimits);
-        Map<String, Integer> defaultEntityCategoryLimits = new ArrayMap<>();
-        if (config.isConfigurationSection("default-values.entity-category-limits")) {
-            for (String entityCategoryName : config.getConfigurationSection("default-values.entity-category-limits").getKeys(false)) {
-                int limit = config.getInt("default-values.entity-category-limits." + entityCategoryName);
-                if (limit >= 0) {
-                    String categoryName = entityCategoryName.toUpperCase(Locale.ENGLISH);
-                    KeyCategoryId.getOrRegister(categoryName);
-                    defaultEntityCategoryLimits.put(categoryName, limit);
-                }
-            }
-        }
-        this.defaultEntityCategoryLimits = Collections.unmodifiableMap(defaultEntityCategoryLimits);
+        this.defaultBlockCategoryLimits = KeyMaps.unmodifiableKeyMap(defaultBlockCategoryLimits);
         KeyMap<Integer> defaultEntityLimits = KeyMaps.createArrayMap(KeyIndicator.ENTITY_TYPE);
         if (config.isConfigurationSection("default-values.entity-limits")) {
             for (String entityName : config.getConfigurationSection("default-values.entity-limits").getKeys(false)) {
@@ -312,6 +297,16 @@ public class SettingsContainer {
             }
         }
         this.defaultEntityLimits = KeyMaps.unmodifiableKeyMap(defaultEntityLimits);
+        KeyMap<Integer> defaultEntityCategoryLimits =  KeyMaps.createArrayMap(KeyIndicator.ENTITY_TYPE);
+        if (config.isConfigurationSection("default-values.entity-category-limits")) {
+            for (String entityCategoryName : config.getConfigurationSection("default-values.entity-category-limits").getKeys(false)) {
+                int limit = config.getInt("default-values.entity-category-limits." + entityCategoryName);
+                if (limit >= 0) {
+                    defaultEntityCategoryLimits.put(Keys.ofEntityType(entityCategoryName), limit);
+                }
+            }
+        }
+        this.defaultEntityCategoryLimits = KeyMaps.unmodifiableKeyMap(defaultEntityCategoryLimits);
         Map<PotionEffectType, Integer> defaultIslandEffects = new ArrayMap<>();
         if (config.isConfigurationSection("default-values.island-effects")) {
             for (String effectName : config.getConfigurationSection("default-values.island-effects").getKeys(false)) {
@@ -655,6 +650,16 @@ public class SettingsContainer {
         cacheSchematics = config.getBoolean("cache-schematics", true);
         blockCategories = loadBlockCategories(plugin);
         entityCategories = loadEntityCategories(plugin);
+        for (Key blockCategory : this.defaultBlockCategoryLimits.keySet()) {
+            String blockCategoryName = blockCategory.toString();
+            if (blockCategories.getCategoryByName(blockCategoryName) == null)
+                Log.warnFromFile("config.yml", "Invalid block category ", blockCategoryName, " in default-values, skipping...");
+        }
+        for (Key entityCategory : this.defaultEntityCategoryLimits.keySet()) {
+            String entityCategoryName = entityCategory.toString();
+            if (entityCategories.getCategoryByName(entityCategoryName) == null)
+                Log.warnFromFile("config.yml", "Invalid entity category ", entityCategoryName, " in default-values, skipping...");
+        }
     }
 
     private void loadDimensions(ConfigurationSection dimensionsSection) throws ManagerLoadException {

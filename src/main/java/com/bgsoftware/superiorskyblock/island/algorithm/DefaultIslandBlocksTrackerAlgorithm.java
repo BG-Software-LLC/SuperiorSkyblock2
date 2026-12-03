@@ -15,6 +15,7 @@ import com.bgsoftware.superiorskyblock.core.key.category.KeyCategoryId;
 import com.bgsoftware.superiorskyblock.core.key.map.KeyMaps;
 import com.bgsoftware.superiorskyblock.core.key.MaterialKeySource;
 import com.bgsoftware.superiorskyblock.core.key.types.MaterialKey;
+import com.bgsoftware.superiorskyblock.core.key.types.SpawnerKey;
 import com.bgsoftware.superiorskyblock.core.logging.Debug;
 import com.bgsoftware.superiorskyblock.core.logging.Log;
 import com.bgsoftware.superiorskyblock.core.threads.Synchronized;
@@ -56,6 +57,8 @@ public class DefaultIslandBlocksTrackerAlgorithm implements IslandBlocksTrackerA
         if (amount.compareTo(BigInteger.ZERO) == 0)
             return false;
 
+        Key individualKey = getIndividualKey(key);
+
         if (!ServerVersion.isLegacy() && key instanceof MaterialKey &&
                 ((MaterialKey) key).getMaterialKeySource() == MaterialKeySource.ITEM)
             key = ((MaterialKey) key).toGlobalKey();
@@ -69,7 +72,7 @@ public class DefaultIslandBlocksTrackerAlgorithm implements IslandBlocksTrackerA
         if (increaseAmount || hasBlockLimit || valuesMenu || hasBlockCategoryLimit(key)) {
             Log.debug(Debug.BLOCK_PLACE, island.getOwner().getName(), key, amount);
 
-            addIndividualCounts(key, amount);
+            addIndividualCounts(individualKey, amount);
             addCounts(key, amount);
 
             return true;
@@ -86,6 +89,8 @@ public class DefaultIslandBlocksTrackerAlgorithm implements IslandBlocksTrackerA
         if (amount.compareTo(BigInteger.ZERO) == 0)
             return false;
 
+        Key individualKey = getIndividualKey(key);
+
         if (!ServerVersion.isLegacy() && key instanceof MaterialKey &&
                 ((MaterialKey) key).getMaterialKeySource() == MaterialKeySource.ITEM)
             key = ((MaterialKey) key).toGlobalKey();
@@ -100,7 +105,7 @@ public class DefaultIslandBlocksTrackerAlgorithm implements IslandBlocksTrackerA
         if (decreaseAmount || hasBlockLimit || valuesMenu || hasBlockCategoryLimit(key)) {
             Log.debug(Debug.BLOCK_BREAK, island.getOwner().getName(), key, amount);
 
-            removeIndividualCounts(key, amount);
+            removeIndividualCounts(individualKey, amount);
 
             Key valueKey = plugin.getBlockValues().getBlockKey(key);
             removeCounts(valueKey, amount);
@@ -256,6 +261,16 @@ public class DefaultIslandBlocksTrackerAlgorithm implements IslandBlocksTrackerA
         }
 
         return false;
+    }
+
+    // Individual counts keep the data of every key: a global key is counted as data 0 (STONE -> STONE:0).
+    private static Key getIndividualKey(Key key) {
+        if (!(key instanceof MaterialKey) || key instanceof SpawnerKey)
+            return key;
+
+        MaterialKey materialKey = (MaterialKey) key;
+        return materialKey.toGlobalKey() == materialKey ?
+                MaterialKey.of(materialKey.getMaterial(), (short) 0, MaterialKeySource.BLOCK) : materialKey;
     }
 
     private void addIndividualCounts(Key key, BigInteger amount) {

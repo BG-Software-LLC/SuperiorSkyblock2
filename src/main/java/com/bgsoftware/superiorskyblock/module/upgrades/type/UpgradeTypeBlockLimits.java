@@ -4,6 +4,7 @@ import com.bgsoftware.common.annotations.Nullable;
 import com.bgsoftware.superiorskyblock.SuperiorSkyblockPlugin;
 import com.bgsoftware.superiorskyblock.api.island.Island;
 import com.bgsoftware.superiorskyblock.api.key.Key;
+import com.bgsoftware.superiorskyblock.api.key.KeyCategory;
 import com.bgsoftware.superiorskyblock.commands.ISuperiorCommand;
 import com.bgsoftware.superiorskyblock.core.Materials;
 import com.bgsoftware.superiorskyblock.core.ObjectsPools;
@@ -39,6 +40,7 @@ import org.bukkit.inventory.ItemStack;
 import org.bukkit.material.Directional;
 import org.bukkit.material.MaterialData;
 
+import java.math.BigInteger;
 import java.util.Arrays;
 import java.util.Collections;
 import java.util.List;
@@ -66,13 +68,30 @@ public class UpgradeTypeBlockLimits implements IUpgradeType {
     private boolean hasReachedLimit(Island island, Key key, @Nullable Player player) {
         if (island.hasReachedBlockLimit(key)) {
             if (player != null) {
-                Message.REACHED_BLOCK_LIMIT.send(player, Formatters.CAPITALIZED_FORMATTER.format(key.toString()));
+                KeyCategory blockCategory = getReachedBlockCategory(island, key);
+                if (blockCategory != null) {
+                    Message.REACHED_BLOCK_CATEGORY_LIMIT.send(player, Formatters.CAPITALIZED_FORMATTER.format(blockCategory.getName()));
+                } else {
+                    Message.REACHED_BLOCK_LIMIT.send(player, Formatters.CAPITALIZED_FORMATTER.format(key.toString()));
+                }
             }
 
             return true;
         }
 
         return false;
+    }
+
+    @Nullable
+    private KeyCategory getReachedBlockCategory(Island island, Key key) {
+        for (KeyCategory blockCategory : plugin.getSettings().getBlockCategoriesMapping().getCategories(key)) {
+            int categoryLimit = island.getBlockCategoryLimit(blockCategory);
+            if (categoryLimit >= 0 && island.getBlocksTracker().getBlockCategoryCount(blockCategory)
+                    .compareTo(BigInteger.valueOf(categoryLimit)) >= 0)
+                return blockCategory;
+        }
+
+        return null;
     }
 
     private class BlockLimitsListener implements Listener {

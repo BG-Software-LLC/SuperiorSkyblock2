@@ -64,6 +64,8 @@ public class PlaceholdersServiceImpl implements PlaceholdersService, IService {
 
     private static final Pattern BAN_INDEX_PLACEHOLDER_PATTERN = Pattern.compile("ban_(\\d+)");
     private static final Pattern BIOME_PLACEHOLDER_PATTERN = Pattern.compile("biome_(.+)");
+    private static final Pattern BLOCK_CATEGORY_COUNT_PLACEHOLDER_PATTERN = Pattern.compile("block_category_count_(.+)");
+    private static final Pattern BLOCK_CATEGORY_LIMIT_PLACEHOLDER_PATTERN = Pattern.compile("block_category_limit_(.+)");
     private static final Pattern BLOCK_COUNT_PLACEHOLDER_PATTERN = Pattern.compile("block_count_(.+)");
     private static final Pattern BLOCK_LEVEL_PLACEHOLDER_PATTERN = Pattern.compile("block_level_(.+)");
     private static final Pattern BLOCK_LIMIT_PLACEHOLDER_PATTERN = Pattern.compile("block_limit_(.+)");
@@ -74,8 +76,6 @@ public class PlaceholdersServiceImpl implements PlaceholdersService, IService {
     private static final Pattern COUNT_PLACEHOLDER_PATTERN = Pattern.compile("count_(.+)");
     private static final Pattern DATA_PLACEHOLDER_PATTERN = Pattern.compile("data_(.+)");
     private static final Pattern EFFECT_PLACEHOLDER_PATTERN = Pattern.compile("effect_(.+)");
-    private static final Pattern BLOCK_CATEGORY_COUNT_PLACEHOLDER_PATTERN = Pattern.compile("block_category_count_(.+)");
-    private static final Pattern BLOCK_CATEGORY_LIMIT_PLACEHOLDER_PATTERN = Pattern.compile("block_category_limit_(.+)");
     private static final Pattern ENTITY_CATEGORY_COUNT_PLACEHOLDER_PATTERN = Pattern.compile("entity_category_count_(.+)");
     private static final Pattern ENTITY_CATEGORY_LIMIT_PLACEHOLDER_PATTERN = Pattern.compile("entity_category_limit_(.+)");
     private static final Pattern ENTITY_COUNT_PLACEHOLDER_PATTERN = Pattern.compile("entity_count_(.+)");

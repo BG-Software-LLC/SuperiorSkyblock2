@@ -3320,12 +3320,36 @@ public interface Island extends Comparable<Island>, IMissionsHolder, IPersistent
 
         Map<SuperiorPlayer, Long> getUniqueVisitors();
 
+        /**
+         * Set the limit of a block category for the island.
+         *
+         * @param blockCategory The block category to set the limit for.
+         * @param limit         The limit to set.
+         * @return This builder.
+         */
         Builder setBlockCategoryLimit(KeyCategory blockCategory, int limit);
 
+        /**
+         * Get all the block category limits that were set for the island.
+         *
+         * @return The limits of the block categories.
+         */
         Map<KeyCategory, Integer> getBlockCategoryLimits();
 
+        /**
+         * Set the limit of an entity category for the island.
+         *
+         * @param entityCategory The entity category to set the limit for.
+         * @param limit          The limit to set.
+         * @return This builder.
+         */
         Builder setEntityCategoryLimit(KeyCategory entityCategory, int limit);
 
+        /**
+         * Get all the entity category limits that were set for the island.
+         *
+         * @return The limits of the entity categories.
+         */
         Map<KeyCategory, Integer> getEntityCategoryLimits();
 
         Builder setEntityLimit(Key entity, int limit);

@@ -38,14 +38,14 @@ public interface IslandEntitiesTrackerAlgorithm {
     Map<Key, Integer> getEntitiesCounts();
 
     /**
-     * Get the amount of entities that are on the island.
+     * Get the amount of entities that are on the island and belong to an entity category.
      *
      * @param entityCategory The entity category to check.
      */
     int getEntityCategoryCount(KeyCategory entityCategory);
 
     /**
-     * Get all the entities that are on the island.
+     * Get the amount of entities that are on the island for each entity category.
      */
     Map<KeyCategory, Integer> getEntityCategoryCounts();
 

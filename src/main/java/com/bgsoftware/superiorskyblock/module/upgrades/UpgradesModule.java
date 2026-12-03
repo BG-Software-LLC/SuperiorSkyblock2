@@ -4,6 +4,7 @@ import com.bgsoftware.common.annotations.Nullable;
 import com.bgsoftware.common.config.CommentedConfiguration;
 import com.bgsoftware.superiorskyblock.SuperiorSkyblockPlugin;
 import com.bgsoftware.superiorskyblock.api.commands.SuperiorCommand;
+import com.bgsoftware.superiorskyblock.api.config.SettingsManager;
 import com.bgsoftware.superiorskyblock.api.key.Key;
 import com.bgsoftware.superiorskyblock.api.key.KeyMap;
 import com.bgsoftware.superiorskyblock.api.upgrades.cost.UpgradeCost;
@@ -11,7 +12,6 @@ import com.bgsoftware.superiorskyblock.api.upgrades.cost.UpgradeCostLoadExceptio
 import com.bgsoftware.superiorskyblock.api.upgrades.cost.UpgradeCostLoader;
 import com.bgsoftware.superiorskyblock.api.world.Dimension;
 import com.bgsoftware.superiorskyblock.core.collections.ArrayMap;
-import com.bgsoftware.superiorskyblock.core.key.category.KeyCategoryId;
 import com.bgsoftware.superiorskyblock.core.collections.CollectionsFactory;
 import com.bgsoftware.superiorskyblock.core.collections.EnumerateMap;
 import com.bgsoftware.superiorskyblock.core.collections.view.Int2IntMapView;
@@ -274,8 +274,10 @@ public class UpgradesModule extends BuiltinModule<UpgradesModule.Configuration> 
                 plugin.getBlockValues().addCustomBlockKey(blockKey);
             }
         }
-        Map<String, Integer> blockCategoryLimits = readCategoryLimits(levelSection, "block-category-limits");
-        Map<String, Integer> entityCategoryLimits = readCategoryLimits(levelSection, "entity-category-limits");
+        KeyMap<Integer> blockCategoryLimits = readCategoryLimits(upgrade, level, levelSection,
+                "block-category-limits", plugin.getSettings().getBlockCategoriesMapping(), KeyIndicator.MATERIAL);
+        KeyMap<Integer> entityCategoryLimits = readCategoryLimits(upgrade, level, levelSection,
+                "entity-category-limits", plugin.getSettings().getEntityCategoriesMapping(), KeyIndicator.ENTITY_TYPE);
         KeyMap<Integer> entityLimits = KeyMaps.createArrayMap(KeyIndicator.ENTITY_TYPE);
         if (levelSection.isConfigurationSection("entity-limits")) {
             for (String entity : levelSection.getConfigurationSection("entity-limits").getKeys(false))
@@ -316,8 +318,10 @@ public class UpgradesModule extends BuiltinModule<UpgradesModule.Configuration> 
 
         SUpgradeLevel upgradeLevel = new SUpgradeLevel(level, upgradeCosts, commands, permission, requirements,
                 cropGrowth, spawnerRates, mobDrops, teamLimit, warpsLimit, coopLimit, borderSize,
-                Value.syncedFixed(blockLimits), Value.syncedFixed(blockCategoryLimits), Value.syncedFixed(entityCategoryLimits), Value.syncedFixed(entityLimits),
-                Value.syncedFixed(generatorRates), Value.syncedFixed(islandEffects), bankLimit, Value.syncedFixed(rolesLimits));
+                Value.syncedFixed(blockLimits), Value.syncedFixed(blockCategoryLimits),
+                Value.syncedFixed(entityLimits), Value.syncedFixed(entityCategoryLimits),
+                Value.syncedFixed(generatorRates), Value.syncedFixed(islandEffects), bankLimit,
+                Value.syncedFixed(rolesLimits));
 
         upgrade.addUpgradeLevel(level, upgradeLevel);
     }
@@ -382,14 +386,22 @@ public class UpgradesModule extends BuiltinModule<UpgradesModule.Configuration> 
         return OptionalInt.empty();
     }
 
-    private static Map<String, Integer> readCategoryLimits(ConfigurationSection levelSection, String sectionName) {
-        Map<String, Integer> limits = new ArrayMap<>();
+    private KeyMap<Integer> readCategoryLimits(SUpgrade upgrade, int level, ConfigurationSection levelSection,
+                                               String sectionName, SettingsManager.CategoriesMapper categoriesMapper,
+                                               KeyIndicator keyIndicator) {
+        KeyMap<Integer> limits = KeyMaps.createArrayMap(keyIndicator);
         ConfigurationSection section = levelSection.getConfigurationSection(sectionName);
         if (section != null) {
             for (String categoryName : section.getKeys(false)) {
                 String upperName = categoryName.toUpperCase(Locale.ENGLISH);
-                KeyCategoryId.getOrRegister(upperName);
-                limits.put(upperName, section.getInt(categoryName));
+                if (categoriesMapper.getCategoryByName(upperName) == null) {
+                    this.logger().w("Upgrade by name " + upgrade.getName() + " (level " + level + ") has invalid category " +
+                            categoryName + " in " + sectionName + ", skipping...");
+                    continue;
+                }
+                Key key = keyIndicator == KeyIndicator.ENTITY_TYPE ? Keys.ofEntityType(upperName) :
+                        Keys.ofMaterialAndData(upperName);
+                limits.put(key, section.getInt(categoryName));
             }
         }
         return limits;

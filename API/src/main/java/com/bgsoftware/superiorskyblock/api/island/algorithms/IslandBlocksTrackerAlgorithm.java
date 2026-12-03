@@ -49,7 +49,7 @@ public interface IslandBlocksTrackerAlgorithm {
 
     /**
      * Get block counts by the exact key each block was placed with, without value-key, limit-key or global-key aggregation.
-     * These are the counts stored in the database.
+     * Global material keys are counted with the data value 0. These are the counts stored in the database.
      */
     Map<Key, BigInteger> getIndividualBlockCounts();
 

@@ -4,6 +4,7 @@ import com.bgsoftware.common.annotations.Nullable;
 import com.bgsoftware.superiorskyblock.SuperiorSkyblockPlugin;
 import com.bgsoftware.superiorskyblock.api.island.Island;
 import com.bgsoftware.superiorskyblock.api.key.Key;
+import com.bgsoftware.superiorskyblock.api.key.KeyCategory;
 import com.bgsoftware.superiorskyblock.commands.ISuperiorCommand;
 import com.bgsoftware.superiorskyblock.core.EnumHelper;
 import com.bgsoftware.superiorskyblock.core.Materials;
@@ -107,13 +108,29 @@ public class UpgradeTypeEntityLimits implements IUpgradeType {
     private boolean hasReachedLimit(Island island, @Nullable Player player, Key entityKey) {
         if (island.hasReachedEntityLimit(entityKey).join()) {
             if (player != null) {
-                Message.REACHED_ENTITY_LIMIT.send(player, Formatters.CAPITALIZED_FORMATTER.format(entityKey.toString()));
+                KeyCategory entityCategory = getReachedEntityCategory(island, entityKey);
+                if (entityCategory != null) {
+                    Message.REACHED_ENTITY_CATEGORY_LIMIT.send(player, Formatters.CAPITALIZED_FORMATTER.format(entityCategory.getName()));
+                } else {
+                    Message.REACHED_ENTITY_LIMIT.send(player, Formatters.CAPITALIZED_FORMATTER.format(entityKey.toString()));
+                }
             }
 
             return true;
         }
 
         return false;
+    }
+
+    @Nullable
+    private KeyCategory getReachedEntityCategory(Island island, Key entityKey) {
+        for (KeyCategory entityCategory : plugin.getSettings().getEntityCategoriesMapping().getCategories(entityKey)) {
+            int categoryLimit = island.getEntityCategoryLimit(entityCategory);
+            if (categoryLimit >= 0 && island.getEntitiesTracker().getEntityCategoryCount(entityCategory) >= categoryLimit)
+                return entityCategory;
+        }
+
+        return null;
     }
 
     private class EntityLimitsListener implements Listener {
