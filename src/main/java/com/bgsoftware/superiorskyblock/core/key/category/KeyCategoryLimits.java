@@ -20,6 +20,10 @@ public class KeyCategoryLimits {
 
     private final Synchronized<EnumerateMap<KeyCategoryId, IntValue>> limits =
             Synchronized.of(new EnumerateMap<>(KeyCategoryId.values()));
+    @Nullable
+    private volatile CategoriesMapCache categoriesMapCache = null;
+    @Nullable
+    private volatile CategoriesMapCache customCategoriesMapCache = null;
 
     @Nullable
     public IntValue get(KeyCategoryId id) {
@@ -73,6 +77,11 @@ public class KeyCategoryLimits {
             if (map.isEmpty())
                 return Collections.emptyMap();
 
+            long stamp = this.limits.stamp();
+            CategoriesMapCache cache = customOnly ? this.customCategoriesMapCache : this.categoriesMapCache;
+            if (cache != null && cache.stamp == stamp && cache.mapper == mapper)
+                return cache.categoriesMap;
+
             Map<KeyCategory, Integer> result = new HashMap<>();
 
             for (KeyCategory category : mapper.getCategories()) {
@@ -85,9 +94,31 @@ public class KeyCategoryLimits {
                     result.put(category, value.get());
             }
 
-            return result.isEmpty() ? Collections.emptyMap() :
+            Map<KeyCategory, Integer> categoriesMap = result.isEmpty() ? Collections.emptyMap() :
                     Collections.unmodifiableMap(result);
+
+            cache = new CategoriesMapCache(stamp, mapper, categoriesMap);
+            if (customOnly)
+                this.customCategoriesMapCache = cache;
+            else
+                this.categoriesMapCache = cache;
+
+            return categoriesMap;
         });
+    }
+
+    private static class CategoriesMapCache {
+
+        private final long stamp;
+        private final SettingsManager.CategoriesMapper mapper;
+        private final Map<KeyCategory, Integer> categoriesMap;
+
+        CategoriesMapCache(long stamp, SettingsManager.CategoriesMapper mapper, Map<KeyCategory, Integer> categoriesMap) {
+            this.stamp = stamp;
+            this.mapper = mapper;
+            this.categoriesMap = categoriesMap;
+        }
+
     }
 
 }

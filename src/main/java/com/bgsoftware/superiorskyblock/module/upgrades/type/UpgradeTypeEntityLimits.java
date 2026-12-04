@@ -3,8 +3,6 @@ package com.bgsoftware.superiorskyblock.module.upgrades.type;
 import com.bgsoftware.common.annotations.Nullable;
 import com.bgsoftware.superiorskyblock.SuperiorSkyblockPlugin;
 import com.bgsoftware.superiorskyblock.api.island.Island;
-import com.bgsoftware.superiorskyblock.api.key.Key;
-import com.bgsoftware.superiorskyblock.api.key.KeyCategory;
 import com.bgsoftware.superiorskyblock.commands.ISuperiorCommand;
 import com.bgsoftware.superiorskyblock.core.EnumHelper;
 import com.bgsoftware.superiorskyblock.core.Materials;
@@ -105,34 +103,6 @@ public class UpgradeTypeEntityLimits implements IUpgradeType {
         }
     }
 
-    private boolean hasReachedLimit(Island island, @Nullable Player player, Key entityKey) {
-        if (island.hasReachedEntityLimit(entityKey).join()) {
-            if (player != null) {
-                KeyCategory entityCategory = getReachedEntityCategory(island, entityKey);
-                if (entityCategory != null) {
-                    Message.REACHED_ENTITY_CATEGORY_LIMIT.send(player, Formatters.CAPITALIZED_FORMATTER.format(entityCategory.getName()));
-                } else {
-                    Message.REACHED_ENTITY_LIMIT.send(player, Formatters.CAPITALIZED_FORMATTER.format(entityKey.toString()));
-                }
-            }
-
-            return true;
-        }
-
-        return false;
-    }
-
-    @Nullable
-    private KeyCategory getReachedEntityCategory(Island island, Key entityKey) {
-        for (KeyCategory entityCategory : plugin.getSettings().getEntityCategoriesMapping().getCategories(entityKey)) {
-            int categoryLimit = island.getEntityCategoryLimit(entityCategory);
-            if (categoryLimit >= 0 && island.getEntitiesTracker().getEntityCategoryCount(entityCategory) >= categoryLimit)
-                return entityCategory;
-        }
-
-        return null;
-    }
-
     private class EntityLimitsListener implements Listener {
 
 
@@ -150,18 +120,18 @@ public class UpgradeTypeEntityLimits implements IUpgradeType {
                 return;
 
             SpawningPlayerData spawningPlayerData = getSpawningPlayerFromSpawnEvent(e);
-            Player player = spawningPlayerData == null ? null : spawningPlayerData.player.get();
-            boolean playerIsOnline = player != null && player.isOnline();
+            Player spawningPlayer = spawningPlayerData == null ? null : spawningPlayerData.player.get();
 
-            boolean hasReachedLimit = hasReachedLimit(island, playerIsOnline ? player : null, Keys.of(entity));
+            boolean hasReachedLimit = island.hasReachedEntityLimit(Keys.of(entity)).join();
 
             if (hasReachedLimit) {
                 e.setCancelled(true);
-                if (playerIsOnline) {
+                if (spawningPlayer != null && spawningPlayer.isOnline()) {
+                    Message.REACHED_ENTITY_LIMIT.send(spawningPlayer, Formatters.CAPITALIZED_FORMATTER.format(entityType.toString()));
                     List<ItemStack> itemsToGiveBack = spawningPlayerData.itemStacks;
                     try (ObjectsPools.Wrapper<Location> wrapper = ObjectsPools.LOCATION.obtain()) {
-                        Location location = player.getLocation(wrapper.getHandle());
-                        PlayerInventory inventory = player.getInventory();
+                        Location location = spawningPlayer.getLocation(wrapper.getHandle());
+                        PlayerInventory inventory = spawningPlayer.getInventory();
                         for (ItemStack itemStack : itemsToGiveBack) {
                             BukkitItems.addItem(itemStack, inventory, location);
                         }
@@ -186,10 +156,11 @@ public class UpgradeTypeEntityLimits implements IUpgradeType {
             if (island == null)
                 return;
 
-            boolean hasReachedLimit = hasReachedLimit(island, e.getPlayer(), Keys.of(entity));
+            boolean hasReachedLimit = island.hasReachedEntityLimit(Keys.of(entity)).join();
 
             if (hasReachedLimit) {
                 e.setCancelled(true);
+                Message.REACHED_ENTITY_LIMIT.send(e.getPlayer(), Formatters.CAPITALIZED_FORMATTER.format(entityType.toString()));
             }
         }
 
@@ -249,13 +220,15 @@ public class UpgradeTypeEntityLimits implements IUpgradeType {
                 vehicleOwnerData = vehiclesOwners.remove(entityLocation);
             }
 
-            Player player = vehicleOwnerData == null ? null : vehicleOwnerData.player.get();
-            boolean playerIsOnline = player != null && player.isOnline();
+            Player vehicleOwner = vehicleOwnerData == null ? null : vehicleOwnerData.player.get();
 
-            boolean hasReachedLimit = hasReachedLimit(island, playerIsOnline ? player : null, Keys.of(entity));
+            boolean hasReachedLimit = island.hasReachedEntityLimit(Keys.of(entity)).join();
 
             if (hasReachedLimit) {
                 entity.remove();
+                if (vehicleOwner != null && vehicleOwner.isOnline()) {
+                    Message.REACHED_ENTITY_LIMIT.send(vehicleOwner, Formatters.CAPITALIZED_FORMATTER.format(entityType.toString()));
+                }
             }
         }
 
@@ -327,10 +300,11 @@ public class UpgradeTypeEntityLimits implements IUpgradeType {
                 return;
             }
 
-            boolean hasReachedLimit = hasReachedLimit(island, e.getPlayer(), Keys.of(entity));
+            boolean hasReachedLimit = island.hasReachedEntityLimit(Keys.of(entity)).join();
 
             if (hasReachedLimit) {
                 entity.remove();
+                Message.REACHED_ENTITY_LIMIT.send(e.getPlayer(), Formatters.CAPITALIZED_FORMATTER.format(entityType.toString()));
             }
         }
 

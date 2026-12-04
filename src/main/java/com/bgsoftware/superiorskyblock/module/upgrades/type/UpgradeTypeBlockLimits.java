@@ -4,7 +4,6 @@ import com.bgsoftware.common.annotations.Nullable;
 import com.bgsoftware.superiorskyblock.SuperiorSkyblockPlugin;
 import com.bgsoftware.superiorskyblock.api.island.Island;
 import com.bgsoftware.superiorskyblock.api.key.Key;
-import com.bgsoftware.superiorskyblock.api.key.KeyCategory;
 import com.bgsoftware.superiorskyblock.commands.ISuperiorCommand;
 import com.bgsoftware.superiorskyblock.core.Materials;
 import com.bgsoftware.superiorskyblock.core.ObjectsPools;
@@ -14,6 +13,7 @@ import com.bgsoftware.superiorskyblock.core.formatting.Formatters;
 import com.bgsoftware.superiorskyblock.core.key.ConstantKeys;
 import com.bgsoftware.superiorskyblock.core.key.Keys;
 import com.bgsoftware.superiorskyblock.core.messages.Message;
+import com.bgsoftware.superiorskyblock.core.mutable.MutableObject;
 import com.bgsoftware.superiorskyblock.module.upgrades.commands.CmdAdminAddBlockCategoryLimit;
 import com.bgsoftware.superiorskyblock.module.upgrades.commands.CmdAdminAddBlockLimit;
 import com.bgsoftware.superiorskyblock.module.upgrades.commands.CmdAdminRemoveBlockCategoryLimit;
@@ -24,7 +24,6 @@ import com.bgsoftware.superiorskyblock.world.BukkitItems;
 import org.bukkit.Location;
 import org.bukkit.Material;
 import org.bukkit.block.Block;
-import org.bukkit.entity.Player;
 import org.bukkit.event.EventHandler;
 import org.bukkit.event.EventPriority;
 import org.bukkit.event.Listener;
@@ -40,7 +39,6 @@ import org.bukkit.inventory.ItemStack;
 import org.bukkit.material.Directional;
 import org.bukkit.material.MaterialData;
 
-import java.math.BigInteger;
 import java.util.Arrays;
 import java.util.Collections;
 import java.util.List;
@@ -65,35 +63,6 @@ public class UpgradeTypeBlockLimits implements IUpgradeType {
                 new CmdAdminSetBlockCategoryLimit(), new CmdAdminSetBlockLimit());
     }
 
-    private boolean hasReachedLimit(Island island, Key key, @Nullable Player player) {
-        if (island.hasReachedBlockLimit(key)) {
-            if (player != null) {
-                KeyCategory blockCategory = getReachedBlockCategory(island, key);
-                if (blockCategory != null) {
-                    Message.REACHED_BLOCK_CATEGORY_LIMIT.send(player, Formatters.CAPITALIZED_FORMATTER.format(blockCategory.getName()));
-                } else {
-                    Message.REACHED_BLOCK_LIMIT.send(player, Formatters.CAPITALIZED_FORMATTER.format(key.toString()));
-                }
-            }
-
-            return true;
-        }
-
-        return false;
-    }
-
-    @Nullable
-    private KeyCategory getReachedBlockCategory(Island island, Key key) {
-        for (KeyCategory blockCategory : plugin.getSettings().getBlockCategoriesMapping().getCategories(key)) {
-            int categoryLimit = island.getBlockCategoryLimit(blockCategory);
-            if (categoryLimit >= 0 && island.getBlocksTracker().getBlockCategoryCount(blockCategory)
-                    .compareTo(BigInteger.valueOf(categoryLimit)) >= 0)
-                return blockCategory;
-        }
-
-        return null;
-    }
-
     private class BlockLimitsListener implements Listener {
 
         @EventHandler(priority = EventPriority.LOW, ignoreCancelled = true)
@@ -107,8 +76,9 @@ public class UpgradeTypeBlockLimits implements IUpgradeType {
 
             Key blockKey = Keys.of(e.getBlock());
 
-            if (hasReachedLimit(island, blockKey, e.getPlayer())) {
+            if (island.hasReachedBlockLimit(blockKey)) {
                 e.setCancelled(true);
+                Message.REACHED_BLOCK_LIMIT.send(e.getPlayer(), Formatters.CAPITALIZED_FORMATTER.format(blockKey.toString()));
             }
         }
 
@@ -138,8 +108,12 @@ public class UpgradeTypeBlockLimits implements IUpgradeType {
             if (!Materials.isMinecart(handItemType))
                 return false;
 
+            MutableObject<Key> minecraftKey = new MutableObject<>(null);
+
             try (ObjectsPools.Wrapper<Location> wrapper = ObjectsPools.LOCATION.obtain()) {
-                if (preventMinecartPlace(handItemType, e.getClickedBlock().getLocation(wrapper.getHandle()), e.getPlayer())) {
+                if (preventMinecartPlace(handItemType, e.getClickedBlock().getLocation(wrapper.getHandle()), minecraftKey)) {
+                    Message.REACHED_BLOCK_LIMIT.send(e.getPlayer(), Formatters.CAPITALIZED_FORMATTER.format(
+                            minecraftKey.getValue().getGlobalKey()));
                     return true;
                 }
             }
@@ -174,7 +148,8 @@ public class UpgradeTypeBlockLimits implements IUpgradeType {
 
             try {
                 island.handleBlockBreak(oldSpawnerKey, 1, 0);
-                if (hasReachedLimit(island, newSpawnerKey, e.getPlayer())) {
+                if (island.hasReachedBlockLimit(newSpawnerKey)) {
+                    Message.REACHED_BLOCK_LIMIT.send(e.getPlayer(), Formatters.CAPITALIZED_FORMATTER.format(newSpawnerKey.toString()));
                     return true;
                 }
             } finally {
@@ -218,7 +193,7 @@ public class UpgradeTypeBlockLimits implements IUpgradeType {
 
         }
 
-        private boolean preventMinecartPlace(Material minecartType, Location location, @Nullable Player player) {
+        private boolean preventMinecartPlace(Material minecartType, Location location, @Nullable MutableObject<Key> minecraftKey) {
             Island island = plugin.getGrid().getIslandAt(location);
 
             if (island == null)
@@ -248,7 +223,13 @@ public class UpgradeTypeBlockLimits implements IUpgradeType {
                     break;
             }
 
-            return key != null && hasReachedLimit(island, key, player);
+            if (key != null && island.hasReachedBlockLimit(key)) {
+                if (minecraftKey != null)
+                    minecraftKey.setValue(key);
+                return true;
+            }
+
+            return false;
         }
 
         @EventHandler(priority = EventPriority.LOW, ignoreCancelled = true)
@@ -262,8 +243,9 @@ public class UpgradeTypeBlockLimits implements IUpgradeType {
 
             Key blockKey = Keys.ofMaterialAndData(e.getBucket().name().replace("_BUCKET", ""));
 
-            if (hasReachedLimit(island, blockKey, e.getPlayer())) {
+            if (island.hasReachedBlockLimit(blockKey)) {
                 e.setCancelled(true);
+                Message.REACHED_BLOCK_LIMIT.send(e.getPlayer(), Formatters.CAPITALIZED_FORMATTER.format(blockKey.toString()));
             }
         }
 
@@ -279,7 +261,7 @@ public class UpgradeTypeBlockLimits implements IUpgradeType {
 
             Key blockKey = Keys.of(e.getNewState());
 
-            if (hasReachedLimit(island, blockKey, null))
+            if (island.hasReachedBlockLimit(blockKey))
                 e.setCancelled(true);
         }
 
@@ -290,7 +272,7 @@ public class UpgradeTypeBlockLimits implements IUpgradeType {
             if (island == null)
                 return;
 
-            e.getBlocks().removeIf(blockState -> hasReachedLimit(island, Keys.of(blockState), null));
+            e.getBlocks().removeIf(blockState -> island.hasReachedBlockLimit(Keys.of(blockState)));
         }
 
         @EventHandler(priority = EventPriority.LOW, ignoreCancelled = true)
@@ -304,7 +286,7 @@ public class UpgradeTypeBlockLimits implements IUpgradeType {
 
             Key blockKey = Keys.of(e.getNewState());
 
-            if (hasReachedLimit(island, blockKey, null)) {
+            if (island.hasReachedBlockLimit(blockKey)) {
                 e.setCancelled(true);
             }
         }
