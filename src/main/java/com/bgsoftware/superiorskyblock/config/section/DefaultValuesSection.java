@@ -2,10 +2,12 @@ package com.bgsoftware.superiorskyblock.config.section;
 
 import com.bgsoftware.superiorskyblock.api.config.SettingsManager;
 import com.bgsoftware.superiorskyblock.api.key.Key;
+import com.bgsoftware.superiorskyblock.api.key.KeyCategory;
 import com.bgsoftware.superiorskyblock.api.world.Dimension;
 import com.bgsoftware.superiorskyblock.config.SettingsContainerHolder;
 import com.bgsoftware.superiorskyblock.core.collections.EnumerateMap;
 import com.bgsoftware.superiorskyblock.core.collections.view.Int2IntMapView;
+import com.bgsoftware.superiorskyblock.core.key.category.KeyCategoryId;
 import org.bukkit.potion.PotionEffectType;
 
 import java.math.BigDecimal;
@@ -25,8 +27,12 @@ public class DefaultValuesSection extends SettingsContainerHolder implements Set
     }
 
     @Override
-    public Map<Key, Integer> getBlockCategoryLimits() {
+    public Map<KeyCategory, Integer> getBlockCategoryLimits() {
         return getContainer().defaultBlockCategoryLimits;
+    }
+
+    public EnumerateMap<KeyCategoryId, Integer> getBlockCategoryLimitsById() {
+        return getContainer().defaultBlockCategoryLimitsById;
     }
 
     @Override
@@ -35,8 +41,12 @@ public class DefaultValuesSection extends SettingsContainerHolder implements Set
     }
 
     @Override
-    public Map<Key, Integer> getEntityCategoryLimits() {
+    public Map<KeyCategory, Integer> getEntityCategoryLimits() {
         return getContainer().defaultEntityCategoryLimits;
+    }
+
+    public EnumerateMap<KeyCategoryId, Integer> getEntityCategoryLimitsById() {
+        return getContainer().defaultEntityCategoryLimitsById;
     }
 
     @Override

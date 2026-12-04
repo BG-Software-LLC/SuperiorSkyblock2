@@ -6213,13 +6213,13 @@ public class SIsland implements Island {
     }
 
     private void syncBlockCategoryLimit(SUpgradeLevel upgradeLevel, KeyCategoryId id) {
-        IntValue blockCategoryLimit = upgradeLevel.getBlockCategoryLimitsUpgradeValue().get(id);
+        int blockCategoryLimit = upgradeLevel.getBlockCategoryLimitUpgradeValue(id);
 
-        if (blockCategoryLimit != null) {
-            if (blockCategoryLimit.get() < 0) {
+        if (blockCategoryLimit != IslandUpgradeConstants.SYNCED_VALUE) {
+            if (blockCategoryLimit < 0) {
                 this.blockCategoryLimits.remove(id);
             } else {
-                this.blockCategoryLimits.put(id, blockCategoryLimit);
+                this.blockCategoryLimits.put(id, IntValue.syncedFixed(blockCategoryLimit));
             }
         }
     }
@@ -6237,13 +6237,13 @@ public class SIsland implements Island {
     }
 
     private void syncEntityCategoryLimit(SUpgradeLevel upgradeLevel, KeyCategoryId id) {
-        IntValue entityCategoryLimit = upgradeLevel.getEntityCategoryLimitsUpgradeValue().get(id);
+        int entityCategoryLimit = upgradeLevel.getEntityCategoryLimitUpgradeValue(id);
 
-        if (entityCategoryLimit != null) {
-            if (entityCategoryLimit.get() < 0) {
+        if (entityCategoryLimit != IslandUpgradeConstants.SYNCED_VALUE) {
+            if (entityCategoryLimit < 0) {
                 this.entityCategoryLimits.remove(id);
             } else {
-                this.entityCategoryLimits.put(id, entityCategoryLimit);
+                this.entityCategoryLimits.put(id, IntValue.syncedFixed(entityCategoryLimit));
             }
         }
     }

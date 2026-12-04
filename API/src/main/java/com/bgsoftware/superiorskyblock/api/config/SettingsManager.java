@@ -937,10 +937,9 @@ public interface SettingsManager {
 
         /**
          * The default block category limits for new islands.
-         * Represented by a map with keys as the upper-case block category names, and values as the limits.
          * Config-path: default-values.block-category-limits
          */
-        Map<Key, Integer> getBlockCategoryLimits();
+        Map<KeyCategory, Integer> getBlockCategoryLimits();
 
         /**
          * The default entity limits for new islands.
@@ -951,10 +950,9 @@ public interface SettingsManager {
 
         /**
          * The default entity category limits for new islands.
-         * Represented by a map with keys as the upper-case entity category names, and values as the limits.
          * Config-path: default-values.entity-category-limits
          */
-        Map<Key, Integer> getEntityCategoryLimits();
+        Map<KeyCategory, Integer> getEntityCategoryLimits();
 
         /**
          * The default warps limit for new islands.
