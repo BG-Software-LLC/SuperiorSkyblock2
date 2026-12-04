@@ -7,6 +7,7 @@ import com.bgsoftware.superiorskyblock.SuperiorSkyblockPlugin;
 import com.bgsoftware.superiorskyblock.api.island.Island;
 import com.bgsoftware.superiorskyblock.api.key.Key;
 import com.bgsoftware.superiorskyblock.api.wrappers.SuperiorPlayer;
+import com.bgsoftware.superiorskyblock.commands.CommandsHelper;
 import com.bgsoftware.superiorskyblock.core.ObjectsPools;
 import com.bgsoftware.superiorskyblock.core.Text;
 import com.bgsoftware.superiorskyblock.core.formatting.Formatters;
@@ -48,6 +49,7 @@ import org.bukkit.block.data.BlockData;
 import org.bukkit.command.defaults.BukkitCommand;
 import ${CRAFTBUKKIT_PACKAGE}.CraftServer;
 import ${CRAFTBUKKIT_PACKAGE}.CraftWorld;
+import ${CRAFTBUKKIT_PACKAGE}.command.CraftCommandMap;
 import ${CRAFTBUKKIT_PACKAGE}.entity.CraftFallingBlock;
 import ${CRAFTBUKKIT_PACKAGE}.entity.CraftMinecart;
 import ${CRAFTBUKKIT_PACKAGE}.inventory.CraftInventoryCustom;
@@ -151,6 +153,12 @@ public abstract class AbstractNMSAlgorithms implements NMSAlgorithms {
     @Override
     public void registerCommand(BukkitCommand command) {
         ((CraftServer) plugin.getServer()).getCommandMap().register("superiorskyblock2", command);
+    }
+
+    @Override
+    public void unregisterCommand(BukkitCommand command) {
+        CraftCommandMap commandMap = (CraftCommandMap) ((CraftServer) plugin.getServer()).getCommandMap();
+        CommandsHelper.unregisterCommand(commandMap, commandMap.getKnownCommands(), command);
     }
 
     @Override

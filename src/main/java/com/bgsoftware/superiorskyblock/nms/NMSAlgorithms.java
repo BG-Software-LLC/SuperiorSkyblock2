@@ -41,6 +41,8 @@ public interface NMSAlgorithms {
 
     void registerCommand(BukkitCommand command);
 
+    void unregisterCommand(BukkitCommand command);
+
     String parseSignLine(String original);
 
     int getCombinedId(Location location);

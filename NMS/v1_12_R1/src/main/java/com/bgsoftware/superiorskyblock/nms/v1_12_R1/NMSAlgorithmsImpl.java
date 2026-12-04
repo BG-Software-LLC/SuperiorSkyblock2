@@ -4,6 +4,7 @@ import com.bgsoftware.common.reflection.ClassInfo;
 import com.bgsoftware.common.reflection.ReflectField;
 import com.bgsoftware.superiorskyblock.SuperiorSkyblockPlugin;
 import com.bgsoftware.superiorskyblock.api.key.Key;
+import com.bgsoftware.superiorskyblock.commands.CommandsHelper;
 import com.bgsoftware.superiorskyblock.core.ObjectsPools;
 import com.bgsoftware.superiorskyblock.core.Text;
 import com.bgsoftware.superiorskyblock.core.key.ConstantKeys;
@@ -26,6 +27,8 @@ import org.bukkit.Location;
 import org.bukkit.Material;
 import org.bukkit.block.Biome;
 import org.bukkit.block.BlockState;
+import org.bukkit.command.Command;
+import org.bukkit.command.SimpleCommandMap;
 import org.bukkit.command.defaults.BukkitCommand;
 import org.bukkit.craftbukkit.v1_12_R1.CraftServer;
 import org.bukkit.craftbukkit.v1_12_R1.CraftWorld;
@@ -47,6 +50,7 @@ import org.bukkit.potion.PotionEffect;
 
 import java.lang.reflect.Field;
 import java.util.Locale;
+import java.util.Map;
 import java.util.Optional;
 
 public class NMSAlgorithmsImpl implements NMSAlgorithms {
@@ -56,6 +60,8 @@ public class NMSAlgorithmsImpl implements NMSAlgorithms {
                     ClassInfo.PackageType.CRAFTBUKKIT), String.class, "title").removeFinal();
     private static final ReflectField<Object> MINECRAFT_SERVER_TPS1 = new ReflectField<>(
             MinecraftServer.class, Object.class, "tps1");
+    private static final ReflectField<Map<String, Command>> KNOWN_COMMANDS = new ReflectField<>(
+            SimpleCommandMap.class, Map.class, "knownCommands");
 
     private static final Enchantment GLOW_ENCHANT = initializeGlowEnchantment();
 
@@ -82,6 +88,12 @@ public class NMSAlgorithmsImpl implements NMSAlgorithms {
     @Override
     public void registerCommand(BukkitCommand command) {
         ((CraftServer) plugin.getServer()).getCommandMap().register("superiorskyblock2", command);
+    }
+
+    @Override
+    public void unregisterCommand(BukkitCommand command) {
+        SimpleCommandMap commandMap = ((CraftServer) plugin.getServer()).getCommandMap();
+        CommandsHelper.unregisterCommand(commandMap, KNOWN_COMMANDS.get(commandMap), command);
     }
 
     @Override
