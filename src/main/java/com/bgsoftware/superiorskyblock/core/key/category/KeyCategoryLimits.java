@@ -16,9 +16,6 @@ import java.util.Map;
 import java.util.function.BiConsumer;
 import java.util.function.Predicate;
 
-/**
- * Thread-safe holder of limits of an island, keyed by {@link KeyCategoryId}.
- */
 public class KeyCategoryLimits {
 
     private final Synchronized<EnumerateMap<KeyCategoryId, IntValue>> limits =
@@ -71,16 +68,10 @@ public class KeyCategoryLimits {
         });
     }
 
-    /**
-     * Convert the limits into a map of categories.
-     *
-     * @param mapper     The categories mapper to get the categories from.
-     * @param customOnly Whether to include only values that are not synced.
-     */
     public Map<KeyCategory, Integer> toCategoriesMap(SettingsManager.CategoriesMapper mapper, boolean customOnly) {
         return this.limits.readAndGet(map -> {
             if (map.isEmpty())
-                return Collections.<KeyCategory, Integer>emptyMap();
+                return Collections.emptyMap();
 
             Map<KeyCategory, Integer> result = new HashMap<>();
 
@@ -94,7 +85,7 @@ public class KeyCategoryLimits {
                     result.put(category, value.get());
             }
 
-            return result.isEmpty() ? Collections.<KeyCategory, Integer>emptyMap() :
+            return result.isEmpty() ? Collections.emptyMap() :
                     Collections.unmodifiableMap(result);
         });
     }

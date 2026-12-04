@@ -22,8 +22,8 @@ public class IslandRemoveBlockCategoryLimitEvent extends IslandEvent implements 
      *
      * @param superiorPlayer The player that removed the block category limit of an island.
      *                       If set to null, it means the limit was removed via the console.
-     * @param island The island that the block category limit was removed for.
-     * @param blockCategory The block category that the limit was removed for.
+     * @param island         The island that the block category limit was removed for.
+     * @param blockCategory  The block category that the limit was removed for.
      */
     public IslandRemoveBlockCategoryLimitEvent(@Nullable SuperiorPlayer superiorPlayer, Island island, KeyCategory blockCategory) {
         super(island);

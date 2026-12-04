@@ -28,10 +28,6 @@ public class KeyCategoryId implements Enumerable {
         return new KeyCategoryId(name);
     }
 
-    /**
-     * Get the id of an existing category, or register a new one if it does not exist.
-     * This method is not thread-safe and must only be called from the main thread.
-     */
     public static KeyCategoryId getOrRegister(String name) {
         KeyCategoryId id = getByName(name);
         return id != null ? id : register(name);

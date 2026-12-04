@@ -1,33 +1,27 @@
 package com.bgsoftware.superiorskyblock.island.algorithm;
 
 import com.bgsoftware.superiorskyblock.SuperiorSkyblockPlugin;
-import com.bgsoftware.superiorskyblock.api.config.SettingsManager;
 import com.bgsoftware.superiorskyblock.api.island.Island;
 import com.bgsoftware.superiorskyblock.api.island.algorithms.IslandBlocksTrackerAlgorithm;
 import com.bgsoftware.superiorskyblock.api.key.Key;
 import com.bgsoftware.superiorskyblock.api.key.KeyCategory;
 import com.bgsoftware.superiorskyblock.api.key.KeyMap;
-import com.bgsoftware.superiorskyblock.core.collections.EnumerateMap;
 import com.bgsoftware.superiorskyblock.core.ServerVersion;
 import com.bgsoftware.superiorskyblock.core.key.BaseKey;
 import com.bgsoftware.superiorskyblock.core.key.KeyIndicator;
-import com.bgsoftware.superiorskyblock.core.key.category.KeyCategoryId;
+import com.bgsoftware.superiorskyblock.core.key.category.KeyCategoryCounts;
 import com.bgsoftware.superiorskyblock.core.key.map.KeyMaps;
 import com.bgsoftware.superiorskyblock.core.key.MaterialKeySource;
 import com.bgsoftware.superiorskyblock.core.key.types.MaterialKey;
 import com.bgsoftware.superiorskyblock.core.key.types.SpawnerKey;
 import com.bgsoftware.superiorskyblock.core.logging.Debug;
 import com.bgsoftware.superiorskyblock.core.logging.Log;
-import com.bgsoftware.superiorskyblock.core.threads.Synchronized;
 import com.bgsoftware.superiorskyblock.core.values.BlockValue;
 import com.bgsoftware.superiorskyblock.island.upgrade.IslandUpgradeConstants;
 import com.google.common.base.Preconditions;
 
-import com.bgsoftware.common.annotations.Nullable;
-
 import java.math.BigInteger;
 import java.util.Collections;
-import java.util.LinkedHashMap;
 import java.util.Map;
 
 public class DefaultIslandBlocksTrackerAlgorithm implements IslandBlocksTrackerAlgorithm {
@@ -36,11 +30,8 @@ public class DefaultIslandBlocksTrackerAlgorithm implements IslandBlocksTrackerA
 
     private final KeyMap<BigInteger> blockCounts = KeyMaps.createConcurrentHashMap(KeyIndicator.MATERIAL);
     private final KeyMap<BigInteger> individualCounts = KeyMaps.createConcurrentHashMap(KeyIndicator.MATERIAL);
-    private final Synchronized<EnumerateMap<KeyCategoryId, BigInteger>> categoryCounts =
-            Synchronized.of(new EnumerateMap<>(KeyCategoryId.values()));
-    // The mapper the category counts were built with. When it changes (reload), the counts are rebuilt.
-    @Nullable
-    private volatile SettingsManager.CategoriesMapper countedMapper = null;
+    private final KeyCategoryCounts<BigInteger> categoryCounts = new KeyCategoryCounts<>(this.individualCounts,
+            () -> plugin.getSettings().getBlockCategoriesMapping(), BigInteger.ZERO, BigInteger::add, BigInteger::signum);
 
     private final Island island;
     private boolean loadingDataMode = false;
@@ -159,53 +150,18 @@ public class DefaultIslandBlocksTrackerAlgorithm implements IslandBlocksTrackerA
     @Override
     public BigInteger getBlockCategoryCount(KeyCategory blockCategory) {
         Preconditions.checkNotNull(blockCategory, "blockCategory parameter cannot be null.");
-
-        KeyCategoryId id = KeyCategoryId.of(blockCategory);
-        if (id == null)
-            return BigInteger.ZERO;
-
-        // Fast path: counts are up to date, so read under the read lock. On a mismatch (or a race with a
-        // mapping change) fall back to the write path, which rebuilds the counts.
-        BigInteger result = this.categoryCounts.readAndGet(counts ->
-                plugin.getSettings().getBlockCategoriesMapping() == this.countedMapper ? counts.getOrDefault(id, BigInteger.ZERO) : null);
-        if (result != null)
-            return result;
-
-        return this.categoryCounts.writeAndGet(counts -> {
-            ensureCategoryCounts(counts);
-            return counts.getOrDefault(id, BigInteger.ZERO);
-        });
+        return this.categoryCounts.get(blockCategory);
     }
 
     @Override
     public Map<KeyCategory, BigInteger> getBlockCategoryCounts() {
-        return this.categoryCounts.writeAndGet(counts -> {
-            ensureCategoryCounts(counts);
-
-            if (counts.isEmpty())
-                return Collections.<KeyCategory, BigInteger>emptyMap();
-
-            Map<KeyCategory, BigInteger> result = new LinkedHashMap<>();
-            for (KeyCategory category : plugin.getSettings().getBlockCategoriesMapping().getCategories()) {
-                KeyCategoryId id = KeyCategoryId.of(category);
-                if (id == null)
-                    continue;
-                BigInteger count = counts.getOrDefault(id, BigInteger.ZERO);
-                if (count.signum() > 0)
-                    result.put(category, count);
-            }
-
-            return Collections.unmodifiableMap(result);
-        });
+        return this.categoryCounts.toCategoriesMap();
     }
 
     @Override
     public void clearBlockCounts() {
         this.blockCounts.clear();
-        this.categoryCounts.write(counts -> {
-            this.individualCounts.clear();
-            counts.clear();
-        });
+        this.categoryCounts.reset(this.individualCounts::clear);
     }
 
     @Override
@@ -274,19 +230,17 @@ public class DefaultIslandBlocksTrackerAlgorithm implements IslandBlocksTrackerA
     }
 
     private void addIndividualCounts(Key key, BigInteger amount) {
-        this.categoryCounts.write(counts -> {
+        this.categoryCounts.update(key, () -> {
             this.individualCounts.put(key, this.individualCounts.getRaw(key, BigInteger.ZERO).add(amount));
-            SettingsManager.CategoriesMapper mapper = plugin.getSettings().getBlockCategoriesMapping();
-            if (mapper == this.countedMapper)
-                addToCategories(counts, mapper, key, amount);
+            return amount;
         });
     }
 
     private void removeIndividualCounts(Key key, BigInteger amount) {
-        this.categoryCounts.write(counts -> {
+        this.categoryCounts.update(key, () -> {
             BigInteger current = this.individualCounts.getRaw(key, BigInteger.ZERO);
             if (current.signum() <= 0)
-                return;
+                return BigInteger.ZERO;
 
             BigInteger removed = current.min(amount);
 
@@ -295,39 +249,8 @@ public class DefaultIslandBlocksTrackerAlgorithm implements IslandBlocksTrackerA
             else
                 this.individualCounts.put(key, current.subtract(amount));
 
-            SettingsManager.CategoriesMapper mapper = plugin.getSettings().getBlockCategoriesMapping();
-            if (mapper == this.countedMapper)
-                addToCategories(counts, mapper, key, removed.negate());
+            return removed.negate();
         });
-    }
-
-    private static void addToCategories(EnumerateMap<KeyCategoryId, BigInteger> counts,
-                                        SettingsManager.CategoriesMapper mapper, Key key, BigInteger delta) {
-        for (KeyCategory category : mapper.getCategories(key)) {
-            KeyCategoryId id = KeyCategoryId.of(category);
-            if (id == null)
-                continue;
-
-            BigInteger value = counts.getOrDefault(id, BigInteger.ZERO).add(delta);
-            if (value.signum() <= 0) {
-                // EnumerateMap#remove corrupts the size when the slot is empty.
-                if (counts.containsKey(id))
-                    counts.remove(id);
-            } else {
-                counts.put(id, value);
-            }
-        }
-    }
-
-    // Call only inside categoryCounts.write / writeAndGet.
-    private void ensureCategoryCounts(EnumerateMap<KeyCategoryId, BigInteger> counts) {
-        SettingsManager.CategoriesMapper mapper = plugin.getSettings().getBlockCategoriesMapping();
-        if (mapper == this.countedMapper)
-            return;
-
-        counts.clear();
-        this.individualCounts.forEach((key, count) -> addToCategories(counts, mapper, key, count));
-        this.countedMapper = mapper;
     }
 
 }

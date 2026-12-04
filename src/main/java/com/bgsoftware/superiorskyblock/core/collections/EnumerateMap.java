@@ -91,7 +91,8 @@ public class EnumerateMap<K extends Enumerable, V> {
         V oldValue = (V) this.values[key.ordinal()];
         this.values[key.ordinal()] = null;
 
-        --this.size;
+        if (oldValue != null)
+            --this.size;
 
         return oldValue;
     }

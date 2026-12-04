@@ -2227,8 +2227,6 @@ public interface Island extends Comparable<Island>, IMissionsHolder, IPersistent
 
     /**
      * A method to check if a specific block has reached the limit.
-     * This method checks for the block and it's global block key, and for the limits of all the
-     * block categories the block is listed in.
      *
      * @param key The block's key to check.
      */
@@ -2236,8 +2234,6 @@ public interface Island extends Comparable<Island>, IMissionsHolder, IPersistent
 
     /**
      * A method to check if a specific block has reached the limit.
-     * This method checks for the block and it's global block key, and for the limits of all the
-     * block categories the block is listed in.
      *
      * @param key    The block's key to check.
      * @param amount Amount of the block to be placed.
@@ -2385,7 +2381,6 @@ public interface Island extends Comparable<Island>, IMissionsHolder, IPersistent
 
     /**
      * A method to check if a specific entity has reached the limit.
-     * This method checks for the entity, and for the limits of all the entity categories the entity is listed in.
      *
      * @param entityType The entity's type to check.
      */
@@ -2393,7 +2388,6 @@ public interface Island extends Comparable<Island>, IMissionsHolder, IPersistent
 
     /**
      * A method to check if a specific entity has reached the limit.
-     * This method checks for the entity, and for the limits of all the entity categories the entity is listed in.
      *
      * @param key The key of the entity to check.
      */
@@ -2401,7 +2395,6 @@ public interface Island extends Comparable<Island>, IMissionsHolder, IPersistent
 
     /**
      * A method to check if a specific entity has reached the limit.
-     * This method checks for the entity, and for the limits of all the entity categories the entity is listed in.
      *
      * @param amount     The amount of entities that were added.
      * @param entityType The entity's type to check.
@@ -2410,7 +2403,6 @@ public interface Island extends Comparable<Island>, IMissionsHolder, IPersistent
 
     /**
      * A method to check if a specific entity has reached the limit.
-     * This method checks for the entity, and for the limits of all the entity categories the entity is listed in.
      *
      * @param amount The amount of entities that were added.
      * @param key    The key of the entity to check.

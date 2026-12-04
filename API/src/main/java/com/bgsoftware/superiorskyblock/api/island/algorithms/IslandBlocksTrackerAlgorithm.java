@@ -49,14 +49,11 @@ public interface IslandBlocksTrackerAlgorithm {
 
     /**
      * Get block counts by the exact key each block was placed with, without value-key, limit-key or global-key aggregation.
-     * Global material keys are counted with the data value 0. These are the counts stored in the database.
      */
     Map<Key, BigInteger> getIndividualBlockCounts();
 
     /**
      * Get the amount of blocks that are on the island and belong to a block category.
-     * Counted from individual block counts; only blocks with a worth, a limit, a values-menu entry
-     * or a limited category are counted.
      *
      * @param blockCategory The block category to check.
      */
@@ -64,8 +61,6 @@ public interface IslandBlocksTrackerAlgorithm {
 
     /**
      * Get the amount of blocks that are on the island for each block category.
-     * Counted from individual block counts; only blocks with a worth, a limit, a values-menu entry
-     * or a limited category are counted.
      */
     Map<KeyCategory, BigInteger> getBlockCategoryCounts();
 

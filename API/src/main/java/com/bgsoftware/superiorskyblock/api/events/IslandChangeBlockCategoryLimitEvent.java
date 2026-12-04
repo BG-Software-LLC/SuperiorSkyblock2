@@ -22,10 +22,10 @@ public class IslandChangeBlockCategoryLimitEvent extends IslandEvent implements 
     /**
      * The constructor of the event.
      *
-     * @param superiorPlayer The player that changed the block category limit of an island.
-     *                            If set to null, it means the limit was changed via the console.
-     * @param island The island that the block category limit was changed for.
-     * @param blockCategory The block category that the limit was changed for.
+     * @param superiorPlayer     The player that changed the block category limit of an island.
+     *                           If set to null, it means the limit was changed via the console.
+     * @param island             The island that the block category limit was changed for.
+     * @param blockCategory      The block category that the limit was changed for.
      * @param blockCategoryLimit The new block category limit of the block category.
      */
     public IslandChangeBlockCategoryLimitEvent(@Nullable SuperiorPlayer superiorPlayer, Island island, KeyCategory blockCategory, int blockCategoryLimit) {
