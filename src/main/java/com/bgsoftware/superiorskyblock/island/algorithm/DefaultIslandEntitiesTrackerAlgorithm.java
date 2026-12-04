@@ -16,7 +16,6 @@ import com.bgsoftware.superiorskyblock.core.key.map.KeyMaps;
 import com.bgsoftware.superiorskyblock.core.logging.Debug;
 import com.bgsoftware.superiorskyblock.core.logging.Log;
 import com.bgsoftware.superiorskyblock.core.threads.BukkitExecutor;
-import com.bgsoftware.superiorskyblock.core.values.BlockValue;
 import com.bgsoftware.superiorskyblock.island.IslandUtils;
 import com.bgsoftware.superiorskyblock.island.upgrade.IslandUpgradeConstants;
 import com.google.common.base.Preconditions;
@@ -205,11 +204,7 @@ public class DefaultIslandEntitiesTrackerAlgorithm implements IslandEntitiesTrac
         if (blockKey == null)
             return false;
 
-        boolean hasBlockValue = plugin.getBlockValues().getBlockValue(blockKey) != BlockValue.ZERO;
-        boolean hasBlockLimit = island.getBlockLimit(blockKey) != IslandUpgradeConstants.NO_LIMIT_VALUE;
-        boolean isValuesMenu = plugin.getBlockValues().isValuesMenu(blockKey);
-
-        return hasBlockValue || hasBlockLimit || isValuesMenu;
+        return DefaultIslandBlocksTrackerAlgorithm.canTrackBlock(island, blockKey);
     }
 
 }
