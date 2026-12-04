@@ -35,7 +35,6 @@ import java.util.Collections;
 import java.util.Iterator;
 import java.util.LinkedHashMap;
 import java.util.List;
-import java.util.Locale;
 import java.util.Map;
 import java.util.Optional;
 import java.util.OptionalDouble;
@@ -206,7 +205,7 @@ public class SUpgradeLevel implements UpgradeLevel {
     @Override
     public int getBlockCategoryLimit(KeyCategory blockCategory) {
         Preconditions.checkNotNull(blockCategory, "blockCategory parameter cannot be null.");
-        return this.blockCategoryLimits.get().getOrDefault(blockCategory.getName().toUpperCase(Locale.ENGLISH), IslandUpgradeConstants.NO_LIMIT_VALUE);
+        return this.blockCategoryLimits.get().getRaw(Keys.ofMaterialAndData(blockCategory.getName()), IslandUpgradeConstants.NO_LIMIT_VALUE);
     }
 
     @Override
@@ -217,7 +216,7 @@ public class SUpgradeLevel implements UpgradeLevel {
     @Override
     public int getEntityCategoryLimit(KeyCategory entityCategory) {
         Preconditions.checkNotNull(entityCategory, "entityCategory parameter cannot be null.");
-        return this.entityCategoryLimits.get().getOrDefault(entityCategory.getName().toUpperCase(Locale.ENGLISH), IslandUpgradeConstants.NO_LIMIT_VALUE);
+        return this.entityCategoryLimits.get().getRaw(Keys.ofEntityType(entityCategory.getName()), IslandUpgradeConstants.NO_LIMIT_VALUE);
     }
 
     @Override

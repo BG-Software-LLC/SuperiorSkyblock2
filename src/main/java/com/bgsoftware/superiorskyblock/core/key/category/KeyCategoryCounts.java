@@ -11,6 +11,7 @@ import java.util.Collections;
 import java.util.LinkedHashMap;
 import java.util.Map;
 import java.util.function.BinaryOperator;
+import java.util.function.Predicate;
 import java.util.function.Supplier;
 import java.util.function.ToIntFunction;
 
@@ -23,16 +24,18 @@ public class KeyCategoryCounts<N> {
     private final N zero;
     private final BinaryOperator<N> adder;
     private final ToIntFunction<N> signum;
+    private final Predicate<Key> keyFilter;
     @Nullable
     private volatile SettingsManager.CategoriesMapper countedMapper = null;
 
     public KeyCategoryCounts(Map<Key, N> keyCounts, Supplier<SettingsManager.CategoriesMapper> mapperSupplier,
-                             N zero, BinaryOperator<N> adder, ToIntFunction<N> signum) {
+                             N zero, BinaryOperator<N> adder, ToIntFunction<N> signum, Predicate<Key> keyFilter) {
         this.keyCounts = keyCounts;
         this.mapperSupplier = mapperSupplier;
         this.zero = zero;
         this.adder = adder;
         this.signum = signum;
+        this.keyFilter = keyFilter;
     }
 
     public void update(Key key, Supplier<N> keyCountsUpdate) {
@@ -45,6 +48,10 @@ public class KeyCategoryCounts<N> {
             if (mapper == this.countedMapper)
                 addToCategories(counts, mapper, key, delta);
         });
+    }
+
+    public void invalidate() {
+        this.countedMapper = null;
     }
 
     public void reset(Runnable keyCountsUpdate) {
@@ -94,6 +101,9 @@ public class KeyCategoryCounts<N> {
 
     private void addToCategories(EnumerateMap<KeyCategoryId, N> counts, SettingsManager.CategoriesMapper mapper,
                                  Key key, N delta) {
+        if (!this.keyFilter.test(key))
+            return;
+
         for (KeyCategory category : mapper.getCategories(key)) {
             KeyCategoryId id = KeyCategoryId.of(category);
             if (id == null)
@@ -114,8 +124,8 @@ public class KeyCategoryCounts<N> {
             return;
 
         counts.clear();
-        this.keyCounts.forEach((key, count) -> addToCategories(counts, mapper, key, count));
         this.countedMapper = mapper;
+        this.keyCounts.forEach((key, count) -> addToCategories(counts, mapper, key, count));
     }
 
 }

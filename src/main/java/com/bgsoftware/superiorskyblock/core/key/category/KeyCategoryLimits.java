@@ -73,6 +73,9 @@ public class KeyCategoryLimits {
     }
 
     public Map<KeyCategory, Integer> toCategoriesMap(SettingsManager.CategoriesMapper mapper, boolean customOnly) {
+        if (isEmpty())
+            return Collections.emptyMap();
+
         return this.limits.readAndGet(map -> {
             if (map.isEmpty())
                 return Collections.emptyMap();

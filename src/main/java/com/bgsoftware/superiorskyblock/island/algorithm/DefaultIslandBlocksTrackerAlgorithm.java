@@ -31,7 +31,8 @@ public class DefaultIslandBlocksTrackerAlgorithm implements IslandBlocksTrackerA
     private final KeyMap<BigInteger> blockCounts = KeyMaps.createConcurrentHashMap(KeyIndicator.MATERIAL);
     private final KeyMap<BigInteger> individualCounts = KeyMaps.createConcurrentHashMap(KeyIndicator.MATERIAL);
     private final KeyCategoryCounts<BigInteger> categoryCounts = new KeyCategoryCounts<>(this.individualCounts,
-            () -> plugin.getSettings().getBlockCategoriesMapping(), BigInteger.ZERO, BigInteger::add, BigInteger::signum);
+            () -> plugin.getSettings().getBlockCategoriesMapping(), BigInteger.ZERO, BigInteger::add, BigInteger::signum,
+            key -> true);
 
     private final Island island;
     private boolean loadingDataMode = false;
@@ -59,11 +60,12 @@ public class DefaultIslandBlocksTrackerAlgorithm implements IslandBlocksTrackerA
 
         boolean hasBlockLimit = island.getBlockLimit(key) != IslandUpgradeConstants.NO_LIMIT_VALUE;
         boolean valuesMenu = plugin.getBlockValues().isValuesMenu(key);
+        boolean blockCategoryLimits = !island.getBlockCategoryLimits().isEmpty();
 
-        if (increaseAmount || hasBlockLimit || valuesMenu || hasBlockCategoryLimit(key)) {
+        if (increaseAmount || hasBlockLimit || valuesMenu || (blockCategoryLimits && hasBlockCategoryLimit(key))) {
             Log.debug(Debug.BLOCK_PLACE, island.getOwner().getName(), key, amount);
 
-            addIndividualCounts(individualKey, amount);
+            addIndividualCounts(individualKey, amount, blockCategoryLimits);
             addCounts(key, amount);
 
             return true;
@@ -92,11 +94,12 @@ public class DefaultIslandBlocksTrackerAlgorithm implements IslandBlocksTrackerA
 
         boolean hasBlockLimit = island.getBlockLimit(key) != IslandUpgradeConstants.NO_LIMIT_VALUE;
         boolean valuesMenu = plugin.getBlockValues().isValuesMenu(key);
+        boolean blockCategoryLimits = !island.getBlockCategoryLimits().isEmpty();
 
-        if (decreaseAmount || hasBlockLimit || valuesMenu || hasBlockCategoryLimit(key)) {
+        if (decreaseAmount || hasBlockLimit || valuesMenu || (blockCategoryLimits && hasBlockCategoryLimit(key))) {
             Log.debug(Debug.BLOCK_BREAK, island.getOwner().getName(), key, amount);
 
-            removeIndividualCounts(individualKey, amount);
+            removeIndividualCounts(individualKey, amount, blockCategoryLimits);
 
             Key valueKey = plugin.getBlockValues().getBlockKey(key);
             removeCounts(valueKey, amount);
@@ -229,28 +232,44 @@ public class DefaultIslandBlocksTrackerAlgorithm implements IslandBlocksTrackerA
                 MaterialKey.of(materialKey.getMaterial(), (short) 0, MaterialKeySource.BLOCK) : materialKey;
     }
 
-    private void addIndividualCounts(Key key, BigInteger amount) {
-        this.categoryCounts.update(key, () -> {
-            this.individualCounts.put(key, this.individualCounts.getRaw(key, BigInteger.ZERO).add(amount));
-            return amount;
-        });
+    private void addIndividualCounts(Key key, BigInteger amount, boolean blockCategoryLimits) {
+        if (!blockCategoryLimits) {
+            addIndividualCount(key, amount);
+            this.categoryCounts.invalidate();
+            return;
+        }
+
+        this.categoryCounts.update(key, () -> addIndividualCount(key, amount));
     }
 
-    private void removeIndividualCounts(Key key, BigInteger amount) {
-        this.categoryCounts.update(key, () -> {
-            BigInteger current = this.individualCounts.getRaw(key, BigInteger.ZERO);
-            if (current.signum() <= 0)
-                return BigInteger.ZERO;
+    private void removeIndividualCounts(Key key, BigInteger amount, boolean blockCategoryLimits) {
+        if (!blockCategoryLimits) {
+            removeIndividualCount(key, amount);
+            this.categoryCounts.invalidate();
+            return;
+        }
 
-            BigInteger removed = current.min(amount);
+        this.categoryCounts.update(key, () -> removeIndividualCount(key, amount));
+    }
 
-            if (current.compareTo(amount) <= 0)
-                this.individualCounts.remove(key);
-            else
-                this.individualCounts.put(key, current.subtract(amount));
+    private BigInteger addIndividualCount(Key key, BigInteger amount) {
+        this.individualCounts.put(key, this.individualCounts.getRaw(key, BigInteger.ZERO).add(amount));
+        return amount;
+    }
 
-            return removed.negate();
-        });
+    private BigInteger removeIndividualCount(Key key, BigInteger amount) {
+        BigInteger current = this.individualCounts.getRaw(key, BigInteger.ZERO);
+        if (current.signum() <= 0)
+            return BigInteger.ZERO;
+
+        BigInteger removed = current.min(amount);
+
+        if (current.compareTo(amount) <= 0)
+            this.individualCounts.remove(key);
+        else
+            this.individualCounts.put(key, current.subtract(amount));
+
+        return removed.negate();
     }
 
 }

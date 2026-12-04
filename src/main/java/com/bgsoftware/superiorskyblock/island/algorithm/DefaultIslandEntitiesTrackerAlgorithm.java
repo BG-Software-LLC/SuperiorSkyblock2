@@ -20,6 +20,7 @@ import com.bgsoftware.superiorskyblock.core.logging.Log;
 import com.bgsoftware.superiorskyblock.core.threads.BukkitExecutor;
 import com.bgsoftware.superiorskyblock.island.IslandUtils;
 import com.bgsoftware.superiorskyblock.island.upgrade.IslandUpgradeConstants;
+import com.bgsoftware.superiorskyblock.world.BukkitEntities;
 import com.google.common.base.Preconditions;
 import org.bukkit.World;
 import org.bukkit.entity.EntityType;
@@ -40,7 +41,8 @@ public class DefaultIslandEntitiesTrackerAlgorithm implements IslandEntitiesTrac
 
     private final KeyMap<Integer> entityCounts = KeyMaps.createConcurrentHashMap(KeyIndicator.ENTITY_TYPE);
     private final KeyCategoryCounts<Integer> categoryCounts = new KeyCategoryCounts<>(this.entityCounts,
-            () -> plugin.getSettings().getEntityCategoriesMapping(), 0, Integer::sum, Integer::signum);
+            () -> plugin.getSettings().getEntityCategoriesMapping(), 0, Integer::sum, Integer::signum,
+            DefaultIslandEntitiesTrackerAlgorithm::canHaveCategoryLimit);
 
     private final Island island;
 
@@ -72,10 +74,12 @@ public class DefaultIslandEntitiesTrackerAlgorithm implements IslandEntitiesTrac
             return false;
         }
 
-        this.categoryCounts.update(key, () -> {
-            this.entityCounts.put(key, this.entityCounts.getOrDefault(key, 0) + amount);
-            return amount;
-        });
+        if (island.getEntityCategoryLimits().isEmpty()) {
+            addEntityCount(key, amount);
+            this.categoryCounts.invalidate();
+        } else {
+            this.categoryCounts.update(key, () -> addEntityCount(key, amount));
+        }
 
         Log.debugResult(Debug.ENTITY_SPAWN, "Return", "Success");
 
@@ -103,20 +107,12 @@ public class DefaultIslandEntitiesTrackerAlgorithm implements IslandEntitiesTrac
             return false;
         }
 
-        this.categoryCounts.update(key, () -> {
-            int currentAmount = this.entityCounts.getOrDefault(key, -1);
-            if (currentAmount == -1)
-                return 0;
-
-            int removed = Math.min(currentAmount, amount);
-
-            if (currentAmount > amount)
-                this.entityCounts.put(key, currentAmount - amount);
-            else
-                this.entityCounts.remove(key);
-
-            return -removed;
-        });
+        if (island.getEntityCategoryLimits().isEmpty()) {
+            removeEntityCount(key, amount);
+            this.categoryCounts.invalidate();
+        } else {
+            this.categoryCounts.update(key, () -> removeEntityCount(key, amount));
+        }
 
         Log.debugResult(Debug.ENTITY_DESPAWN, "Return", "Success");
 
@@ -245,13 +241,44 @@ public class DefaultIslandEntitiesTrackerAlgorithm implements IslandEntitiesTrac
         return trackableEntities.isEmpty() ? Collections.emptySet() : Collections.unmodifiableSet(trackableEntities);
     }
 
+    private int addEntityCount(Key key, int amount) {
+        this.entityCounts.put(key, this.entityCounts.getOrDefault(key, 0) + amount);
+        return amount;
+    }
+
+    private int removeEntityCount(Key key, int amount) {
+        int currentAmount = this.entityCounts.getOrDefault(key, -1);
+        if (currentAmount == -1)
+            return 0;
+
+        int removed = Math.min(currentAmount, amount);
+
+        if (currentAmount > amount)
+            this.entityCounts.put(key, currentAmount - amount);
+        else
+            this.entityCounts.remove(key);
+
+        return -removed;
+    }
+
     private boolean hasEntityCategoryLimit(Key key) {
+        if (!canHaveCategoryLimit(key) || island.getEntityCategoryLimits().isEmpty())
+            return false;
+
         for (KeyCategory category : plugin.getSettings().getEntityCategoriesMapping().getCategories(key)) {
             if (island.getEntityCategoryLimit(category) != IslandUpgradeConstants.NO_LIMIT_VALUE)
                 return true;
         }
 
         return false;
+    }
+
+    private static boolean canHaveCategoryLimit(Key key) {
+        if (!(key instanceof EntityTypeKey))
+            return true;
+
+        EntityType entityType = ((EntityTypeKey) key).getEntityType();
+        return entityType != EntityType.PLAYER && BukkitEntities.canHaveLimit(entityType);
     }
 
 }
