@@ -195,15 +195,11 @@ public class UpgradeTypeBlockLimits implements IUpgradeType {
                         && Materials.isRail(targetBlock.getRelative(BlockFace.DOWN).getType()))) {
                     return;
                 }
-            } else if (Materials.isChestBoat(dispenseItemType)) {
-                if (!plugin.getNMSWorld().isWaterLogged(targetBlock) && !(targetBlockType == Material.AIR
-                        && plugin.getNMSWorld().isWaterLogged(targetBlock.getRelative(BlockFace.DOWN)))) {
-                    return;
-                }
-            } else {
+            } else if (!Materials.isChestBoat(dispenseItemType)) {
                 return;
             }
 
+            // TODO: Only check chest boats that vanilla would spawn (BoatDispenseItemBehavior checks the fluid state in front).
             try (ObjectsPools.Wrapper<Location> wrapper = ObjectsPools.LOCATION.obtain()) {
                 if (preventEntityWithBlockPlace(dispenseItemType, targetBlock.getLocation(wrapper.getHandle()), null)) {
                     e.setCancelled(true);
