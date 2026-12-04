@@ -73,18 +73,12 @@ public class KeyCategoryLimits {
     }
 
     public Map<KeyCategory, Integer> toCategoriesMap(SettingsManager.CategoriesMapper mapper, boolean customOnly) {
-        if (isEmpty())
-            return Collections.emptyMap();
+        CategoriesMapCache cache = customOnly ? this.customCategoriesMapCache : this.categoriesMapCache;
+        if (cache != null && cache.stamp == this.limits.stamp() && cache.mapper == mapper)
+            return cache.categoriesMap;
 
         return this.limits.readAndGet(map -> {
-            if (map.isEmpty())
-                return Collections.emptyMap();
-
             long stamp = this.limits.stamp();
-            CategoriesMapCache cache = customOnly ? this.customCategoriesMapCache : this.categoriesMapCache;
-            if (cache != null && cache.stamp == stamp && cache.mapper == mapper)
-                return cache.categoriesMap;
-
             Map<KeyCategory, Integer> result = new HashMap<>();
 
             for (KeyCategory category : mapper.getCategories()) {
@@ -100,11 +94,11 @@ public class KeyCategoryLimits {
             Map<KeyCategory, Integer> categoriesMap = result.isEmpty() ? Collections.emptyMap() :
                     Collections.unmodifiableMap(result);
 
-            cache = new CategoriesMapCache(stamp, mapper, categoriesMap);
+            CategoriesMapCache newCache = new CategoriesMapCache(stamp, mapper, categoriesMap);
             if (customOnly)
-                this.customCategoriesMapCache = cache;
+                this.customCategoriesMapCache = newCache;
             else
-                this.categoriesMapCache = cache;
+                this.categoriesMapCache = newCache;
 
             return categoriesMap;
         });

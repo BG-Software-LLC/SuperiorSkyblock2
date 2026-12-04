@@ -262,7 +262,7 @@ public class DefaultIslandEntitiesTrackerAlgorithm implements IslandEntitiesTrac
     }
 
     private boolean hasEntityCategoryLimit(Key key) {
-        if (!canHaveCategoryLimit(key) || island.getEntityCategoryLimits().isEmpty())
+        if (island.getEntityCategoryLimits().isEmpty() || !canHaveCategoryLimit(key))
             return false;
 
         for (KeyCategory category : plugin.getSettings().getEntityCategoriesMapping().getCategories(key)) {

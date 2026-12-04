@@ -234,30 +234,30 @@ public class DefaultIslandBlocksTrackerAlgorithm implements IslandBlocksTrackerA
 
     private void addIndividualCounts(Key key, BigInteger amount, boolean blockCategoryLimits) {
         if (!blockCategoryLimits) {
-            addIndividualCount(key, amount);
+            increaseIndividualCount(key, amount);
             this.categoryCounts.invalidate();
             return;
         }
 
-        this.categoryCounts.update(key, () -> addIndividualCount(key, amount));
+        this.categoryCounts.update(key, () -> increaseIndividualCount(key, amount));
     }
 
     private void removeIndividualCounts(Key key, BigInteger amount, boolean blockCategoryLimits) {
         if (!blockCategoryLimits) {
-            removeIndividualCount(key, amount);
+            decreaseIndividualCount(key, amount);
             this.categoryCounts.invalidate();
             return;
         }
 
-        this.categoryCounts.update(key, () -> removeIndividualCount(key, amount));
+        this.categoryCounts.update(key, () -> decreaseIndividualCount(key, amount));
     }
 
-    private BigInteger addIndividualCount(Key key, BigInteger amount) {
+    private BigInteger increaseIndividualCount(Key key, BigInteger amount) {
         this.individualCounts.put(key, this.individualCounts.getRaw(key, BigInteger.ZERO).add(amount));
         return amount;
     }
 
-    private BigInteger removeIndividualCount(Key key, BigInteger amount) {
+    private BigInteger decreaseIndividualCount(Key key, BigInteger amount) {
         BigInteger current = this.individualCounts.getRaw(key, BigInteger.ZERO);
         if (current.signum() <= 0)
             return BigInteger.ZERO;
