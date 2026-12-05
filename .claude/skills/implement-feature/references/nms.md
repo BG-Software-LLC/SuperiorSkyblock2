@@ -13,7 +13,7 @@ Exemplars:
     - `NMS_VERSION`: the package version, e.g. `v1_21_7`;
     - `CRAFTBUKKIT_PACKAGE`: versioned before 1.20.5, unversioned after;
     - `COMMON_NMS_PACKAGE`: shared code of a version family, e.g. `v1_20_3` code reused by later modules;
-    - classes that moved between versions: `REGISTRY_CLASS`, `CHUNK_STATUS_CLASS`, `SERVER_LEVEL_RANDOM_TYPE`, `ABSTRACT_MINECART_SUBPACKAGE`, `STAR_LIGHT_INTERFACE_CLASS`, `ENTITY_TYPE_VALUES_CLASS`….
+    - classes that moved between versions: `REGISTRY_CLASS`, `CHUNK_STATUS_CLASS`, `SERVER_LEVEL_RANDOM_TYPE`, `STAR_LIGHT_INTERFACE_CLASS`, `ENTITY_TYPE_VALUES_CLASS`….
 - **Where to edit:**
   - A change for all versions goes in the `.template`, plus the three legacy modules if they have the code.
   - A change for one version goes in that module's hand-written `src/main/java/`. If it should spread to other versions, add a placeholder and a `properties` entry.

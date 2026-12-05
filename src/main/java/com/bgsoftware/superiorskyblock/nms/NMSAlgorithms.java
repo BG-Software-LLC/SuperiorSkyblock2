@@ -11,7 +11,6 @@ import org.bukkit.block.Block;
 import org.bukkit.block.BlockState;
 import org.bukkit.command.defaults.BukkitCommand;
 import org.bukkit.entity.FallingBlock;
-import org.bukkit.entity.Minecart;
 import org.bukkit.event.entity.EntityExplodeEvent;
 import org.bukkit.event.inventory.InventoryType;
 import org.bukkit.inventory.Inventory;
@@ -60,8 +59,6 @@ public interface NMSAlgorithms {
     short getMaxBlockDataValue(Material material);
 
     Key getBlockKey(int combinedId);
-
-    Key getMinecartBlock(Minecart minecart);
 
     Key getFallingBlockType(FallingBlock fallingBlock);
 

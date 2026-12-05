@@ -11,6 +11,7 @@ import com.bgsoftware.superiorskyblock.core.CalculatedChunk;
 import com.bgsoftware.superiorskyblock.core.Counter;
 import com.bgsoftware.superiorskyblock.core.collections.CompletableFutureList;
 import com.bgsoftware.superiorskyblock.core.database.bridge.IslandsDatabaseBridge;
+import com.bgsoftware.superiorskyblock.core.key.EntityBlockMapper;
 import com.bgsoftware.superiorskyblock.core.key.KeyIndicator;
 import com.bgsoftware.superiorskyblock.core.key.category.KeyCategoryCounts;
 import com.bgsoftware.superiorskyblock.core.key.map.KeyMaps;
@@ -26,15 +27,12 @@ import org.bukkit.World;
 import org.bukkit.entity.EntityType;
 
 import java.util.Collections;
-import java.util.EnumSet;
 import java.util.List;
 import java.util.Map;
-import java.util.Set;
 import java.util.concurrent.TimeUnit;
 
 public class DefaultIslandEntitiesTrackerAlgorithm implements IslandEntitiesTrackerAlgorithm {
 
-    private static final Set<EntityType> TRACKABLE_ENTITIES = initializeTrackableEntities();
     private static final long CALCULATE_DELAY = TimeUnit.MINUTES.toMillis(5);
 
     private static final SuperiorSkyblockPlugin plugin = SuperiorSkyblockPlugin.getPlugin();
@@ -213,32 +211,24 @@ public class DefaultIslandEntitiesTrackerAlgorithm implements IslandEntitiesTrac
         return currentTime - lastCalculateTime > CALCULATE_DELAY;
     }
 
-    private boolean canTrackEntity(Key key) {
-        if (island.getEntityLimit(key) != IslandUpgradeConstants.NO_LIMIT_VALUE) {
+    private boolean canTrackEntity(Key entityKey) {
+        if (island.getEntityLimit(entityKey) != IslandUpgradeConstants.NO_LIMIT_VALUE) {
             return true;
         }
 
-        if (hasEntityCategoryLimit(key)) {
+        if (hasEntityCategoryLimit(entityKey)) {
             return true;
         }
 
-        if (key instanceof EntityTypeKey) {
-            return TRACKABLE_ENTITIES.contains(((EntityTypeKey) key).getEntityType());
-        } else {
-            return key.toString().contains("MINECART");
-        }
-    }
-
-    private static Set<EntityType> initializeTrackableEntities() {
-        EnumSet<EntityType> trackableEntities = EnumSet.noneOf(EntityType.class);
-
-        for (EntityType entityType : EntityType.values()) {
-            if (entityType.name().contains("MINECART")) {
-                trackableEntities.add(entityType);
-            }
+        if (!plugin.getSettings().isCountEntitiesAsBlocks()) {
+            return false;
         }
 
-        return trackableEntities.isEmpty() ? Collections.emptySet() : Collections.unmodifiableSet(trackableEntities);
+        Key blockKey = EntityBlockMapper.getBlockFromEntity(entityKey);
+        if (blockKey == null)
+            return false;
+
+        return DefaultIslandBlocksTrackerAlgorithm.canTrackBlock(island, blockKey);
     }
 
     private int addEntityCount(Key key, int amount) {
