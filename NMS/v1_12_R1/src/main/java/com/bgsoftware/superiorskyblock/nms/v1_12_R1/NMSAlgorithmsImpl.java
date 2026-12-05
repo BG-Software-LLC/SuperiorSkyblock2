@@ -1,8 +1,10 @@
 package com.bgsoftware.superiorskyblock.nms.v1_12_R1;
 
+import com.bgsoftware.common.reflection.ClassInfo;
 import com.bgsoftware.common.reflection.ReflectField;
 import com.bgsoftware.superiorskyblock.SuperiorSkyblockPlugin;
 import com.bgsoftware.superiorskyblock.api.key.Key;
+import com.bgsoftware.superiorskyblock.commands.CommandsHelper;
 import com.bgsoftware.superiorskyblock.core.ObjectsPools;
 import com.bgsoftware.superiorskyblock.core.Text;
 import com.bgsoftware.superiorskyblock.core.key.ConstantKeys;
@@ -14,6 +16,7 @@ import net.minecraft.server.v1_12_R1.BlockPosition;
 import net.minecraft.server.v1_12_R1.EntityFallingBlock;
 import net.minecraft.server.v1_12_R1.IBlockData;
 import net.minecraft.server.v1_12_R1.IChatBaseComponent;
+import net.minecraft.server.v1_12_R1.IInventory;
 import net.minecraft.server.v1_12_R1.Item;
 import net.minecraft.server.v1_12_R1.MinecraftKey;
 import net.minecraft.server.v1_12_R1.MinecraftServer;
@@ -23,16 +26,20 @@ import org.bukkit.Location;
 import org.bukkit.Material;
 import org.bukkit.block.Biome;
 import org.bukkit.block.BlockState;
+import org.bukkit.command.Command;
+import org.bukkit.command.SimpleCommandMap;
 import org.bukkit.command.defaults.BukkitCommand;
 import org.bukkit.craftbukkit.v1_12_R1.CraftServer;
 import org.bukkit.craftbukkit.v1_12_R1.CraftWorld;
 import org.bukkit.craftbukkit.v1_12_R1.entity.CraftFallingBlock;
+import org.bukkit.craftbukkit.v1_12_R1.inventory.CraftInventoryCustom;
 import org.bukkit.craftbukkit.v1_12_R1.inventory.CraftItemStack;
 import org.bukkit.craftbukkit.v1_12_R1.util.CraftChatMessage;
 import org.bukkit.enchantments.Enchantment;
 import org.bukkit.enchantments.EnchantmentTarget;
 import org.bukkit.entity.FallingBlock;
 import org.bukkit.event.inventory.InventoryType;
+import org.bukkit.inventory.Inventory;
 import org.bukkit.inventory.InventoryHolder;
 import org.bukkit.inventory.ItemStack;
 import org.bukkit.inventory.meta.ItemMeta;
@@ -41,12 +48,18 @@ import org.bukkit.potion.PotionEffect;
 
 import java.lang.reflect.Field;
 import java.util.Locale;
+import java.util.Map;
 import java.util.Optional;
 
 public class NMSAlgorithmsImpl implements NMSAlgorithms {
 
+    private static final ReflectField<String> TITLE_FIELD = new ReflectField<String>(
+            new ClassInfo("inventory.CraftInventoryCustom$MinecraftInventory",
+                    ClassInfo.PackageType.CRAFTBUKKIT), String.class, "title").removeFinal();
     private static final ReflectField<Object> MINECRAFT_SERVER_TPS1 = new ReflectField<>(
             MinecraftServer.class, Object.class, "tps1");
+    private static final ReflectField<Map<String, Command>> KNOWN_COMMANDS = new ReflectField<>(
+            SimpleCommandMap.class, Map.class, "knownCommands");
 
     private static final Enchantment GLOW_ENCHANT = initializeGlowEnchantment();
 
@@ -57,8 +70,28 @@ public class NMSAlgorithmsImpl implements NMSAlgorithms {
     }
 
     @Override
+    public void setTitle(Inventory inventory, String title) {
+        if (!(inventory instanceof CraftInventoryCustom)) {
+            return;
+        }
+
+        CraftInventoryCustom craftInventoryCustom = (CraftInventoryCustom) inventory;
+        IInventory iInventory = craftInventoryCustom.getInventory();
+
+        if (TITLE_FIELD.isValid()) {
+            TITLE_FIELD.set(iInventory, title);
+        }
+    }
+
+    @Override
     public void registerCommand(BukkitCommand command) {
         ((CraftServer) plugin.getServer()).getCommandMap().register("superiorskyblock2", command);
+    }
+
+    @Override
+    public void unregisterCommand(BukkitCommand command) {
+        SimpleCommandMap commandMap = ((CraftServer) plugin.getServer()).getCommandMap();
+        CommandsHelper.unregisterCommand(commandMap, KNOWN_COMMANDS.get(commandMap), command);
     }
 
     @Override

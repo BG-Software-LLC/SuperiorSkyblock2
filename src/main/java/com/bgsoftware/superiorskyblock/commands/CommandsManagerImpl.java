@@ -73,6 +73,9 @@ public class CommandsManagerImpl extends Manager implements CommandsManager {
         String islandCommand = plugin.getSettings().getIslandCommand();
         label = islandCommand.split(",")[0];
 
+        if (pluginCommand != null)
+            plugin.getNMSAlgorithms().unregisterCommand(pluginCommand);
+
         pluginCommand = new PluginCommand(label);
 
         String[] commandSections = islandCommand.split(",");
