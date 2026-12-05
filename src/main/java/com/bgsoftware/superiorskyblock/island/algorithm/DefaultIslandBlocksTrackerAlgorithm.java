@@ -4,13 +4,16 @@ import com.bgsoftware.superiorskyblock.SuperiorSkyblockPlugin;
 import com.bgsoftware.superiorskyblock.api.island.Island;
 import com.bgsoftware.superiorskyblock.api.island.algorithms.IslandBlocksTrackerAlgorithm;
 import com.bgsoftware.superiorskyblock.api.key.Key;
+import com.bgsoftware.superiorskyblock.api.key.KeyCategory;
 import com.bgsoftware.superiorskyblock.api.key.KeyMap;
 import com.bgsoftware.superiorskyblock.core.ServerVersion;
 import com.bgsoftware.superiorskyblock.core.key.BaseKey;
 import com.bgsoftware.superiorskyblock.core.key.KeyIndicator;
+import com.bgsoftware.superiorskyblock.core.key.category.KeyCategoryCounts;
 import com.bgsoftware.superiorskyblock.core.key.map.KeyMaps;
 import com.bgsoftware.superiorskyblock.core.key.MaterialKeySource;
 import com.bgsoftware.superiorskyblock.core.key.types.MaterialKey;
+import com.bgsoftware.superiorskyblock.core.key.types.SpawnerKey;
 import com.bgsoftware.superiorskyblock.core.logging.Debug;
 import com.bgsoftware.superiorskyblock.core.logging.Log;
 import com.bgsoftware.superiorskyblock.core.values.BlockValue;
@@ -26,6 +29,10 @@ public class DefaultIslandBlocksTrackerAlgorithm implements IslandBlocksTrackerA
     private static final SuperiorSkyblockPlugin plugin = SuperiorSkyblockPlugin.getPlugin();
 
     private final KeyMap<BigInteger> blockCounts = KeyMaps.createConcurrentHashMap(KeyIndicator.MATERIAL);
+    private final KeyMap<BigInteger> individualCounts = KeyMaps.createConcurrentHashMap(KeyIndicator.MATERIAL);
+    private final KeyCategoryCounts<BigInteger> categoryCounts = new KeyCategoryCounts<>(this.individualCounts,
+            () -> plugin.getSettings().getBlockCategoriesMapping(), BigInteger.ZERO, BigInteger::add, BigInteger::signum,
+            key -> true);
 
     private final Island island;
     private boolean loadingDataMode = false;
@@ -42,6 +49,8 @@ public class DefaultIslandBlocksTrackerAlgorithm implements IslandBlocksTrackerA
         if (amount.compareTo(BigInteger.ZERO) == 0)
             return false;
 
+        Key individualKey = getIndividualKey(key);
+
         if (!ServerVersion.isLegacy() && key instanceof MaterialKey &&
                 ((MaterialKey) key).getMaterialKeySource() == MaterialKeySource.ITEM)
             key = ((MaterialKey) key).toGlobalKey();
@@ -51,10 +60,12 @@ public class DefaultIslandBlocksTrackerAlgorithm implements IslandBlocksTrackerA
 
         boolean hasBlockLimit = island.getBlockLimit(key) != IslandUpgradeConstants.NO_LIMIT_VALUE;
         boolean valuesMenu = plugin.getBlockValues().isValuesMenu(key);
+        boolean blockCategoryLimits = !island.getBlockCategoryLimits().isEmpty();
 
-        if (increaseAmount || hasBlockLimit || valuesMenu) {
+        if (increaseAmount || hasBlockLimit || valuesMenu || (blockCategoryLimits && hasBlockCategoryLimit(key))) {
             Log.debug(Debug.BLOCK_PLACE, island.getOwner().getName(), key, amount);
 
+            addIndividualCounts(individualKey, amount, blockCategoryLimits);
             addCounts(key, amount);
 
             return true;
@@ -71,6 +82,8 @@ public class DefaultIslandBlocksTrackerAlgorithm implements IslandBlocksTrackerA
         if (amount.compareTo(BigInteger.ZERO) == 0)
             return false;
 
+        Key individualKey = getIndividualKey(key);
+
         if (!ServerVersion.isLegacy() && key instanceof MaterialKey &&
                 ((MaterialKey) key).getMaterialKeySource() == MaterialKeySource.ITEM)
             key = ((MaterialKey) key).toGlobalKey();
@@ -81,9 +94,12 @@ public class DefaultIslandBlocksTrackerAlgorithm implements IslandBlocksTrackerA
 
         boolean hasBlockLimit = island.getBlockLimit(key) != IslandUpgradeConstants.NO_LIMIT_VALUE;
         boolean valuesMenu = plugin.getBlockValues().isValuesMenu(key);
+        boolean blockCategoryLimits = !island.getBlockCategoryLimits().isEmpty();
 
-        if (decreaseAmount || hasBlockLimit || valuesMenu) {
+        if (decreaseAmount || hasBlockLimit || valuesMenu || (blockCategoryLimits && hasBlockCategoryLimit(key))) {
             Log.debug(Debug.BLOCK_BREAK, island.getOwner().getName(), key, amount);
+
+            removeIndividualCounts(individualKey, amount, blockCategoryLimits);
 
             Key valueKey = plugin.getBlockValues().getBlockKey(key);
             removeCounts(valueKey, amount);
@@ -130,8 +146,25 @@ public class DefaultIslandBlocksTrackerAlgorithm implements IslandBlocksTrackerA
     }
 
     @Override
+    public Map<Key, BigInteger> getIndividualBlockCounts() {
+        return Collections.unmodifiableMap(this.individualCounts);
+    }
+
+    @Override
+    public BigInteger getBlockCategoryCount(KeyCategory blockCategory) {
+        Preconditions.checkNotNull(blockCategory, "blockCategory parameter cannot be null.");
+        return this.categoryCounts.get(blockCategory);
+    }
+
+    @Override
+    public Map<KeyCategory, BigInteger> getBlockCategoryCounts() {
+        return this.categoryCounts.toCategoriesMap();
+    }
+
+    @Override
     public void clearBlockCounts() {
         this.blockCounts.clear();
+        this.categoryCounts.reset(this.individualCounts::clear);
     }
 
     @Override
@@ -178,6 +211,65 @@ public class DefaultIslandBlocksTrackerAlgorithm implements IslandBlocksTrackerA
             blockCounts.remove(key);
         else
             blockCounts.put(key, currentAmount.subtract(amount));
+    }
+
+    private boolean hasBlockCategoryLimit(Key key) {
+        for (KeyCategory category : plugin.getSettings().getBlockCategoriesMapping().getCategories(key)) {
+            if (island.getBlockCategoryLimit(category) != IslandUpgradeConstants.NO_LIMIT_VALUE)
+                return true;
+        }
+
+        return false;
+    }
+
+    // Individual counts keep the data of every key: a global key is counted as data 0 (STONE -> STONE:0).
+    private static Key getIndividualKey(Key key) {
+        if (!(key instanceof MaterialKey) || key instanceof SpawnerKey)
+            return key;
+
+        MaterialKey materialKey = (MaterialKey) key;
+        return materialKey.toGlobalKey() == materialKey ?
+                MaterialKey.of(materialKey.getMaterial(), (short) 0, MaterialKeySource.BLOCK) : materialKey;
+    }
+
+    private void addIndividualCounts(Key key, BigInteger amount, boolean blockCategoryLimits) {
+        if (!blockCategoryLimits) {
+            increaseIndividualCount(key, amount);
+            this.categoryCounts.invalidate();
+            return;
+        }
+
+        this.categoryCounts.update(key, () -> increaseIndividualCount(key, amount));
+    }
+
+    private void removeIndividualCounts(Key key, BigInteger amount, boolean blockCategoryLimits) {
+        if (!blockCategoryLimits) {
+            decreaseIndividualCount(key, amount);
+            this.categoryCounts.invalidate();
+            return;
+        }
+
+        this.categoryCounts.update(key, () -> decreaseIndividualCount(key, amount));
+    }
+
+    private BigInteger increaseIndividualCount(Key key, BigInteger amount) {
+        this.individualCounts.put(key, this.individualCounts.getRaw(key, BigInteger.ZERO).add(amount));
+        return amount;
+    }
+
+    private BigInteger decreaseIndividualCount(Key key, BigInteger amount) {
+        BigInteger current = this.individualCounts.getRaw(key, BigInteger.ZERO);
+        if (current.signum() <= 0)
+            return BigInteger.ZERO;
+
+        BigInteger removed = current.min(amount);
+
+        if (current.compareTo(amount) <= 0)
+            this.individualCounts.remove(key);
+        else
+            this.individualCounts.put(key, current.subtract(amount));
+
+        return removed.negate();
     }
 
 }

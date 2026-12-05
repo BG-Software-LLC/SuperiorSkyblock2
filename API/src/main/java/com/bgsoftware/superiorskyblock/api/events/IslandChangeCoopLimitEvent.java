@@ -3,7 +3,6 @@ package com.bgsoftware.superiorskyblock.api.events;
 import com.bgsoftware.common.annotations.Nullable;
 import com.bgsoftware.superiorskyblock.api.island.Island;
 import com.bgsoftware.superiorskyblock.api.wrappers.SuperiorPlayer;
-import com.google.common.base.Preconditions;
 import org.bukkit.event.Cancellable;
 
 /**
@@ -51,10 +50,10 @@ public class IslandChangeCoopLimitEvent extends IslandEvent implements Cancellab
      * Set the new coop limit for the island.
      *
      * @param coopLimit The new coop limit to set.
+     *                  Use -1 for no limit; any lower value is set as -1.
      */
     public void setCoopLimit(int coopLimit) {
-        Preconditions.checkArgument(coopLimit >= 0, "Cannot set the coop limit to a negative limit.");
-        this.coopLimit = coopLimit;
+        this.coopLimit = Math.max(-1, coopLimit);
     }
 
     @Override

@@ -4,7 +4,6 @@ import com.bgsoftware.common.annotations.Nullable;
 import com.bgsoftware.superiorskyblock.api.island.Island;
 import com.bgsoftware.superiorskyblock.api.key.Key;
 import com.bgsoftware.superiorskyblock.api.wrappers.SuperiorPlayer;
-import com.google.common.base.Preconditions;
 import org.bukkit.event.Cancellable;
 
 /**
@@ -62,10 +61,10 @@ public class IslandChangeBlockLimitEvent extends IslandEvent implements Cancella
      * Set the new block limit of the block.
      *
      * @param blockLimit The new block limit to set.
+     *                   Use -1 for no limit; any lower value is set as -1.
      */
     public void setBlockLimit(int blockLimit) {
-        Preconditions.checkArgument(blockLimit >= 0, "Cannot set the block limit to a negative limit.");
-        this.blockLimit = blockLimit;
+        this.blockLimit = Math.max(-1, blockLimit);
     }
 
     @Override
