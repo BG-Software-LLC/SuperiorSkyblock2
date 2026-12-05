@@ -116,12 +116,12 @@ public class BlockChangesListener extends AbstractGameEventListener {
         Material bucket = e.getArgs().bucket;
         Block clickedBlock = e.getArgs().clickedBlock;
 
-        // We do not care about spawn island, and therefore only island worlds are relevant.
-        if (!plugin.getGrid().isIslandsWorld(clickedBlock.getWorld()))
-            return;
-
         // Emptying a bucket into a cauldron does not place a block on the island.
         if (Materials.isCauldron(clickedBlock.getType()))
+            return;
+
+        // We do not care about spawn island, and therefore only island worlds are relevant.
+        if (!plugin.getGrid().isIslandsWorld(clickedBlock.getWorld()))
             return;
 
         Key blockKey = BUCKET_TO_KEY_CACHE.computeIfAbsent(bucket, BlockChangesListener::getBlockKeyFromBucketMaterial);
