@@ -109,7 +109,7 @@ public abstract class CropsTickingMethod {
                     long raw = chunkSection.tickingList.getRaw(index);
                     int location = com.destroystokyo.paper.util.maplist.IBlockDataList.getLocationFromRaw(raw);
                     IBlockData blockData = com.destroystokyo.paper.util.maplist.IBlockDataList.getBlockDataFromRaw(raw);
-                    if (!canGrowCrop(blockData.getBlock()))
+                    if (!blockData.isTicking() || !canGrowCrop(blockData.getBlock()))
                         continue;
 
                     chunkTickMutablePosition.d((location & 15) | chunkOffsetX,

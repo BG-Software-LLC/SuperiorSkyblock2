@@ -115,7 +115,7 @@ public abstract class CropsTickingMethod {
 
                     int location = tickList.getRaw(index) & 0xFFFF;
                     BlockState blockState = states.get(location);
-                    if (!canGrowCrop(blockState.getBlock()))
+                    if (!blockState.isRandomlyTicking() || !canGrowCrop(blockState.getBlock()))
                         continue;
 
                     // do not use a mutable pos, as some random tick implementations store the input without calling immutable()!
