@@ -162,7 +162,7 @@ public class DefaultIslandCalculationAlgorithm implements IslandCalculationAlgor
                 EntityBlockMapper.getTrackerMappings().forEach(entry -> {
                     int count = island.getEntitiesTracker().getEntityCount(entry.getKey());
 
-                    if (count > 0) {
+                    if (count > 0 && DefaultIslandBlocksTrackerAlgorithm.canTrackBlock(island, entry.getValue())) {
                         blockCounts.addCounts(entry.getValue(), count);
                     }
                 });

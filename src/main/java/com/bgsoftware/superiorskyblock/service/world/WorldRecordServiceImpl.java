@@ -389,16 +389,11 @@ public class WorldRecordServiceImpl implements WorldRecordService, IService {
         boolean isEntityLimits = BuiltinModules.UPGRADES.isUpgradeTypeEnabled(UpgradeTypeEntityLimits.class);
         boolean isCountEntitiesAsBlocks = plugin.getSettings().isCountEntitiesAsBlocks();
 
-        if (!isEntityLimits && !isCountEntitiesAsBlocks) {
-            return false;
-        }
-
-        // It could be a custom entity that has a limit.
-        if (entityType == null) {
+        // Custom entities (null type) can only be tracked for their limits.
+        if (isEntityLimits && (entityType == null || BukkitEntities.canHaveLimit(entityType)))
             return true;
-        }
 
-        return BukkitEntities.canHaveLimit(entityType) || BukkitEntities.canHaveBlock(entityType);
+        return isCountEntitiesAsBlocks && entityType != null && BukkitEntities.canHaveBlock(entityType);
     }
 
     @Nullable

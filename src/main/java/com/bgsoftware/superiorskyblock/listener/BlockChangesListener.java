@@ -114,14 +114,18 @@ public class BlockChangesListener extends AbstractGameEventListener {
 
     private void onBucketEmpty(GameEvent<GameEventArgs.PlayerEmptyBucketEvent> e) {
         Material bucket = e.getArgs().bucket;
+        Block clickedBlock = e.getArgs().clickedBlock;
 
         // We do not care about spawn island, and therefore only island worlds are relevant.
-        if (!plugin.getGrid().isIslandsWorld(e.getArgs().clickedBlock.getWorld()))
+        if (!plugin.getGrid().isIslandsWorld(clickedBlock.getWorld()))
+            return;
+
+        // Emptying a bucket into a cauldron does not place a block on the island.
+        if (Materials.isCauldron(clickedBlock.getType()))
             return;
 
         Key blockKey = BUCKET_TO_KEY_CACHE.computeIfAbsent(bucket, BlockChangesListener::getBlockKeyFromBucketMaterial);
         try (ObjectsPools.Wrapper<Location> wrapper = ObjectsPools.LOCATION.obtain()) {
-            Block clickedBlock = e.getArgs().clickedBlock;
             this.worldRecordService.get().recordBlockPlace(blockKey,
                     clickedBlock.getLocation(wrapper.getHandle()), 1,
                     null, REGULAR_RECORD_FLAGS);
@@ -367,7 +371,7 @@ public class BlockChangesListener extends AbstractGameEventListener {
     private void onEntityWithBlockPlace(GameEvent<GameEventArgs.EntitySpawnEvent> e) {
         Entity entity = e.getArgs().entity;
 
-        if (!BukkitEntities.canHaveBlock(entity.getType())) {
+        if (!BukkitEntities.canHaveBlock(entity.getType()) || BukkitEntities.canBypassEntityLimit(entity)) {
             return;
         }
 

@@ -109,6 +109,10 @@ public enum Materials {
         return hasTag(material, Tag.SIGN);
     }
 
+    public static boolean isCauldron(Material material) {
+        return hasTag(material, Tag.CAULDRON);
+    }
+
     public static boolean isDye(Material material) {
         return hasTag(material, Tag.DYE);
     }
@@ -217,6 +221,8 @@ public enum Materials {
                 materialTags.add(Tag.CUSHION);
             if (materialName.contains("DIRT"))
                 materialTags.add(Tag.DIRT);
+            if (material == Material.CAULDRON || (!materialName.startsWith("LEGACY_") && materialName.endsWith("_CAULDRON")))
+                materialTags.add(Tag.CAULDRON);
 
             if (!materialTags.isEmpty())
                 enumMap.put(material, materialTags);
@@ -255,7 +261,8 @@ public enum Materials {
         SHELF,
         COPPER_GOLEM,
         CUSHION,
-        DIRT
+        DIRT,
+        CAULDRON
 
     }
 
