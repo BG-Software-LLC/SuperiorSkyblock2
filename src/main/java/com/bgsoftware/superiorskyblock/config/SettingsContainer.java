@@ -6,6 +6,7 @@ import com.bgsoftware.superiorskyblock.api.config.SettingsManager;
 import com.bgsoftware.superiorskyblock.api.enums.TopIslandMembersSorting;
 import com.bgsoftware.superiorskyblock.api.island.SortingType;
 import com.bgsoftware.superiorskyblock.api.key.Key;
+import com.bgsoftware.superiorskyblock.api.key.KeyCategory;
 import com.bgsoftware.superiorskyblock.api.key.KeyMap;
 import com.bgsoftware.superiorskyblock.api.key.KeySet;
 import com.bgsoftware.superiorskyblock.api.objects.Pair;
@@ -27,6 +28,7 @@ import com.bgsoftware.superiorskyblock.core.formatting.impl.NumberFormatter;
 import com.bgsoftware.superiorskyblock.core.io.Resources;
 import com.bgsoftware.superiorskyblock.core.key.KeyIndicator;
 import com.bgsoftware.superiorskyblock.core.key.Keys;
+import com.bgsoftware.superiorskyblock.core.key.category.KeyCategoryId;
 import com.bgsoftware.superiorskyblock.core.key.map.KeyMaps;
 import com.bgsoftware.superiorskyblock.core.key.set.KeySets;
 import com.bgsoftware.superiorskyblock.core.logging.Log;
@@ -56,6 +58,7 @@ import java.util.Arrays;
 import java.util.Collections;
 import java.util.EnumMap;
 import java.util.HashMap;
+import java.util.LinkedHashMap;
 import java.util.LinkedHashSet;
 import java.util.LinkedList;
 import java.util.List;
@@ -83,7 +86,11 @@ public class SettingsContainer {
     public final String islandCommand;
     public final int defaultIslandSize;
     public final KeyMap<Integer> defaultBlockLimits;
+    public final Map<KeyCategory, Integer> defaultBlockCategoryLimits;
+    public final EnumerateMap<KeyCategoryId, Integer> defaultBlockCategoryLimitsById;
     public final KeyMap<Integer> defaultEntityLimits;
+    public final Map<KeyCategory, Integer> defaultEntityCategoryLimits;
+    public final EnumerateMap<KeyCategoryId, Integer> defaultEntityCategoryLimitsById;
     public final EnumerateMap<Dimension, Map<Key, Integer>> defaultGenerator;
     public final int defaultWarpsLimit;
     public final int defaultTeamLimit;
@@ -628,6 +635,37 @@ public class SettingsContainer {
         cacheSchematics = config.getBoolean("cache-schematics", true);
         blockCategories = loadBlockCategories(plugin);
         entityCategories = loadEntityCategories(plugin);
+        // Categories are known only now, after their files were loaded.
+        defaultBlockCategoryLimits = loadDefaultCategoryLimits(config, "block-category-limits", blockCategories);
+        defaultBlockCategoryLimitsById = toCategoryIdsMap(defaultBlockCategoryLimits);
+        defaultEntityCategoryLimits = loadDefaultCategoryLimits(config, "entity-category-limits", entityCategories);
+        defaultEntityCategoryLimitsById = toCategoryIdsMap(defaultEntityCategoryLimits);
+    }
+
+    private static Map<KeyCategory, Integer> loadDefaultCategoryLimits(YamlConfiguration config, String sectionName,
+                                                                       SettingsManager.CategoriesMapper categoriesMapper) {
+        Map<KeyCategory, Integer> limits = new LinkedHashMap<>();
+        ConfigurationSection section = config.getConfigurationSection("default-values." + sectionName);
+        if (section != null) {
+            for (String categoryName : section.getKeys(false)) {
+                int limit = section.getInt(categoryName);
+                if (limit < 0)
+                    continue;
+                KeyCategory category = categoriesMapper.getCategoryByName(categoryName);
+                if (category == null || KeyCategoryId.of(category) == null) {
+                    Log.warnFromFile("config.yml", "Invalid category ", categoryName, " in default-values.", sectionName, ", skipping...");
+                    continue;
+                }
+                limits.put(category, limit);
+            }
+        }
+        return limits.isEmpty() ? Collections.emptyMap() : Collections.unmodifiableMap(limits);
+    }
+
+    private static EnumerateMap<KeyCategoryId, Integer> toCategoryIdsMap(Map<KeyCategory, Integer> limits) {
+        EnumerateMap<KeyCategoryId, Integer> limitsById = new EnumerateMap<>(KeyCategoryId.values());
+        limits.forEach((category, limit) -> limitsById.put(KeyCategoryId.of(category), limit));
+        return limitsById;
     }
 
     private void loadDimensions(ConfigurationSection dimensionsSection) throws ManagerLoadException {
