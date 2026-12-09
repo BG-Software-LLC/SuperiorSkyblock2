@@ -9,10 +9,13 @@ import com.bgsoftware.superiorskyblock.nms.v1_21_3.vibration.IslandVibrationUser
 import com.bgsoftware.superiorskyblock.nms.v1_21_3.world.BlockLevelTicksTracker;
 import com.bgsoftware.superiorskyblock.nms.v1_21_3.world.CollectingNeighborUpdaterTracker;
 import com.bgsoftware.superiorskyblock.world.SignType;
+import net.minecraft.core.BlockPos;
 import net.minecraft.network.chat.Component;
 import net.minecraft.server.level.ServerLevel;
+import net.minecraft.sounds.SoundSource;
 import net.minecraft.world.level.Level;
 import net.minecraft.world.level.block.Block;
+import net.minecraft.world.level.block.SoundType;
 import net.minecraft.world.level.block.entity.BlockEntity;
 import net.minecraft.world.level.block.entity.SculkSensorBlockEntity;
 import net.minecraft.world.level.block.entity.SignBlockEntity;
@@ -61,6 +64,14 @@ public class NMSWorldImpl extends com.bgsoftware.superiorskyblock.nms.v1_21_3.Ab
     @Override
     protected Component[] getSignBlockEntityText(SignBlockEntity signBlockEntity) {
         return signBlockEntity.getFrontText().getMessages(false);
+    }
+
+    @Override
+    protected void playPlaceSound(ServerLevel serverLevel, BlockPos blockPos) {
+        SoundType soundType = serverLevel.getBlockState(blockPos).getSoundType();
+
+        serverLevel.playSound(null, blockPos, soundType.getPlaceSound(), SoundSource.BLOCKS,
+                (soundType.getVolume() + 1.0F) / 2.0F, soundType.getPitch() * 0.8F);
     }
 
     @Override

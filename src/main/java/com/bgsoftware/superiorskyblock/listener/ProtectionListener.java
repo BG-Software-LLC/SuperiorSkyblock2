@@ -65,6 +65,8 @@ public class ProtectionListener extends AbstractGameEventListener {
     @Nullable
     private static final Material DECORATED_POT = EnumHelper.getEnum(Material.class, "DECORATED_POT");
     @Nullable
+    private static final Material ICICLE = EnumHelper.getEnum(Material.class, "ICICLE");
+    @Nullable
     private static final Material POINTED_DRIPSTONE = EnumHelper.getEnum(Material.class, "POINTED_DRIPSTONE");
     @Nullable
     private static final Material POWDER_SNOW_BUCKET = EnumHelper.getEnum(Material.class, "POWDER_SNOW_BUCKET");
@@ -788,7 +790,7 @@ public class ProtectionListener extends AbstractGameEventListener {
         if (hitBlockType == TARGET) {
             islandPrivileges = ProtectionHelper.getBlockInteractPrivileges(Keys.of(hitBlock));
         } else if (hitBlockType == CHORUS_FLOWER || hitBlockType == DECORATED_POT || (entityType == TRIDENT
-                && (hitBlockType == POINTED_DRIPSTONE || hitBlockType == SULFUR_SPIKE))) {
+                && (hitBlockType == ICICLE || hitBlockType == POINTED_DRIPSTONE || hitBlockType == SULFUR_SPIKE))) {
             islandPrivileges = ProtectionHelper.getBlockBreakPrivileges(Keys.of(hitBlock));
         } else {
             return;
