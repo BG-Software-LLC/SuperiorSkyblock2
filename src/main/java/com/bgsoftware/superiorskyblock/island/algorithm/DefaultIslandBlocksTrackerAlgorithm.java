@@ -9,9 +9,9 @@ import com.bgsoftware.superiorskyblock.api.key.KeyMap;
 import com.bgsoftware.superiorskyblock.core.ServerVersion;
 import com.bgsoftware.superiorskyblock.core.key.BaseKey;
 import com.bgsoftware.superiorskyblock.core.key.KeyIndicator;
+import com.bgsoftware.superiorskyblock.core.key.MaterialKeySource;
 import com.bgsoftware.superiorskyblock.core.key.category.KeyCategoryCounts;
 import com.bgsoftware.superiorskyblock.core.key.map.KeyMaps;
-import com.bgsoftware.superiorskyblock.core.key.MaterialKeySource;
 import com.bgsoftware.superiorskyblock.core.key.types.MaterialKey;
 import com.bgsoftware.superiorskyblock.core.key.types.SpawnerKey;
 import com.bgsoftware.superiorskyblock.core.logging.Debug;
@@ -55,14 +55,9 @@ public class DefaultIslandBlocksTrackerAlgorithm implements IslandBlocksTrackerA
                 ((MaterialKey) key).getMaterialKeySource() == MaterialKeySource.ITEM)
             key = ((MaterialKey) key).toGlobalKey();
 
-        BlockValue blockValue = plugin.getBlockValues().getBlockValue(key);
-        boolean increaseAmount = blockValue != BlockValue.ZERO;
-
-        boolean hasBlockLimit = island.getBlockLimit(key) != IslandUpgradeConstants.NO_LIMIT_VALUE;
-        boolean valuesMenu = plugin.getBlockValues().isValuesMenu(key);
         boolean blockCategoryLimits = !island.getBlockCategoryLimits().isEmpty();
 
-        if (increaseAmount || hasBlockLimit || valuesMenu || (blockCategoryLimits && hasBlockCategoryLimit(key))) {
+        if (canTrackBlock(island, key, blockCategoryLimits)) {
             Log.debug(Debug.BLOCK_PLACE, island.getOwner().getName(), key, amount);
 
             addIndividualCounts(individualKey, amount, blockCategoryLimits);
@@ -88,15 +83,9 @@ public class DefaultIslandBlocksTrackerAlgorithm implements IslandBlocksTrackerA
                 ((MaterialKey) key).getMaterialKeySource() == MaterialKeySource.ITEM)
             key = ((MaterialKey) key).toGlobalKey();
 
-        BlockValue blockValue = plugin.getBlockValues().getBlockValue(key);
-
-        boolean decreaseAmount = blockValue != BlockValue.ZERO;
-
-        boolean hasBlockLimit = island.getBlockLimit(key) != IslandUpgradeConstants.NO_LIMIT_VALUE;
-        boolean valuesMenu = plugin.getBlockValues().isValuesMenu(key);
         boolean blockCategoryLimits = !island.getBlockCategoryLimits().isEmpty();
 
-        if (decreaseAmount || hasBlockLimit || valuesMenu || (blockCategoryLimits && hasBlockCategoryLimit(key))) {
+        if (canTrackBlock(island, key, blockCategoryLimits)) {
             Log.debug(Debug.BLOCK_BREAK, island.getOwner().getName(), key, amount);
 
             removeIndividualCounts(individualKey, amount, blockCategoryLimits);
@@ -117,7 +106,7 @@ public class DefaultIslandBlocksTrackerAlgorithm implements IslandBlocksTrackerA
             }
 
             if (!globalKey.equals(valueKey) && (!limitCount || !globalKey.equals(limitKey))) {
-                blockValue = plugin.getBlockValues().getBlockValue(globalKey);
+                BlockValue blockValue = plugin.getBlockValues().getBlockValue(globalKey);
                 if (blockValue != BlockValue.ZERO)
                     removeCounts(globalKey, amount);
             }
@@ -172,6 +161,17 @@ public class DefaultIslandBlocksTrackerAlgorithm implements IslandBlocksTrackerA
         this.loadingDataMode = loadingDataMode;
     }
 
+    public static boolean canTrackBlock(Island island, Key blockKey) {
+        return canTrackBlock(island, blockKey, !island.getBlockCategoryLimits().isEmpty());
+    }
+
+    private static boolean canTrackBlock(Island island, Key blockKey, boolean blockCategoryLimits) {
+        return plugin.getBlockValues().isValuesMenu(blockKey) ||
+                plugin.getBlockValues().getBlockValue(blockKey) != BlockValue.ZERO ||
+                island.getBlockLimit(blockKey) != IslandUpgradeConstants.NO_LIMIT_VALUE ||
+                (blockCategoryLimits && hasBlockCategoryLimit(island, blockKey));
+    }
+
     private void addCounts(Key key, BigInteger amount) {
         Key valueKey = plugin.getBlockValues().getBlockKey(key);
 
@@ -213,7 +213,7 @@ public class DefaultIslandBlocksTrackerAlgorithm implements IslandBlocksTrackerA
             blockCounts.put(key, currentAmount.subtract(amount));
     }
 
-    private boolean hasBlockCategoryLimit(Key key) {
+    private static boolean hasBlockCategoryLimit(Island island, Key key) {
         for (KeyCategory category : plugin.getSettings().getBlockCategoriesMapping().getCategories(key)) {
             if (island.getBlockCategoryLimit(category) != IslandUpgradeConstants.NO_LIMIT_VALUE)
                 return true;
