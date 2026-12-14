@@ -5,10 +5,13 @@
 ##                                                  ##
 ######################################################
 
-# The mission file to use
+# The mission file to use.
 mission-file: FarmingMissions
 
-# Whether the mission should be given when completing all requirements.
+# The display name of the mission.
+display-name: 'Farmer II'
+
+# Should rewards be granted automatically when completing all requirements?
 auto-reward: true
 
 # Should plant counts of players get reset when completing the mission?
@@ -31,7 +34,7 @@ rewards:
 required-missions:
   - 'farmer_1'
 
-# List of all required plants must be gathered in order to complete the mission.
+# List of required plants that must be harvested in order to complete the mission.
 required-plants:
   '1':
     types:

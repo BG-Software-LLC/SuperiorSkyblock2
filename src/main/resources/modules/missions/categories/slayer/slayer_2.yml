@@ -5,10 +5,13 @@
 ##                                                  ##
 ######################################################
 
-# The mission file to use
+# The mission file to use.
 mission-file: KillsMissions
 
-# Whether the mission should be given when completing all requirements.
+# The display name of the mission.
+display-name: 'Slayer II'
+
+# Should rewards be granted automatically when completing all requirements?
 auto-reward: true
 
 # Should entity counts of players get reset when completing the mission?
@@ -27,7 +30,7 @@ rewards:
 required-missions:
   - 'slayer_1'
 
-# List of all required entities must be gathered in order to complete the mission.
+# List of required entities that must be killed in order to complete the mission.
 required-entities:
   '1':
     types:

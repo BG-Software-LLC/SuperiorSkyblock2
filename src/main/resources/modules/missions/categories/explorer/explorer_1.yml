@@ -5,10 +5,13 @@
 ##                                                  ##
 ######################################################
 
-# The mission file to use
+# The mission file to use.
 mission-file: IslandMissions
 
-# Whether the mission should be given when completing all requirements.
+# The display name of the mission.
+display-name: 'Nether Explorer'
+
+# Should rewards be granted automatically when completing all requirements?
 auto-reward: true
 
 # Rewards given when completing the mission.

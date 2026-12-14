@@ -5,10 +5,13 @@
 ##                                                  ##
 ######################################################
 
-# The mission file to use
+# The mission file to use.
 mission-file: FishingMissions
 
-# Whether the mission should be given when completing all requirements.
+# The display name of the mission.
+display-name: 'Fisherman I'
+
+# Should rewards be granted automatically when completing all requirements?
 auto-reward: true
 
 # Rewards given when completing the mission.
@@ -19,7 +22,7 @@ rewards:
     - 'is admin msg %player% &e&lFisherman | &7I heard you can find other items as well...'
     - 'is admin msg %player% &e&lFisherman | &7&oFor more information about the next mission, checkout /is missions'
 
-# List of all required caughts must be gathered in order to complete the mission.
+# List of required caughts that must be obtained in order to complete the mission.
 required-caughts:
   '1':
     types:

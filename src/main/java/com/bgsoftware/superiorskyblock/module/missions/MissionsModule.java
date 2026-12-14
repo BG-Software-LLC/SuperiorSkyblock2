@@ -156,9 +156,14 @@ public class MissionsModule extends BuiltinModule<MissionsModule.Configuration> 
 
                     int slot = categorySection.getInt("slot");
 
-                    String formattedCategoryName = categorySection.getString("name", categoryName);
+                    // Support for legacy "formatted" names that used to overwrite folder names.
+                    if (categorySection.isString("name")) {
+                        categoryName = categorySection.getString("name");
+                    }
 
-                    plugin.getMissions().loadMissionCategory(new SMissionCategory(formattedCategoryName, slot, categoryMissions));
+                    String displayName = categorySection.getString("display-name");
+
+                    plugin.getMissions().loadMissionCategory(new SMissionCategory(categoryName, displayName, slot, categoryMissions));
 
                     missionsToLoad.addAll(categoryMissions);
                 }

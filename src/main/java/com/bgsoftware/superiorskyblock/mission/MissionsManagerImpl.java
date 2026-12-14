@@ -312,7 +312,7 @@ public class MissionsManagerImpl extends Manager implements MissionsManager {
 
                 if (!shouldAutoReward) {
                     if (canCompleteAgain(superiorPlayer, mission)) {
-                        Message.MISSION_NO_AUTO_REWARD.send(superiorPlayer, mission.getName());
+                        Message.MISSION_NO_AUTO_REWARD.send(superiorPlayer, mission.getDisplayName());
                         return false;
                     }
                 }
@@ -360,7 +360,7 @@ public class MissionsManagerImpl extends Manager implements MissionsManager {
         List<ItemStack> rewardedItems = new LinkedList<>();
         for (ItemStack itemStack : event.getArgs().itemRewards) {
             ItemStack toGive = new ItemBuilder(itemStack)
-                    .replaceAll("{0}", mission.getName())
+                    .replaceAll("{0}", mission.getDisplayName())
                     .replaceAll("{1}", superiorPlayer.getName())
                     .replaceAll("{2}", getIslandPlaceholder(missionsHolder))
                     .build();
@@ -390,7 +390,7 @@ public class MissionsManagerImpl extends Manager implements MissionsManager {
 
                 for (String command : event.getArgs().commandRewards) {
                     Bukkit.dispatchCommand(Bukkit.getConsoleSender(), command
-                            .replace("%mission%", mission.getName())
+                            .replace("%mission%", mission.getDisplayName())
                             .replace("%player%", superiorPlayer.getName())
                             .replace("%island%", getIslandPlaceholder(missionsHolder))
                     );
@@ -576,13 +576,14 @@ public class MissionsManagerImpl extends Manager implements MissionsManager {
                 if (missionClass == null)
                     throw new RuntimeException("The mission file " + missionJar.getName() + " is not valid.");
 
+                String displayName = missionSection.getString("display-name");
                 boolean islandMission = missionSection.getBoolean("island", false);
                 List<String> requiredMissions = missionSection.getStringList("required-missions");
                 List<String> requiredChecks = missionSection.getStringList("required-checks");
 
                 boolean onlyShowIfRequiredCompleted = missionSection.getBoolean("only-show-if-required-completed", false);
 
-                mission = createInstance(missionClass, missionName, islandMission, requiredMissions, requiredChecks, onlyShowIfRequiredCompleted);
+                mission = createInstance(missionClass, missionName, displayName, islandMission, requiredMissions, requiredChecks, onlyShowIfRequiredCompleted);
                 mission.load(plugin, missionSection);
                 this.missionsContainer.addMission(mission);
                 newMission = mission;
@@ -607,21 +608,25 @@ public class MissionsManagerImpl extends Manager implements MissionsManager {
         return missionDataOptional.isPresent() && missionDataOptional.get().isAutoReward();
     }
 
-    private Mission<?> createInstance(Class<?> clazz, String name, boolean islandMission, List<String> requiredMissions, List<String> requiredChecks, boolean onlyShowIfRequiredCompleted) throws Exception {
+    private Mission<?> createInstance(Class<?> clazz, String name, @Nullable String displayName, boolean islandMission,
+                                      List<String> requiredMissions, List<String> requiredChecks, boolean onlyShowIfRequiredCompleted) throws Exception {
         Preconditions.checkArgument(Mission.class.isAssignableFrom(clazz), "Class " + clazz + " is not a Mission.");
 
         for (Constructor<?> constructor : clazz.getConstructors()) {
             if (constructor.getParameterCount() == 0) {
-                if (!constructor.isAccessible())
+                if (!constructor.isAccessible()) {
                     constructor.setAccessible(true);
+                }
 
                 Mission<?> mission = (Mission<?>) constructor.newInstance();
                 mission.setName(name);
+                mission.setDisplayName(displayName == null ? name : displayName);
                 mission.setIslandMission(islandMission);
                 mission.addRequiredMission(requiredMissions.toArray(new String[0]));
                 mission.addRequiredCheck(requiredChecks.toArray(new String[0]));
-                if (onlyShowIfRequiredCompleted)
+                if (onlyShowIfRequiredCompleted) {
                     mission.toggleOnlyShowIfRequiredCompleted();
+                }
 
                 return mission;
             }
