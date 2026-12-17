@@ -1,5 +1,6 @@
 package com.bgsoftware.superiorskyblock.config;
 
+import com.bgsoftware.common.annotations.Nullable;
 import com.bgsoftware.common.config.CommentedConfiguration;
 import com.bgsoftware.superiorskyblock.SuperiorSkyblockPlugin;
 import com.bgsoftware.superiorskyblock.api.config.SettingsManager;
@@ -35,6 +36,7 @@ import com.bgsoftware.superiorskyblock.core.errors.ManagerLoadException;
 import com.bgsoftware.superiorskyblock.core.key.category.FixedKeyCategory;
 import com.bgsoftware.superiorskyblock.core.logging.Log;
 import com.bgsoftware.superiorskyblock.module.BuiltinModules;
+import com.bgsoftware.superiorskyblock.module.upgrades.UpgradesModule;
 import com.bgsoftware.superiorskyblock.player.inventory.ClearActions;
 import org.bukkit.Location;
 import org.bukkit.configuration.ConfigurationSection;
@@ -492,19 +494,16 @@ public class SettingsManagerImpl extends Manager implements SettingsManager {
     @Override
     @Deprecated
     public List<String> getCropsToGrow() {
-        List<String> list = new LinkedList<>();
-
-        for (Key key : BuiltinModules.UPGRADES.getConfiguration().getCropGrowthWhitelistedCrops()) {
-            list.add(key.toString());
-        }
-
-        return Collections.unmodifiableList(list);
+        UpgradesModule.Configuration upgradesConfiguration = getUpgradesConfiguration();
+        return upgradesConfiguration == null ? Collections.emptyList() :
+                upgradesConfiguration.getCropGrowthWhitelistedCropsNames();
     }
 
     @Override
     @Deprecated
     public int getCropsInterval() {
-        return BuiltinModules.UPGRADES.getConfiguration().getCropGrowthInterval();
+        UpgradesModule.Configuration upgradesConfiguration = getUpgradesConfiguration();
+        return upgradesConfiguration == null ? 5 : upgradesConfiguration.getCropGrowthInterval();
     }
 
     @Override
@@ -649,7 +648,8 @@ public class SettingsManagerImpl extends Manager implements SettingsManager {
     @Override
     @Deprecated
     public boolean isDropsUpgradePlayersMultiply() {
-        return BuiltinModules.UPGRADES.getConfiguration().isMobDropsOnlyPlayerKills();
+        UpgradesModule.Configuration upgradesConfiguration = getUpgradesConfiguration();
+        return upgradesConfiguration != null && upgradesConfiguration.isMobDropsOnlyPlayerKills();
     }
 
     @Override
@@ -1158,6 +1158,12 @@ public class SettingsManagerImpl extends Manager implements SettingsManager {
 
         CommentedConfiguration bankConfig = CommentedConfiguration.loadConfiguration(file);
 
+        // Do not overwrite a module config that failed to load (e.g. a YAML syntax error).
+        // The old values stay in config.yml, so they are moved once the file is fixed.
+        if (bankConfig.hasFailed()) {
+            return false;
+        }
+
         boolean forceSave = false;
 
         // The value might have been entered as an integer, so we cannot use isDouble().
@@ -1212,6 +1218,12 @@ public class SettingsManagerImpl extends Manager implements SettingsManager {
 
         CommentedConfiguration generatorsConfig = CommentedConfiguration.loadConfiguration(file);
 
+        // Do not overwrite a module config that failed to load (e.g. a YAML syntax error).
+        // The old values stay in config.yml, so they are moved once the file is fixed.
+        if (generatorsConfig.hasFailed()) {
+            return false;
+        }
+
         boolean forceSave = false;
 
         if (mainConfig.isBoolean("generators")) {
@@ -1240,6 +1252,12 @@ public class SettingsManagerImpl extends Manager implements SettingsManager {
 
         CommentedConfiguration upgradesConfig = CommentedConfiguration.loadConfiguration(file);
 
+        // Do not overwrite a module config that failed to load (e.g. a YAML syntax error).
+        // The old values stay in config.yml, so they are moved once the file is fixed.
+        if (upgradesConfig.hasFailed()) {
+            return false;
+        }
+
         boolean forceSave = false;
 
         if (!upgradesConfig.isConfigurationSection("crop-growth")) {
@@ -1258,8 +1276,8 @@ public class SettingsManagerImpl extends Manager implements SettingsManager {
             forceSave = true;
         }
 
-        if (mainConfig.isInt("crops-interval")) {
-            upgradesConfig.set("crop-growth.interval", mainConfig.getInt("crops-interval"));
+        if (mainConfig.get("crops-interval") != null) {
+            upgradesConfig.set("crop-growth.interval", mainConfig.getInt("crops-interval", 5));
             mainConfig.set("crops-interval", null);
             forceSave = true;
         }
@@ -1269,8 +1287,8 @@ public class SettingsManagerImpl extends Manager implements SettingsManager {
             forceSave = true;
         }
 
-        if (mainConfig.isBoolean("drops-upgrade-players-multiply")) {
-            upgradesConfig.set("mob-drops.only-player-kills", mainConfig.getBoolean("drops-upgrade-players-multiply"));
+        if (mainConfig.get("drops-upgrade-players-multiply") != null) {
+            upgradesConfig.set("mob-drops.only-player-kills", mainConfig.getBoolean("drops-upgrade-players-multiply", false));
             mainConfig.set("drops-upgrade-players-multiply", null);
             forceSave = true;
         }
@@ -1359,6 +1377,12 @@ public class SettingsManagerImpl extends Manager implements SettingsManager {
         }
 
         return true;
+    }
+
+    @Nullable
+    private UpgradesModule.Configuration getUpgradesConfiguration() {
+        // The upgrades module is not initialized before it is registered, or if its initialization failed.
+        return BuiltinModules.UPGRADES.isInitialized() ? BuiltinModules.UPGRADES.getConfiguration() : null;
     }
 
 }

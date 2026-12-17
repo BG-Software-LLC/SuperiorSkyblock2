@@ -135,6 +135,10 @@ public class CropsTickingTileEntity extends TileEntity implements ITickable {
 
     private static void onSettingsUpdate() {
         CROPS_TO_GROW_CACHE = new HashSet<>();
+        GROW_ALL_CROPS = false;
+
+        if (!BuiltinModules.UPGRADES.isEnabled())
+            return;
 
         KeySet whitelistedCrops = BuiltinModules.UPGRADES.getConfiguration().getCropGrowthWhitelistedCrops();
         // An empty whitelist means all randomly ticking blocks are affected.

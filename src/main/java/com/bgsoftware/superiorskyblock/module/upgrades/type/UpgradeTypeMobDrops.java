@@ -56,7 +56,7 @@ public class UpgradeTypeMobDrops implements IUpgradeType {
         // https://github.com/BG-Software-LLC/SuperiorSkyblock2/issues/540
         @EventHandler(priority = EventPriority.HIGH, ignoreCancelled = true)
         public void onLastDamageEntity(EntityDamageEvent e) {
-            if (!canMultiplyDrops(e.getEntity())) {
+            if (!canDupeDropsForEntity(e.getEntity())) {
                 return;
             }
 
@@ -75,12 +75,16 @@ public class UpgradeTypeMobDrops implements IUpgradeType {
                 return;
             }
 
+            if (!canMultiplyDrops(livingEntity)) {
+                return;
+            }
+
             BukkitEntities.cacheEntityEquipment(livingEntity);
         }
 
         @EventHandler(priority = EventPriority.HIGH, ignoreCancelled = true)
         public void onEntityDeath(EntityDeathEvent e) {
-            if (!canMultiplyDrops(e.getEntity())) {
+            if (!canDupeDropsForEntity(e.getEntity())) {
                 return;
             }
 
@@ -91,6 +95,11 @@ public class UpgradeTypeMobDrops implements IUpgradeType {
                 }
 
                 if (island == null) {
+                    return;
+                }
+
+                // Checked inside the try block, so equipment cached before the lists changed is cleared too.
+                if (!canMultiplyDrops(e.getEntity())) {
                     return;
                 }
 
@@ -164,11 +173,11 @@ public class UpgradeTypeMobDrops implements IUpgradeType {
 
     }
 
-    private static boolean canMultiplyDrops(Entity entity) {
-        if (!(entity instanceof LivingEntity) || entity instanceof Player || entity instanceof ArmorStand) {
-            return false;
-        }
+    private static boolean canDupeDropsForEntity(Entity entity) {
+        return entity instanceof LivingEntity && !(entity instanceof Player) && !(entity instanceof ArmorStand);
+    }
 
+    private static boolean canMultiplyDrops(Entity entity) {
         KeySet whitelistedEntities = BuiltinModules.UPGRADES.getConfiguration().getMobDropsWhitelistedEntities();
         KeySet blacklistedEntities = BuiltinModules.UPGRADES.getConfiguration().getMobDropsBlacklistedEntities();
 

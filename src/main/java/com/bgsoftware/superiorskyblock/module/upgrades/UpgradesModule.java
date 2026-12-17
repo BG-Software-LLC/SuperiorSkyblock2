@@ -190,6 +190,7 @@ public class UpgradesModule extends BuiltinModule<UpgradesModule.Configuration> 
         private final List<IUpgradeType> enabledUpgrades = new LinkedList<>();
         private final int cropGrowthInterval;
         private final KeySet cropGrowthWhitelistedCrops;
+        private final List<String> cropGrowthWhitelistedCropsNames;
         private final boolean mobDropsOnlyPlayerKills;
         private final KeySet mobDropsWhitelistedItems;
         private final KeySet mobDropsBlacklistedItems;
@@ -200,8 +201,11 @@ public class UpgradesModule extends BuiltinModule<UpgradesModule.Configuration> 
             this.enabled = config.getBoolean("enabled", true);
 
             this.cropGrowthInterval = config.getInt("crop-growth.interval", 5);
+            // The names are kept as they were written, for SettingsManager#getCropsToGrow.
+            this.cropGrowthWhitelistedCropsNames = Collections.unmodifiableList(
+                    new ArrayList<>(config.getStringList("crop-growth.whitelisted-crops")));
             this.cropGrowthWhitelistedCrops = KeySets.unmodifiableKeySet(
-                    KeySets.createHashSet(KeyIndicator.MATERIAL, config.getStringList("crop-growth.whitelisted-crops")));
+                    KeySets.createHashSet(KeyIndicator.MATERIAL, this.cropGrowthWhitelistedCropsNames));
 
             this.mobDropsOnlyPlayerKills = config.getBoolean("mob-drops.only-player-kills", false);
             this.mobDropsWhitelistedItems = KeySets.unmodifiableKeySet(
@@ -227,6 +231,10 @@ public class UpgradesModule extends BuiltinModule<UpgradesModule.Configuration> 
 
         public KeySet getCropGrowthWhitelistedCrops() {
             return this.cropGrowthWhitelistedCrops;
+        }
+
+        public List<String> getCropGrowthWhitelistedCropsNames() {
+            return this.cropGrowthWhitelistedCropsNames;
         }
 
         public boolean isMobDropsOnlyPlayerKills() {
