@@ -68,15 +68,22 @@ public class CmdAdminSetChestRow implements IAdminIslandCommand {
     public void execute(SuperiorSkyblockPlugin plugin, CommandSender sender, @Nullable SuperiorPlayer targetPlayer, List<Island> islands, String[] args) {
         NumberArgument<Integer> pageArguments = CommandArguments.getPage(sender, args[3]);
 
-        if (!pageArguments.isSucceed())
+        if (!pageArguments.isSucceed()) {
             return;
+        }
 
         int page = pageArguments.getNumber();
 
+        if (page < 1) {
+            Message.INVALID_PAGE.send(sender, args[3]);
+            return;
+        }
+
         NumberArgument<Integer> rowsArguments = CommandArguments.getRows(sender, args[4]);
 
-        if (!rowsArguments.isSucceed())
+        if (!rowsArguments.isSucceed()) {
             return;
+        }
 
         int rows = rowsArguments.getNumber();
 

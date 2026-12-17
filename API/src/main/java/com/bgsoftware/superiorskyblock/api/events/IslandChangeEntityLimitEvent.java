@@ -4,7 +4,6 @@ import com.bgsoftware.common.annotations.Nullable;
 import com.bgsoftware.superiorskyblock.api.island.Island;
 import com.bgsoftware.superiorskyblock.api.key.Key;
 import com.bgsoftware.superiorskyblock.api.wrappers.SuperiorPlayer;
-import com.google.common.base.Preconditions;
 import org.bukkit.event.Cancellable;
 
 /**
@@ -62,10 +61,10 @@ public class IslandChangeEntityLimitEvent extends IslandEvent implements Cancell
      * Set the new entity limit of the entity..
      *
      * @param entityLimit The new entity limit to set.
+     *                    Use -1 for no limit; any lower value is set as -1.
      */
     public void setEntityLimit(int entityLimit) {
-        Preconditions.checkArgument(entityLimit >= 0, "Cannot set the entity limit to a negative limit.");
-        this.entityLimit = entityLimit;
+        this.entityLimit = Math.max(-1, entityLimit);
     }
 
     @Override

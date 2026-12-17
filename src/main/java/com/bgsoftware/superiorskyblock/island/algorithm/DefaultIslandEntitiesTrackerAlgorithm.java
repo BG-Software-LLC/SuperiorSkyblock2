@@ -5,12 +5,15 @@ import com.bgsoftware.superiorskyblock.api.island.Island;
 import com.bgsoftware.superiorskyblock.api.island.IslandChunkFlags;
 import com.bgsoftware.superiorskyblock.api.island.algorithms.IslandEntitiesTrackerAlgorithm;
 import com.bgsoftware.superiorskyblock.api.key.Key;
+import com.bgsoftware.superiorskyblock.api.key.KeyCategory;
 import com.bgsoftware.superiorskyblock.api.key.KeyMap;
 import com.bgsoftware.superiorskyblock.core.CalculatedChunk;
 import com.bgsoftware.superiorskyblock.core.Counter;
 import com.bgsoftware.superiorskyblock.core.collections.CompletableFutureList;
 import com.bgsoftware.superiorskyblock.core.database.bridge.IslandsDatabaseBridge;
+import com.bgsoftware.superiorskyblock.core.key.EntityBlockMapper;
 import com.bgsoftware.superiorskyblock.core.key.KeyIndicator;
+import com.bgsoftware.superiorskyblock.core.key.category.KeyCategoryCounts;
 import com.bgsoftware.superiorskyblock.core.key.map.KeyMaps;
 import com.bgsoftware.superiorskyblock.core.key.types.EntityTypeKey;
 import com.bgsoftware.superiorskyblock.core.logging.Debug;
@@ -18,25 +21,26 @@ import com.bgsoftware.superiorskyblock.core.logging.Log;
 import com.bgsoftware.superiorskyblock.core.threads.BukkitExecutor;
 import com.bgsoftware.superiorskyblock.island.IslandUtils;
 import com.bgsoftware.superiorskyblock.island.upgrade.IslandUpgradeConstants;
+import com.bgsoftware.superiorskyblock.world.BukkitEntities;
 import com.google.common.base.Preconditions;
 import org.bukkit.World;
 import org.bukkit.entity.EntityType;
 
 import java.util.Collections;
-import java.util.EnumSet;
 import java.util.List;
 import java.util.Map;
-import java.util.Set;
 import java.util.concurrent.TimeUnit;
 
 public class DefaultIslandEntitiesTrackerAlgorithm implements IslandEntitiesTrackerAlgorithm {
 
-    private static final Set<EntityType> TRACKABLE_ENTITIES = initializeTrackableEntities();
     private static final long CALCULATE_DELAY = TimeUnit.MINUTES.toMillis(5);
 
     private static final SuperiorSkyblockPlugin plugin = SuperiorSkyblockPlugin.getPlugin();
 
     private final KeyMap<Integer> entityCounts = KeyMaps.createConcurrentHashMap(KeyIndicator.ENTITY_TYPE);
+    private final KeyCategoryCounts<Integer> categoryCounts = new KeyCategoryCounts<>(this.entityCounts,
+            () -> plugin.getSettings().getEntityCategoriesMapping(), 0, Integer::sum, Integer::signum,
+            DefaultIslandEntitiesTrackerAlgorithm::canHaveCategoryLimit);
 
     private final Island island;
 
@@ -68,8 +72,12 @@ public class DefaultIslandEntitiesTrackerAlgorithm implements IslandEntitiesTrac
             return false;
         }
 
-        int currentAmount = entityCounts.getOrDefault(key, 0);
-        entityCounts.put(key, currentAmount + amount);
+        if (island.getEntityCategoryLimits().isEmpty()) {
+            addEntityCount(key, amount);
+            this.categoryCounts.invalidate();
+        } else {
+            this.categoryCounts.update(key, () -> addEntityCount(key, amount));
+        }
 
         Log.debugResult(Debug.ENTITY_SPAWN, "Return", "Success");
 
@@ -97,14 +105,11 @@ public class DefaultIslandEntitiesTrackerAlgorithm implements IslandEntitiesTrac
             return false;
         }
 
-        int currentAmount = entityCounts.getOrDefault(key, -1);
-
-        if (currentAmount != -1) {
-            if (currentAmount > amount) {
-                entityCounts.put(key, currentAmount - amount);
-            } else {
-                entityCounts.remove(key);
-            }
+        if (island.getEntityCategoryLimits().isEmpty()) {
+            removeEntityCount(key, amount);
+            this.categoryCounts.invalidate();
+        } else {
+            this.categoryCounts.update(key, () -> removeEntityCount(key, amount));
         }
 
         Log.debugResult(Debug.ENTITY_DESPAWN, "Return", "Success");
@@ -123,8 +128,19 @@ public class DefaultIslandEntitiesTrackerAlgorithm implements IslandEntitiesTrac
     }
 
     @Override
+    public int getEntityCategoryCount(KeyCategory entityCategory) {
+        Preconditions.checkNotNull(entityCategory, "entityCategory parameter cannot be null.");
+        return this.categoryCounts.get(entityCategory);
+    }
+
+    @Override
+    public Map<KeyCategory, Integer> getEntityCategoryCounts() {
+        return this.categoryCounts.toCategoriesMap();
+    }
+
+    @Override
     public void clearEntityCounts() {
-        this.entityCounts.clear();
+        this.categoryCounts.reset(this.entityCounts::clear);
     }
 
     @Override
@@ -172,10 +188,10 @@ public class DefaultIslandEntitiesTrackerAlgorithm implements IslandEntitiesTrac
                     clearEntityCounts();
 
                     if (!recalculatedEntityCounts.isEmpty()) {
-                        recalculatedEntityCounts.forEach((entity, count) -> {
+                        this.categoryCounts.reset(() -> recalculatedEntityCounts.forEach((entity, count) -> {
                             Log.debug(Debug.ENTITY_SPAWN, island.getOwner().getName(), entity, count.get());
                             this.entityCounts.put(entity, count.get());
-                        });
+                        }));
                     }
                 } finally {
                     IslandsDatabaseBridge.saveEntityCounts(this.island);
@@ -195,27 +211,64 @@ public class DefaultIslandEntitiesTrackerAlgorithm implements IslandEntitiesTrac
         return currentTime - lastCalculateTime > CALCULATE_DELAY;
     }
 
-    private boolean canTrackEntity(Key key) {
-        if (island.getEntityLimit(key) != IslandUpgradeConstants.NO_LIMIT_VALUE)
+    private boolean canTrackEntity(Key entityKey) {
+        if (island.getEntityLimit(entityKey) != IslandUpgradeConstants.NO_LIMIT_VALUE) {
             return true;
-
-        if (key instanceof EntityTypeKey) {
-            return TRACKABLE_ENTITIES.contains(((EntityTypeKey) key).getEntityType());
-        } else {
-            return key.toString().contains("MINECART");
         }
+
+        if (hasEntityCategoryLimit(entityKey)) {
+            return true;
+        }
+
+        if (!plugin.getSettings().isCountEntitiesAsBlocks()) {
+            return false;
+        }
+
+        Key blockKey = EntityBlockMapper.getBlockFromEntity(entityKey);
+        if (blockKey == null)
+            return false;
+
+        return DefaultIslandBlocksTrackerAlgorithm.canTrackBlock(island, blockKey);
     }
 
-    private static Set<EntityType> initializeTrackableEntities() {
-        EnumSet<EntityType> trackableEntities = EnumSet.noneOf(EntityType.class);
+    private int addEntityCount(Key key, int amount) {
+        this.entityCounts.put(key, this.entityCounts.getOrDefault(key, 0) + amount);
+        return amount;
+    }
 
-        for (EntityType entityType : EntityType.values()) {
-            if (entityType.name().contains("MINECART")) {
-                trackableEntities.add(entityType);
-            }
+    private int removeEntityCount(Key key, int amount) {
+        int currentAmount = this.entityCounts.getOrDefault(key, -1);
+        if (currentAmount == -1)
+            return 0;
+
+        int removed = Math.min(currentAmount, amount);
+
+        if (currentAmount > amount)
+            this.entityCounts.put(key, currentAmount - amount);
+        else
+            this.entityCounts.remove(key);
+
+        return -removed;
+    }
+
+    private boolean hasEntityCategoryLimit(Key key) {
+        if (island.getEntityCategoryLimits().isEmpty() || !canHaveCategoryLimit(key))
+            return false;
+
+        for (KeyCategory category : plugin.getSettings().getEntityCategoriesMapping().getCategories(key)) {
+            if (island.getEntityCategoryLimit(category) != IslandUpgradeConstants.NO_LIMIT_VALUE)
+                return true;
         }
 
-        return trackableEntities.isEmpty() ? Collections.emptySet() : Collections.unmodifiableSet(trackableEntities);
+        return false;
+    }
+
+    private static boolean canHaveCategoryLimit(Key key) {
+        if (!(key instanceof EntityTypeKey))
+            return true;
+
+        EntityType entityType = ((EntityTypeKey) key).getEntityType();
+        return entityType != EntityType.PLAYER && BukkitEntities.canHaveLimit(entityType);
     }
 
 }

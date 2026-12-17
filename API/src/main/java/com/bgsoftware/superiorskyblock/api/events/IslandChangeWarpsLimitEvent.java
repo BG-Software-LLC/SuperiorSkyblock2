@@ -3,7 +3,6 @@ package com.bgsoftware.superiorskyblock.api.events;
 import com.bgsoftware.common.annotations.Nullable;
 import com.bgsoftware.superiorskyblock.api.island.Island;
 import com.bgsoftware.superiorskyblock.api.wrappers.SuperiorPlayer;
-import com.google.common.base.Preconditions;
 import org.bukkit.event.Cancellable;
 
 /**
@@ -51,10 +50,10 @@ public class IslandChangeWarpsLimitEvent extends IslandEvent implements Cancella
      * Set the new warps limit of the island.
      *
      * @param warpsLimit The new warps limit to set.
+     *                   Use -1 for no limit; any lower value is set as -1.
      */
     public void setWarpsLimit(int warpsLimit) {
-        Preconditions.checkArgument(warpsLimit >= 0, "Cannot set the warps limit to a negative limit.");
-        this.warpsLimit = warpsLimit;
+        this.warpsLimit = Math.max(-1, warpsLimit);
     }
 
     @Override

@@ -24,6 +24,7 @@ public enum ServerVersion {
     v26_1(261),
     v26_2(262),
     v26_3(263),
+    v26_4(264),
 
     UNKNOWN(-1);
 

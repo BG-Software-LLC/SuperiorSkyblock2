@@ -31,12 +31,10 @@ import net.minecraft.core.BlockPos;
 import net.minecraft.network.chat.Component;
 import net.minecraft.network.protocol.game.ClientboundInitializeBorderPacket;
 import net.minecraft.server.level.ServerLevel;
-import net.minecraft.sounds.SoundSource;
 import net.minecraft.world.level.EmptyBlockGetter;
 import net.minecraft.world.level.Level;
 import net.minecraft.world.level.block.Block;
 import net.minecraft.world.level.block.Blocks;
-import net.minecraft.world.level.block.SoundType;
 import net.minecraft.world.level.block.entity.SignBlockEntity;
 import net.minecraft.world.level.block.entity.SpawnerBlockEntity;
 import net.minecraft.world.level.block.entity.TickingBlockEntity;
@@ -365,12 +363,12 @@ public abstract class AbstractNMSWorld implements NMSWorld {
         try (ObjectsPools.Wrapper<BlockPos.MutableBlockPos> wrapper = NMSUtils.BLOCK_POS_POOL.obtain()) {
             BlockPos.MutableBlockPos blockPos = wrapper.getHandle();
             blockPos.set(location.getBlockX(), location.getBlockY(), location.getBlockZ());
-            SoundType soundType = serverLevel.getBlockState(blockPos).getSoundType();
 
-            serverLevel.playSound(null, blockPos, soundType.getPlaceSound(), SoundSource.BLOCKS,
-                    (soundType.getVolume() + 1.0F) / 2.0F, soundType.getPitch() * 0.8F);
+            playPlaceSound(serverLevel, blockPos);
         }
     }
+
+    protected abstract void playPlaceSound(ServerLevel serverLevel, BlockPos blockPos);
 
     @Override
     public int getMinHeight(World world) {

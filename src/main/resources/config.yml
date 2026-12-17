@@ -55,6 +55,13 @@ default-values:
   block-limits:
     HOPPER: 8
 
+  # Set the default block category limits of all islands.
+  # The following example will set a limit of 100 Valuable Blocks in islands:
+  #   block-category-limits:
+  #     VALUABLE_BLOCKS: 100
+  # You can manage block categories in the block-categories.yml file.
+  block-category-limits: {}
+
   # Set the default entity limits of all islands.
   # The following example will set a limit of 4 Minecarts in islands:
   #   entity-limits:
@@ -62,6 +69,13 @@ default-values:
   # You can find a list of entities here: https://bg-software.com/entities/
   entity-limits:
     MINECART: 4
+
+  # Set the default entity category limits of all islands.
+  # The following example will set a limit of 10 Monsters in islands:
+  #   entity-category-limits:
+  #     MONSTER: 10
+  # You can manage entity categories in the entity-categories.yml file.
+  entity-category-limits: {}
 
   # Set the default warps limit of all islands.
   warps-limit: 3
@@ -961,6 +975,10 @@ player-respawn:
 # database with the new block counts. If the server stops and there was a change to the block counts, the block counts
 # will be saved to the database despite the threshold.
 block-counts-save-threshold: 100
+
+# Should some entities also be counted as blocks?
+# This applies to entities that include a block component, such as minecarts and chest boats.
+count-entities-as-blocks: true
 
 # Support for chat-signing in 1.19 or above.
 # When set to true, the plugin will properly handle messages to not interface

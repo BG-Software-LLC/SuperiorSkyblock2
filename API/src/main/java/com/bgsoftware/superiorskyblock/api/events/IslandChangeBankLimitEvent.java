@@ -13,6 +13,8 @@ import java.math.BigDecimal;
  */
 public class IslandChangeBankLimitEvent extends IslandEvent implements Cancellable {
 
+    private static final BigDecimal NO_BANK_LIMIT = BigDecimal.valueOf(-1);
+
     @Nullable
     private final SuperiorPlayer superiorPlayer;
 
@@ -53,11 +55,11 @@ public class IslandChangeBankLimitEvent extends IslandEvent implements Cancellab
      * Set the new bank limit for the island.
      *
      * @param bankLimit The new bank limit to set.
+     *                  Use -1 to remove the limit; any lower value is set as -1.
      */
     public void setBankLimit(BigDecimal bankLimit) {
         Preconditions.checkNotNull(bankLimit, "Cannot set the bank limit to null.");
-        Preconditions.checkArgument(bankLimit.compareTo(BigDecimal.ZERO) >= 0, "Cannot set the bank limit to a negative limit.");
-        this.bankLimit = bankLimit;
+        this.bankLimit = bankLimit.max(NO_BANK_LIMIT);
     }
 
     @Override
