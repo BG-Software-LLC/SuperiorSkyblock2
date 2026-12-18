@@ -46,7 +46,7 @@ public class MissionReference {
         if (this == o) return true;
         if (o == null || getClass() != o.getClass()) return false;
         MissionReference that = (MissionReference) o;
-        return that.missionName.hashCode() == that.missionName.hashCode() &&
+        return this.missionName.hashCode() == that.missionName.hashCode() &&
                 Objects.equals(missionName, that.missionName);
     }
 

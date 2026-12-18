@@ -19,21 +19,21 @@ auto-reward-outside-islands: false
 # https://wiki.bg-software.com/superiorskyblock/missions
 categories:
   miner:
-    name: 'Miner'
+    display-name: 'Miner'
     slot: 20
 
   slayer:
-    name: 'Slayer'
+    display-name: 'Slayer'
     slot: 21
 
   farmer:
-    name: 'Farmer'
+    display-name: 'Farmer'
     slot: 22
 
   fisherman:
-    name: 'Fisherman'
+    display-name: 'Fisherman'
     slot: 23
 
   explorer:
-    name: 'Explorer'
+    display-name: 'Explorer'
     slot: 24

@@ -135,9 +135,10 @@ public class MenuMissionsCategory extends AbstractPagedMenu<MenuMissionsCategory
         @Override
         public void updateTitleArgs() {
             if (this.cachedTitleArgs == null) {
-                this.cachedTitleArgs = new Object[1];
+                this.cachedTitleArgs = new Object[2];
             }
             this.cachedTitleArgs[0] = this.missionCategory.getName();
+            this.cachedTitleArgs[1] = this.missionCategory.getDisplayName();
         }
 
         private int getCompletionStatus(Mission<?> mission) {

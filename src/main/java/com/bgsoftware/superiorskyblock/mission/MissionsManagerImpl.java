@@ -13,9 +13,11 @@ import com.bgsoftware.superiorskyblock.core.Either;
 import com.bgsoftware.superiorskyblock.core.LazyReference;
 import com.bgsoftware.superiorskyblock.core.Manager;
 import com.bgsoftware.superiorskyblock.core.ObjectsPools;
+import com.bgsoftware.superiorskyblock.core.Text;
 import com.bgsoftware.superiorskyblock.core.events.args.PluginEventArgs;
 import com.bgsoftware.superiorskyblock.core.events.plugin.PluginEvent;
 import com.bgsoftware.superiorskyblock.core.events.plugin.PluginEventsFactory;
+import com.bgsoftware.superiorskyblock.core.formatting.Formatters;
 import com.bgsoftware.superiorskyblock.core.io.FileClassLoader;
 import com.bgsoftware.superiorskyblock.core.io.Files;
 import com.bgsoftware.superiorskyblock.core.io.JarFiles;
@@ -312,7 +314,7 @@ public class MissionsManagerImpl extends Manager implements MissionsManager {
 
                 if (!shouldAutoReward) {
                     if (canCompleteAgain(superiorPlayer, mission)) {
-                        Message.MISSION_NO_AUTO_REWARD.send(superiorPlayer, mission.getName());
+                        Message.MISSION_NO_AUTO_REWARD.send(superiorPlayer, mission.getDisplayName());
                         return false;
                     }
                 }
@@ -363,6 +365,7 @@ public class MissionsManagerImpl extends Manager implements MissionsManager {
                     .replaceAll("{0}", mission.getName())
                     .replaceAll("{1}", superiorPlayer.getName())
                     .replaceAll("{2}", getIslandPlaceholder(missionsHolder))
+                    .replaceAll("{3}", mission.getDisplayName())
                     .build();
             toGive.setAmount(itemStack.getAmount());
             rewardedItems.add(toGive);
@@ -381,7 +384,7 @@ public class MissionsManagerImpl extends Manager implements MissionsManager {
                 if (!rewardedItems.isEmpty()) {
                     superiorPlayer.runIfOnline(player -> {
                         try (ObjectsPools.Wrapper<Location> wrapper = ObjectsPools.LOCATION.obtain()) {
-                            for (ItemStack toGive : itemRewards) {
+                            for (ItemStack toGive : rewardedItems) {
                                 BukkitItems.addItem(toGive, player.getInventory(), player.getLocation(wrapper.getHandle()));
                             }
                         }
@@ -393,6 +396,7 @@ public class MissionsManagerImpl extends Manager implements MissionsManager {
                             .replace("%mission%", mission.getName())
                             .replace("%player%", superiorPlayer.getName())
                             .replace("%island%", getIslandPlaceholder(missionsHolder))
+                            .replace("%mission_display_name%", mission.getDisplayName())
                     );
                 }
             });
@@ -576,13 +580,17 @@ public class MissionsManagerImpl extends Manager implements MissionsManager {
                 if (missionClass == null)
                     throw new RuntimeException("The mission file " + missionJar.getName() + " is not valid.");
 
+                String displayName = missionSection.getString("display-name");
+                if (!Text.isBlank(displayName))
+                    displayName = Formatters.COLOR_FORMATTER.format(displayName);
+
                 boolean islandMission = missionSection.getBoolean("island", false);
                 List<String> requiredMissions = missionSection.getStringList("required-missions");
                 List<String> requiredChecks = missionSection.getStringList("required-checks");
 
                 boolean onlyShowIfRequiredCompleted = missionSection.getBoolean("only-show-if-required-completed", false);
 
-                mission = createInstance(missionClass, missionName, islandMission, requiredMissions, requiredChecks, onlyShowIfRequiredCompleted);
+                mission = createInstance(missionClass, missionName, displayName, islandMission, requiredMissions, requiredChecks, onlyShowIfRequiredCompleted);
                 mission.load(plugin, missionSection);
                 this.missionsContainer.addMission(mission);
                 newMission = mission;
@@ -607,21 +615,25 @@ public class MissionsManagerImpl extends Manager implements MissionsManager {
         return missionDataOptional.isPresent() && missionDataOptional.get().isAutoReward();
     }
 
-    private Mission<?> createInstance(Class<?> clazz, String name, boolean islandMission, List<String> requiredMissions, List<String> requiredChecks, boolean onlyShowIfRequiredCompleted) throws Exception {
+    private Mission<?> createInstance(Class<?> clazz, String name, @Nullable String displayName, boolean islandMission,
+                                      List<String> requiredMissions, List<String> requiredChecks, boolean onlyShowIfRequiredCompleted) throws Exception {
         Preconditions.checkArgument(Mission.class.isAssignableFrom(clazz), "Class " + clazz + " is not a Mission.");
 
         for (Constructor<?> constructor : clazz.getConstructors()) {
             if (constructor.getParameterCount() == 0) {
-                if (!constructor.isAccessible())
+                if (!constructor.isAccessible()) {
                     constructor.setAccessible(true);
+                }
 
                 Mission<?> mission = (Mission<?>) constructor.newInstance();
                 mission.setName(name);
+                mission.setDisplayName(displayName == null ? name : displayName);
                 mission.setIslandMission(islandMission);
                 mission.addRequiredMission(requiredMissions.toArray(new String[0]));
                 mission.addRequiredCheck(requiredChecks.toArray(new String[0]));
-                if (onlyShowIfRequiredCompleted)
+                if (onlyShowIfRequiredCompleted) {
                     mission.toggleOnlyShowIfRequiredCompleted();
+                }
 
                 return mission;
             }
