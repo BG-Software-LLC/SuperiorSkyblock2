@@ -404,9 +404,7 @@ public class SIsland implements Island {
             if (!warpRecord.category.isEmpty())
                 warpCategory = getWarpCategory(warpRecord.category);
 
-            WorldInfo worldInfo = plugin.getGrid().getIslandsWorldInfo(this, warpRecord.worldName);
-
-            loadIslandWarp(warpRecord.name, worldInfo, warpRecord.worldPosition, warpCategory, warpRecord.isPrivate, warpRecord.icon);
+            loadIslandWarp(warpRecord.name, warpRecord.worldName, warpRecord.worldPosition, warpCategory, warpRecord.isPrivate, warpRecord.icon);
         });
 
         int islandDistance = (int) Math.round(plugin.getSettings().getMaxIslandSize() *
@@ -703,7 +701,7 @@ public class SIsland implements Island {
         List<PlayerRole> rolesToFilter = Arrays.asList(playerRoles);
         List<SuperiorPlayer> membersBuilder = this.members.readAndGet(members ->
                 new SequentialListBuilder<SuperiorPlayer>().mutable().filter(superiorPlayer ->
-                                rolesToFilter.contains(superiorPlayer.getPlayerRole())).build(members));
+                        rolesToFilter.contains(superiorPlayer.getPlayerRole())).build(members));
 
 
         if (rolesToFilter.contains(SPlayerRole.lastRole())) {
@@ -2656,8 +2654,19 @@ public class SIsland implements Island {
                 bankInterestTask.cancel();
             }
 
-            return registerTask(BukkitExecutor.sync(() -> giveInterest(true), ticksToNextInterest));
+            return registerTask(BukkitExecutor.sync(this::giveScheduledInterest, ticksToNextInterest));
         });
+    }
+
+    private void giveScheduledInterest() {
+        // The island may have been removed from the grid since the task was scheduled, or replaced there by an Island
+        // that wraps this one (such as an island of another server), which decides on its own whether to give interest.
+        Island island = plugin.getGrid().getIslandByUUID(this.uuid);
+
+        if (island == null || (island != this && island instanceof SIsland))
+            return;
+
+        island.giveInterest(true);
     }
 
     @Override
@@ -4317,10 +4326,10 @@ public class SIsland implements Island {
         if (!(location instanceof LazyWorldLocation))
             Preconditions.checkNotNull(location.getWorld(), "location's world cannot be null.");
 
-        WorldInfo worldInfo = plugin.getGrid().getIslandsWorldInfo(this, LazyWorldLocation.getWorldName(location));
+        String worldName = LazyWorldLocation.getWorldName(location);
         WorldPosition worldPosition = SWorldPosition.of(location);
 
-        return createWarpInternal(name, worldInfo, worldPosition, warpCategory);
+        return createWarpInternal(name, worldName, worldPosition, warpCategory);
     }
 
     @Override
@@ -4328,16 +4337,16 @@ public class SIsland implements Island {
         Preconditions.checkNotNull(worldInfo, "worldInfo parameter cannot be null.");
         Preconditions.checkNotNull(position, "position parameter cannot be null.");
 
-        return createWarpInternal(name, worldInfo, position, warpCategory);
+        return createWarpInternal(name, worldInfo.getName(), position, warpCategory);
     }
 
-    private IslandWarp createWarpInternal(String name, WorldInfo worldInfo, WorldPosition worldPosition, @Nullable WarpCategory warpCategory) {
+    private IslandWarp createWarpInternal(String name, String worldName, WorldPosition worldPosition, @Nullable WarpCategory warpCategory) {
         Preconditions.checkNotNull(name, "name parameter cannot be null.");
         Preconditions.checkState(getWarp(name) == null, "Warp already exists: " + name);
 
-        Log.debug(Debug.CREATE_WARP, owner.getName(), name, worldInfo, worldPosition, warpCategory);
+        Log.debug(Debug.CREATE_WARP, owner.getName(), name, worldName, worldPosition, warpCategory);
 
-        IslandWarp islandWarp = loadIslandWarp(name, worldInfo, worldPosition, warpCategory,
+        IslandWarp islandWarp = loadIslandWarp(name, worldName, worldPosition, warpCategory,
                 !plugin.getSettings().isPublicWarps(), null);
 
         IslandsDatabaseBridge.saveWarp(this, islandWarp);
@@ -5514,12 +5523,12 @@ public class SIsland implements Island {
         return warpCategory;
     }
 
-    public IslandWarp loadIslandWarp(String name, WorldInfo worldInfo, WorldPosition worldPosition, @Nullable WarpCategory warpCategory,
+    public IslandWarp loadIslandWarp(String name, String worldName, WorldPosition worldPosition, @Nullable WarpCategory warpCategory,
                                      boolean isPrivate, @Nullable ItemStack icon) {
         if (warpCategory == null)
             warpCategory = warpCategories.values().stream().findFirst().orElseGet(() -> createWarpCategory("Default Category"));
 
-        IslandWarp islandWarp = new SIslandWarp(name, worldInfo, worldPosition, warpCategory, isPrivate, icon);
+        IslandWarp islandWarp = new SIslandWarp(name, worldName, worldPosition, warpCategory, isPrivate, icon);
 
         islandWarp.getCategory().getWarps().add(islandWarp);
 
@@ -5530,8 +5539,9 @@ public class SIsland implements Island {
 
         warpsByName.put(warpName, islandWarp);
 
-        this.warpsByLocation.write(warpsByLocation ->
-                warpsByLocation.put(LazyWorldLocation.of(worldInfo, worldPosition), islandWarp));
+        this.warpsByLocation.write(warpsByLocation -> {
+            warpsByLocation.put(LazyWorldLocation.of(worldName, worldPosition), islandWarp);
+        });
 
         return islandWarp;
     }

@@ -54,7 +54,7 @@ public class WarpManageLocationButton extends AbstractMenuViewButton<MenuWarpMan
             Message.WARP_LOCATION_UPDATE.send(player);
 
             WorldPosition warpPosition = islandWarp.getPosition();
-            WorldInfo warpWorld = plugin.getGrid().getIslandsWorldInfo(islandWarp.getIsland(), islandWarp.getPositionDimension());
+            WorldInfo warpWorld = plugin.getGrid().getIslandsWorldInfo(islandWarp.getIsland(), islandWarp.getWorldName());
 
             if (!isSameLocation(event.getArgs().location, warpWorld, warpPosition)) {
                 ChunksProvider.loadChunk(ChunkPosition.of(warpWorld, warpPosition), ChunkLoadReason.WARP_SIGN_BREAK, chunk -> {

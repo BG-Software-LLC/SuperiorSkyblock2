@@ -59,6 +59,11 @@ public interface IslandWarp {
     Dimension getPositionDimension();
 
     /**
+     * Get the name of the world the warp is in.
+     */
+    String getWorldName();
+
+    /**
      * Set the position of the warp.
      *
      * @param dimension     The dimension of the new position to set.

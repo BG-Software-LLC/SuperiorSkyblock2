@@ -57,6 +57,11 @@ public class DelegateIslandWarp implements IslandWarp {
     }
 
     @Override
+    public String getWorldName() {
+        return this.handle.getWorldName();
+    }
+
+    @Override
     public void setPosition(Dimension dimension, WorldPosition worldPosition) {
         this.handle.setPosition(dimension, worldPosition);
     }
