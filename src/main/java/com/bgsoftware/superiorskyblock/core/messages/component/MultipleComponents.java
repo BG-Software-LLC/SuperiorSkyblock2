@@ -74,7 +74,7 @@ public class MultipleComponents implements IMessageComponent {
                     String command = section.getString(key + ".command");
                     String suggest = section.getString(key + ".suggest");
                     String tooltip = section.getString(key + ".tooltip");
-                    String audienceName = section.getString(key + ".audience", "BOTH").toUpperCase(Locale.ENGLISH);
+                    String audienceName = section.getString(key + ".audience", "ALL").toUpperCase(Locale.ENGLISH);
 
                     Audience audience = EnumHelper.getEnum(Audience.class, audienceName);
                     if (audience == null) {
