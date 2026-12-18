@@ -381,7 +381,7 @@ public class MissionsManagerImpl extends Manager implements MissionsManager {
                 if (!rewardedItems.isEmpty()) {
                     superiorPlayer.runIfOnline(player -> {
                         try (ObjectsPools.Wrapper<Location> wrapper = ObjectsPools.LOCATION.obtain()) {
-                            for (ItemStack toGive : itemRewards) {
+                            for (ItemStack toGive : rewardedItems) {
                                 BukkitItems.addItem(toGive, player.getInventory(), player.getLocation(wrapper.getHandle()));
                             }
                         }
