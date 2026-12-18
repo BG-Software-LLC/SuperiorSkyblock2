@@ -40,7 +40,6 @@ public interface MessagesService {
     /**
      * Builder class for creating {@link IMessageComponent}s
      */
-    @SuppressWarnings("UnusedReturnValue")
     interface Builder {
 
         /**

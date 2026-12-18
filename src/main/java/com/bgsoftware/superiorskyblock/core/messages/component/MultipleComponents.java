@@ -78,7 +78,7 @@ public class MultipleComponents implements IMessageComponent {
 
                     Audience audience = EnumHelper.getEnum(Audience.class, audienceName);
                     if (audience == null) {
-                        audience = Audience.BOTH;
+                        audience = Audience.ALL;
                     }
 
                     builder.addComplexMessage(Formatters.COLOR_FORMATTER.format(text), command, suggest,
@@ -107,7 +107,7 @@ public class MultipleComponents implements IMessageComponent {
 
     @Override
     public Audience getAudience() {
-        return Audience.BOTH;
+        return Audience.ALL;
     }
 
     @Override

@@ -37,7 +37,6 @@ import java.time.Duration;
 import java.util.List;
 import java.util.Optional;
 
-@SuppressWarnings("unused")
 public class UIProvider_MiniMessage extends BaseUIProvider {
 
     // Adventure 5.x renamed the Title.Times factory method from 'of' to 'times',

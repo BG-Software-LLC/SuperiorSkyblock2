@@ -22,7 +22,7 @@ public class EmptyMessageComponent implements IMessageComponent {
 
     @Override
     public Audience getAudience() {
-        return Audience.BOTH;
+        return Audience.ALL;
     }
 
     @Override

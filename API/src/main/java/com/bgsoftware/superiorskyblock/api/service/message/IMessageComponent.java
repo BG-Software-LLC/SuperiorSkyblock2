@@ -96,7 +96,7 @@ public interface IMessageComponent {
         /**
          * The component can be sent to both players and the console.
          */
-        BOTH,
+        ALL,
 
         /**
          * The component can only be sent to the console.

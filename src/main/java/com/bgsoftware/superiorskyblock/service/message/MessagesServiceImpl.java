@@ -46,7 +46,7 @@ public class MessagesServiceImpl implements MessagesService, IService {
             String message = Formatters.COLOR_FORMATTER.format(config.getString(path));
 
             return plugin.getProviders().getUIProvider()
-                    .createRawMessageComponent(message, IMessageComponent.Audience.BOTH);
+                    .createRawMessageComponent(message, IMessageComponent.Audience.ALL);
         }
     }
 
@@ -86,7 +86,7 @@ public class MessagesServiceImpl implements MessagesService, IService {
 
         @Override
         public boolean addComplexMessage(@Nullable TextComponent textComponent) {
-            return addComplexMessage(new BaseComponent[]{textComponent}, IMessageComponent.Audience.BOTH);
+            return addComplexMessage(new BaseComponent[]{textComponent}, IMessageComponent.Audience.ALL);
         }
 
         @Override
@@ -97,7 +97,7 @@ public class MessagesServiceImpl implements MessagesService, IService {
         @Override
         public boolean addComplexMessage(@Nullable BaseComponent[] baseComponents) {
             return addMessageComponent(plugin.getProviders().getUIProvider()
-                    .createComplexMessageComponent(baseComponents, IMessageComponent.Audience.BOTH));
+                    .createComplexMessageComponent(baseComponents, IMessageComponent.Audience.ALL));
         }
 
         @Override
@@ -110,7 +110,7 @@ public class MessagesServiceImpl implements MessagesService, IService {
         public boolean addComplexMessage(@Nullable String message, @Nullable String command, @Nullable String suggest,
                                          @Nullable String tooltip) {
             return addMessageComponent(plugin.getProviders().getUIProvider()
-                    .createComplexMessageComponent(message, command, suggest, tooltip, IMessageComponent.Audience.BOTH));
+                    .createComplexMessageComponent(message, command, suggest, tooltip, IMessageComponent.Audience.ALL));
         }
 
         @Override
@@ -123,7 +123,7 @@ public class MessagesServiceImpl implements MessagesService, IService {
         @Override
         public boolean addRawMessage(@Nullable String message) {
             return addMessageComponent(plugin.getProviders().getUIProvider()
-                    .createRawMessageComponent(message, IMessageComponent.Audience.BOTH));
+                    .createRawMessageComponent(message, IMessageComponent.Audience.ALL));
         }
 
         @Override
