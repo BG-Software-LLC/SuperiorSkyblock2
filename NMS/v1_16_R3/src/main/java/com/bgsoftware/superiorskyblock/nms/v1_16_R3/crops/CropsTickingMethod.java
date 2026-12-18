@@ -6,6 +6,7 @@ import com.bgsoftware.superiorskyblock.api.key.KeySet;
 import com.bgsoftware.superiorskyblock.core.events.plugin.PluginEventType;
 import com.bgsoftware.superiorskyblock.core.key.types.MaterialKey;
 import com.bgsoftware.superiorskyblock.module.BuiltinModules;
+import com.bgsoftware.superiorskyblock.module.upgrades.type.UpgradeTypeCropGrowth;
 import net.minecraft.server.v1_16_R3.Block;
 import net.minecraft.server.v1_16_R3.BlockPosition;
 import net.minecraft.server.v1_16_R3.Chunk;
@@ -61,7 +62,7 @@ public abstract class CropsTickingMethod {
         CROPS_TO_GROW_CACHE = new HashSet<>();
         GROW_ALL_CROPS = false;
 
-        if (!BuiltinModules.UPGRADES.isEnabled())
+        if (!BuiltinModules.UPGRADES.isEnabled() || !BuiltinModules.UPGRADES.isUpgradeTypeEnabled(UpgradeTypeCropGrowth.class))
             return;
 
         KeySet whitelistedCrops = BuiltinModules.UPGRADES.getConfiguration().getCropGrowthWhitelistedCrops();

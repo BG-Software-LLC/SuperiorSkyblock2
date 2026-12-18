@@ -8,6 +8,7 @@ import com.bgsoftware.superiorskyblock.core.collections.Chunk2ObjectMap;
 import com.bgsoftware.superiorskyblock.core.events.plugin.PluginEventType;
 import com.bgsoftware.superiorskyblock.core.key.types.MaterialKey;
 import com.bgsoftware.superiorskyblock.module.BuiltinModules;
+import com.bgsoftware.superiorskyblock.module.upgrades.type.UpgradeTypeCropGrowth;
 import com.bgsoftware.superiorskyblock.nms.v1_8_R3.NMSUtils;
 import net.minecraft.server.v1_8_R3.Block;
 import net.minecraft.server.v1_8_R3.BlockPosition;
@@ -142,7 +143,7 @@ public class CropsTickingTileEntity extends TileEntity implements IUpdatePlayerL
         CROPS_TO_GROW_CACHE = new HashSet<>();
         GROW_ALL_CROPS = false;
 
-        if (!BuiltinModules.UPGRADES.isEnabled())
+        if (!BuiltinModules.UPGRADES.isEnabled() || !BuiltinModules.UPGRADES.isUpgradeTypeEnabled(UpgradeTypeCropGrowth.class))
             return;
 
         KeySet whitelistedCrops = BuiltinModules.UPGRADES.getConfiguration().getCropGrowthWhitelistedCrops();
