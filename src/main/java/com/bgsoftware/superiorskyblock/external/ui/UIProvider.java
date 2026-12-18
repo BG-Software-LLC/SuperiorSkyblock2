@@ -21,12 +21,13 @@ public interface UIProvider {
     IMessageComponent createActionBarComponent(@Nullable String message);
 
     /**
-     * Create a raw message component.
+     * Create a complex message component.
      *
-     * @param message The raw text.
+     * @param components The components of the complex message.
      * @return The created message component.
      */
-    IMessageComponent createRawMessageComponent(@Nullable String message);
+    IMessageComponent createComplexMessageComponent(@Nullable BaseComponent[] components,
+                                                    IMessageComponent.Audience audience);
 
     /**
      * Create a complex message component.
@@ -38,15 +39,16 @@ public interface UIProvider {
      * @return The created message component.
      */
     IMessageComponent createComplexMessageComponent(@Nullable String message, @Nullable String command,
-                                                    @Nullable String suggest, @Nullable String tooltip);
+                                                    @Nullable String suggest, @Nullable String tooltip,
+                                                    IMessageComponent.Audience audience);
 
     /**
-     * Create a complex message component.
+     * Create a raw message component.
      *
-     * @param components The components of the complex message.
+     * @param message The raw text.
      * @return The created message component.
      */
-    IMessageComponent createComplexMessageComponent(@Nullable BaseComponent[] components);
+    IMessageComponent createRawMessageComponent(@Nullable String message, IMessageComponent.Audience audience);
 
     /**
      * Create a title message component.

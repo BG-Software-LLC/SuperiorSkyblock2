@@ -13,16 +13,18 @@ public abstract class BaseUIProvider implements UIProvider {
     public abstract IMessageComponent createActionBarComponent(@Nullable String message);
 
     @Override
-    public IMessageComponent createRawMessageComponent(@Nullable String message) {
-        return createComplexMessageComponent(message, null, null, null);
-    }
+    public abstract IMessageComponent createComplexMessageComponent(@Nullable BaseComponent[] components,
+                                                                    IMessageComponent.Audience audience);
 
     @Override
     public abstract IMessageComponent createComplexMessageComponent(@Nullable String message, @Nullable String command,
-                                                                    @Nullable String suggest, @Nullable String tooltip);
+                                                                    @Nullable String suggest, @Nullable String tooltip,
+                                                                    IMessageComponent.Audience audience);
 
     @Override
-    public abstract IMessageComponent createComplexMessageComponent(@Nullable BaseComponent[] components);
+    public IMessageComponent createRawMessageComponent(@Nullable String message, IMessageComponent.Audience audience) {
+        return createComplexMessageComponent(message, null, null, null, audience);
+    }
 
     @Override
     public abstract IMessageComponent createTitleComponent(@Nullable String titleMessage, @Nullable String subtitleMessage,
@@ -31,16 +33,23 @@ public abstract class BaseUIProvider implements UIProvider {
     protected static abstract class BaseMessageComponent implements IMessageComponent {
 
         protected final Type type;
+        protected final Audience audience;
         protected final MessageContent messageContent;
 
-        protected BaseMessageComponent(Type type, @Nullable String content) {
+        protected BaseMessageComponent(Type type, Audience audience, @Nullable String content) {
             this.type = type;
+            this.audience = audience;
             this.messageContent = Text.isBlank(content) ? MessageContent.EMPTY : MessageContent.parse(content);
         }
 
         @Override
         public final Type getType() {
             return this.type;
+        }
+
+        @Override
+        public final Audience getAudience() {
+            return this.audience;
         }
 
         @Override

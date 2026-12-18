@@ -38,16 +38,16 @@ public class MultipleComponents implements IMessageComponent {
                 }
                 case "bossbar": {
                     String message = section.getString(key + ".message");
-                    String color = section.getString(key + ".color", "PINK").toUpperCase(Locale.ENGLISH);
-                    String style = section.getString(key + ".style", "PROGRESS").toUpperCase(Locale.ENGLISH);
+                    String colorName = section.getString(key + ".color", "PINK").toUpperCase(Locale.ENGLISH);
+                    String styleName = section.getString(key + ".style", "PROGRESS").toUpperCase(Locale.ENGLISH);
                     int ticks = section.getInt(key + ".ticks");
 
-                    BossBar.Color bossBarColor = EnumHelper.getEnum(BossBar.Color.class, color);
+                    BossBar.Color bossBarColor = EnumHelper.getEnum(BossBar.Color.class, colorName);
                     if (bossBarColor == null) {
                         bossBarColor = BossBar.Color.PINK;
                     }
 
-                    BossBar.Style bossBarStyle = EnumHelper.getEnum(BossBar.Style.class, style);
+                    BossBar.Style bossBarStyle = EnumHelper.getEnum(BossBar.Style.class, styleName);
                     if (bossBarStyle == null) {
                         bossBarStyle = BossBar.Style.SOLID;
                     }
@@ -74,8 +74,15 @@ public class MultipleComponents implements IMessageComponent {
                     String command = section.getString(key + ".command");
                     String suggest = section.getString(key + ".suggest");
                     String tooltip = section.getString(key + ".tooltip");
+                    String audienceName = section.getString(key + ".audience", "BOTH").toUpperCase(Locale.ENGLISH);
+
+                    Audience audience = EnumHelper.getEnum(Audience.class, audienceName);
+                    if (audience == null) {
+                        audience = Audience.BOTH;
+                    }
+
                     builder.addComplexMessage(Formatters.COLOR_FORMATTER.format(text), command, suggest,
-                            Formatters.COLOR_FORMATTER.format(tooltip));
+                            Formatters.COLOR_FORMATTER.format(tooltip), audience);
                     break;
                 }
             }
@@ -96,6 +103,11 @@ public class MultipleComponents implements IMessageComponent {
     @Override
     public Type getType() {
         return Type.MULTIPLE;
+    }
+
+    @Override
+    public Audience getAudience() {
+        return Audience.BOTH;
     }
 
     @Override

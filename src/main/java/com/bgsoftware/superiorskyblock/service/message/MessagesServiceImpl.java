@@ -43,8 +43,10 @@ public class MessagesServiceImpl implements MessagesService, IService {
         if (config.isConfigurationSection(path)) {
             return MultipleComponents.parseSection(config.getConfigurationSection(path));
         } else {
+            String message = Formatters.COLOR_FORMATTER.format(config.getString(path));
+
             return plugin.getProviders().getUIProvider()
-                    .createRawMessageComponent(Formatters.COLOR_FORMATTER.format(config.getString(path)));
+                    .createRawMessageComponent(message, IMessageComponent.Audience.BOTH);
         }
     }
 
@@ -52,6 +54,7 @@ public class MessagesServiceImpl implements MessagesService, IService {
     @Override
     public IMessageComponent getComponent(String messageName, Locale locale) {
         Message message = EnumHelper.getEnum(Message.class, messageName.toUpperCase(Locale.ENGLISH));
+
         return message == null || message.isCustom() ? null : message.getComponent(locale);
     }
 
@@ -83,26 +86,50 @@ public class MessagesServiceImpl implements MessagesService, IService {
 
         @Override
         public boolean addComplexMessage(@Nullable TextComponent textComponent) {
-            return addComplexMessage(new BaseComponent[]{textComponent});
+            return addComplexMessage(new BaseComponent[]{textComponent}, IMessageComponent.Audience.BOTH);
+        }
+
+        @Override
+        public boolean addComplexMessage(@Nullable TextComponent textComponent, IMessageComponent.Audience audience) {
+            return addComplexMessage(new BaseComponent[]{textComponent}, audience);
         }
 
         @Override
         public boolean addComplexMessage(@Nullable BaseComponent[] baseComponents) {
             return addMessageComponent(plugin.getProviders().getUIProvider()
-                    .createComplexMessageComponent(baseComponents));
+                    .createComplexMessageComponent(baseComponents, IMessageComponent.Audience.BOTH));
+        }
+
+        @Override
+        public boolean addComplexMessage(@Nullable BaseComponent[] baseComponents, IMessageComponent.Audience audience) {
+            return addMessageComponent(plugin.getProviders().getUIProvider()
+                    .createComplexMessageComponent(baseComponents, audience));
         }
 
         @Override
         public boolean addComplexMessage(@Nullable String message, @Nullable String command, @Nullable String suggest,
                                          @Nullable String tooltip) {
             return addMessageComponent(plugin.getProviders().getUIProvider()
-                    .createComplexMessageComponent(message, command, suggest, tooltip));
+                    .createComplexMessageComponent(message, command, suggest, tooltip, IMessageComponent.Audience.BOTH));
+        }
+
+        @Override
+        public boolean addComplexMessage(@Nullable String message, @Nullable String command, @Nullable String suggest,
+                                         @Nullable String tooltip, IMessageComponent.Audience audience) {
+            return addMessageComponent(plugin.getProviders().getUIProvider()
+                    .createComplexMessageComponent(message, command, suggest, tooltip, audience));
         }
 
         @Override
         public boolean addRawMessage(@Nullable String message) {
             return addMessageComponent(plugin.getProviders().getUIProvider()
-                    .createRawMessageComponent(message));
+                    .createRawMessageComponent(message, IMessageComponent.Audience.BOTH));
+        }
+
+        @Override
+        public boolean addRawMessage(@Nullable String message, IMessageComponent.Audience audience) {
+            return addMessageComponent(plugin.getProviders().getUIProvider()
+                    .createRawMessageComponent(message, audience));
         }
 
         @Override
@@ -124,10 +151,11 @@ public class MessagesServiceImpl implements MessagesService, IService {
 
         @Override
         public boolean addMessageComponent(IMessageComponent messageComponent) {
-            Preconditions.checkNotNull(messageComponent, "Cannot add null message components.");
+            Preconditions.checkNotNull(messageComponent, "messageComponent parameter cannot be null.");
 
             if (messageComponent.getType() != IMessageComponent.Type.EMPTY) {
-                messageComponents.add(messageComponent);
+                this.messageComponents.add(messageComponent);
+
                 return true;
             }
 
@@ -136,7 +164,7 @@ public class MessagesServiceImpl implements MessagesService, IService {
 
         @Override
         public IMessageComponent build() {
-            return MultipleComponents.of(messageComponents);
+            return MultipleComponents.of(this.messageComponents);
         }
 
     }

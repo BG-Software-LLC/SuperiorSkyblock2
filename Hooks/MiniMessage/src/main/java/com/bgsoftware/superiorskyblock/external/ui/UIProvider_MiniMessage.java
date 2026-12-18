@@ -4,7 +4,6 @@ import com.bgsoftware.common.annotations.Nullable;
 import com.bgsoftware.common.reflection.ClassInfo;
 import com.bgsoftware.common.reflection.ReflectField;
 import com.bgsoftware.common.reflection.ReflectMethod;
-import com.bgsoftware.superiorskyblock.SuperiorSkyblockPlugin;
 import com.bgsoftware.superiorskyblock.api.objects.Pair;
 import com.bgsoftware.superiorskyblock.api.service.message.IMessageComponent;
 import com.bgsoftware.superiorskyblock.core.LazyReference;
@@ -38,6 +37,7 @@ import java.time.Duration;
 import java.util.List;
 import java.util.Optional;
 
+@SuppressWarnings("unused")
 public class UIProvider_MiniMessage extends BaseUIProvider {
 
     // Adventure 5.x renamed the Title.Times factory method from 'of' to 'times',
@@ -58,7 +58,7 @@ public class UIProvider_MiniMessage extends BaseUIProvider {
         }
     };
 
-    public UIProvider_MiniMessage(SuperiorSkyblockPlugin plugin) {
+    public UIProvider_MiniMessage() {
         Log.info("Using MiniMessage as a ui provider.");
     }
 
@@ -68,19 +68,11 @@ public class UIProvider_MiniMessage extends BaseUIProvider {
     }
 
     @Override
-    public IMessageComponent createComplexMessageComponent(@Nullable String message, @Nullable String command,
-                                                           @Nullable String suggest, @Nullable String tooltip) {
-        if (command == null && suggest == null && tooltip == null) {
-            return RawMessageComponent.of(message);
-        } else {
-            return ComplexMessageComponent.of(message, command, suggest, tooltip);
-        }
-    }
-
-    @Override
-    public IMessageComponent createComplexMessageComponent(@Nullable BaseComponent[] components) {
-        if (components == null || components.length == 0)
+    public IMessageComponent createComplexMessageComponent(@Nullable BaseComponent[] components,
+                                                           IMessageComponent.Audience audience) {
+        if (components == null || components.length == 0) {
             return EmptyMessageComponent.getInstance();
+        }
 
         Component component = BUNGEE_COMPONENT_SERIALIZER.get().deserialize(components);
         ClickEvent clickEvent = component.clickEvent();
@@ -96,7 +88,18 @@ public class UIProvider_MiniMessage extends BaseUIProvider {
         String tooltip = hoverEvent != null && hoverEvent.action() == HoverEvent.Action.SHOW_TEXT ?
                 MINI_MESSAGE.serialize((Component) hoverEvent.value()) : null;
 
-        return ComplexMessageComponent.of(message, command, suggest, tooltip);
+        return createComplexMessageComponent(message, command, suggest, tooltip, audience);
+    }
+
+    @Override
+    public IMessageComponent createComplexMessageComponent(@Nullable String message, @Nullable String command,
+                                                           @Nullable String suggest, @Nullable String tooltip,
+                                                           IMessageComponent.Audience audience) {
+        if (command == null && suggest == null && tooltip == null) {
+            return RawMessageComponent.of(message, audience);
+        } else {
+            return ComplexMessageComponent.of(message, command, suggest, tooltip, audience);
+        }
     }
 
     @Override
@@ -132,6 +135,7 @@ public class UIProvider_MiniMessage extends BaseUIProvider {
 
     private static Component deserializeWithoutItalic(String message) {
         Component component = deserialize(message, message.indexOf(ChatColor.COLOR_CHAR) >= 0);
+
         if (component.decoration(TextDecoration.ITALIC) == TextDecoration.State.NOT_SET) {
             component = component.decoration(TextDecoration.ITALIC, false);
         }
@@ -189,9 +193,7 @@ public class UIProvider_MiniMessage extends BaseUIProvider {
                 ClickEvent.class, "clickEvent", ClickEvent.Action.class, String.class);
 
         if (STRING_CREATE_METHOD.isValid()) {
-            return (action, payload) -> {
-                return STRING_CREATE_METHOD.invoke(null, action, payload);
-            };
+            return (action, payload) -> STRING_CREATE_METHOD.invoke(null, action, payload);
         }
 
         ReflectMethod<ClickEvent> PAYLOAD_CREATE_METHOD = new ReflectMethod<>(
@@ -224,7 +226,7 @@ public class UIProvider_MiniMessage extends BaseUIProvider {
         }
 
         private ActionBarComponent(String message) {
-            super(Type.ACTION_BAR, message);
+            super(Type.ACTION_BAR, Audience.PLAYERS, message);
         }
 
         @Override
@@ -241,17 +243,21 @@ public class UIProvider_MiniMessage extends BaseUIProvider {
 
     private static class RawMessageComponent extends BaseMessageComponent {
 
-        public static IMessageComponent of(@Nullable String message) {
-            return Text.isBlank(message) ? EmptyMessageComponent.getInstance() : new RawMessageComponent(message);
+        public static IMessageComponent of(@Nullable String message, Audience audience) {
+            return Text.isBlank(message) ? EmptyMessageComponent.getInstance() : new RawMessageComponent(message, audience);
         }
 
-        private RawMessageComponent(String message) {
-            super(Type.RAW_MESSAGE, message);
+        private RawMessageComponent(String message, Audience audience) {
+            super(Type.RAW_MESSAGE, audience, message);
         }
 
         @Override
         public void sendMessage(CommandSender sender, Object... args) {
             Player player = sender instanceof Player ? (Player) sender : null;
+
+            if ((this.audience == Audience.CONSOLE && player != null) || (this.audience == Audience.PLAYERS && player == null)) {
+                return;
+            }
 
             this.messageContent.getContent(player, args).ifPresent(message ->
                     sender.sendMessage(deserialize(message, this.messageContent.hasLegacyColorCodes())));
@@ -265,14 +271,15 @@ public class UIProvider_MiniMessage extends BaseUIProvider {
         private final Optional<Pair<ClickEvent.Action, MessageContent>> clickEvent;
 
         public static IMessageComponent of(@Nullable String message, @Nullable String command,
-                                           @Nullable String suggest, @Nullable String tooltip) {
+                                           @Nullable String suggest, @Nullable String tooltip,
+                                           Audience audience) {
             return Text.isBlank(message) ? EmptyMessageComponent.getInstance() :
-                    new ComplexMessageComponent(message, command, suggest, tooltip);
+                    new ComplexMessageComponent(message, command, suggest, tooltip, audience);
         }
 
         private ComplexMessageComponent(String message, @Nullable String command, @Nullable String suggest,
-                                        @Nullable String tooltip) {
-            super(Type.COMPLEX_MESSAGE, message);
+                                        @Nullable String tooltip, Audience audience) {
+            super(Type.COMPLEX_MESSAGE, audience, message);
 
             if (command != null) {
                 this.clickEvent = Optional.of(new Pair<>(RUN_COMMAND_CLICK_EVENT, MessageContent.parse(command)));
@@ -292,6 +299,10 @@ public class UIProvider_MiniMessage extends BaseUIProvider {
         @Override
         public void sendMessage(CommandSender sender, Object... args) {
             Player player = sender instanceof Player ? (Player) sender : null;
+
+            if ((this.audience == Audience.CONSOLE && player != null) || (this.audience == Audience.PLAYERS && player == null)) {
+                return;
+            }
 
             this.messageContent.getContent(player, args).ifPresent(message -> {
                 Component component = deserialize(message, this.messageContent.hasLegacyColorCodes());
@@ -328,7 +339,7 @@ public class UIProvider_MiniMessage extends BaseUIProvider {
         }
 
         private TitleComponent(String titleMessage, String subtitleMessage, int fadeIn, int stay, int fadeOut) {
-            super(Type.TITLE, titleMessage);
+            super(Type.TITLE, Audience.PLAYERS, titleMessage);
             this.subtitleContent = Text.isBlank(subtitleMessage) ? MessageContent.EMPTY : MessageContent.parse(subtitleMessage);
             this.titleTimes = createTimes(fadeIn, stay, fadeOut);
         }
