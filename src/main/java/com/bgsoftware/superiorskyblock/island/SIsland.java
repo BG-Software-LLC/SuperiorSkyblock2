@@ -5843,11 +5843,10 @@ public class SIsland implements Island {
         int bankInterestInterval = BuiltinModules.BANK.getConfiguration().getBankInterestInterval();
         long currentTime = System.currentTimeMillis() / 1000;
         long ticksToNextInterest = (bankInterestInterval - (currentTime - this.lastInterest)) * 20;
-        if (ticksToNextInterest <= 0) {
-            giveInterest(true);
-        } else {
-            resetBankInterestTask(ticksToNextInterest);
-        }
+
+        // If the interest should already be given, we give it in the next tick and not now. The island is still being
+        // created and its changes are not saved to the database yet, so it would be given again after a restart.
+        resetBankInterestTask(Math.max(1L, ticksToNextInterest));
     }
 
     private void checkMembersDuplication() {
