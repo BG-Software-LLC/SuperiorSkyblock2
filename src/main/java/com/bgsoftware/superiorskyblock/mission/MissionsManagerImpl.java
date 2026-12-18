@@ -360,9 +360,10 @@ public class MissionsManagerImpl extends Manager implements MissionsManager {
         List<ItemStack> rewardedItems = new LinkedList<>();
         for (ItemStack itemStack : event.getArgs().itemRewards) {
             ItemStack toGive = new ItemBuilder(itemStack)
-                    .replaceAll("{0}", mission.getDisplayName())
+                    .replaceAll("{0}", mission.getName())
                     .replaceAll("{1}", superiorPlayer.getName())
                     .replaceAll("{2}", getIslandPlaceholder(missionsHolder))
+                    .replaceAll("{3}", mission.getDisplayName())
                     .build();
             toGive.setAmount(itemStack.getAmount());
             rewardedItems.add(toGive);
@@ -390,9 +391,10 @@ public class MissionsManagerImpl extends Manager implements MissionsManager {
 
                 for (String command : event.getArgs().commandRewards) {
                     Bukkit.dispatchCommand(Bukkit.getConsoleSender(), command
-                            .replace("%mission%", mission.getDisplayName())
+                            .replace("%mission%", mission.getName())
                             .replace("%player%", superiorPlayer.getName())
                             .replace("%island%", getIslandPlaceholder(missionsHolder))
+                            .replace("%mission_display_name%", mission.getDisplayName())
                     );
                 }
             });
