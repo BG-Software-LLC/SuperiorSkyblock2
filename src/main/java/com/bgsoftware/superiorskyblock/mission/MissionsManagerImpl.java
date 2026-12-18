@@ -13,9 +13,11 @@ import com.bgsoftware.superiorskyblock.core.Either;
 import com.bgsoftware.superiorskyblock.core.LazyReference;
 import com.bgsoftware.superiorskyblock.core.Manager;
 import com.bgsoftware.superiorskyblock.core.ObjectsPools;
+import com.bgsoftware.superiorskyblock.core.Text;
 import com.bgsoftware.superiorskyblock.core.events.args.PluginEventArgs;
 import com.bgsoftware.superiorskyblock.core.events.plugin.PluginEvent;
 import com.bgsoftware.superiorskyblock.core.events.plugin.PluginEventsFactory;
+import com.bgsoftware.superiorskyblock.core.formatting.Formatters;
 import com.bgsoftware.superiorskyblock.core.io.FileClassLoader;
 import com.bgsoftware.superiorskyblock.core.io.Files;
 import com.bgsoftware.superiorskyblock.core.io.JarFiles;
@@ -579,6 +581,9 @@ public class MissionsManagerImpl extends Manager implements MissionsManager {
                     throw new RuntimeException("The mission file " + missionJar.getName() + " is not valid.");
 
                 String displayName = missionSection.getString("display-name");
+                if (!Text.isBlank(displayName))
+                    displayName = Formatters.COLOR_FORMATTER.format(displayName);
+
                 boolean islandMission = missionSection.getBoolean("island", false);
                 List<String> requiredMissions = missionSection.getStringList("required-missions");
                 List<String> requiredChecks = missionSection.getStringList("required-checks");
