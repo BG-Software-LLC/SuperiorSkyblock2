@@ -8,6 +8,7 @@ import com.bgsoftware.superiorskyblock.api.config.SettingsManager;
 import com.bgsoftware.superiorskyblock.api.island.Island;
 import com.bgsoftware.superiorskyblock.api.world.Dimension;
 import com.bgsoftware.superiorskyblock.core.ObjectsPools;
+import com.bgsoftware.superiorskyblock.core.ServerVersion;
 import com.bgsoftware.superiorskyblock.core.threads.BukkitExecutor;
 import com.bgsoftware.superiorskyblock.nms.${NMS_VERSION}.AbstractNMSChunks;
 import com.bgsoftware.superiorskyblock.nms.${NMS_VERSION}.dragon.IslandEntityEnderDragon;
@@ -25,6 +26,7 @@ import net.minecraft.world.level.Level;
 import net.minecraft.world.level.levelgen.Heightmap;
 import net.minecraft.world.level.levelgen.feature.${SPIKE_FEATURE_CLASS};
 import net.minecraft.world.level.pathfinder.Node;
+import net.minecraft.world.phys.Vec3;
 import org.bukkit.Location;
 import ${CRAFTBUKKIT_PACKAGE}.entity.CraftEnderDragon;
 
@@ -43,6 +45,11 @@ public class AbstractIslandEntityEnderDragon extends EnderDragon {
     private static final int VANILLA_PODIUM_Y = 64;
     private static final int VANILLA_MIN_NODE_Y = 73;
 
+    // Before 26.4, vanilla adds only a tenth of the vertical velocity the dragon needs to reach its flight target,
+    // which makes it fly erratically, for example when diving to the exit portal (MC-272431). We apply the fix of
+    // 26.4 to the dragons of islands.
+    private static final boolean FIX_VERTICAL_FLIGHT_VELOCITY = ServerVersion.isLessThan(ServerVersion.v26_4);
+
     @NotNull
     public static EnderDragon fromEntityTypes(EntityType<? extends EnderDragon> entityTypes, Level level) {
         return plugin.getGrid().isIslandsWorld(level.getWorld()) ? new IslandEntityEnderDragon(level) :
@@ -54,6 +61,8 @@ public class AbstractIslandEntityEnderDragon extends EnderDragon {
     protected BlockPos islandBlockPos;
     // The origin the path nodes are currently centered around.
     private BlockPos nodesOrigin = BlockPos.ZERO;
+    // Whether the vertical velocity vanilla adds in this tick was not fixed yet.
+    private boolean fixingVerticalFlightVelocity = false;
 
     protected AbstractIslandEntityEnderDragon(Level level, BlockPos islandBlockPos) {
         this(level);
@@ -79,7 +88,26 @@ public class AbstractIslandEntityEnderDragon extends EnderDragon {
 
     @Override
     public void aiStep() {
-        DragonUtils.runWithPodiumPosition(this.islandBlockPos, super::aiStep);
+        this.fixingVerticalFlightVelocity = FIX_VERTICAL_FLIGHT_VELOCITY;
+        try {
+            DragonUtils.runWithPodiumPosition(this.islandBlockPos, super::aiStep);
+        } finally {
+            this.fixingVerticalFlightVelocity = false;
+        }
+    }
+
+    @Override
+    public void setDeltaMovement(Vec3 deltaMovement) {
+        if (this.fixingVerticalFlightVelocity) {
+            Vec3 fixedDeltaMovement = getFixedFlightDeltaMovement(deltaMovement);
+            if (fixedDeltaMovement != null) {
+                // Vanilla adds the vertical velocity once a tick.
+                this.fixingVerticalFlightVelocity = false;
+                deltaMovement = fixedDeltaMovement;
+            }
+        }
+
+        super.setDeltaMovement(deltaMovement);
     }
 
     @Override
@@ -212,6 +240,33 @@ public class AbstractIslandEntityEnderDragon extends EnderDragon {
         }
 
         return Integer.MIN_VALUE;
+    }
+
+    @Nullable
+    private Vec3 getFixedFlightDeltaMovement(Vec3 deltaMovement) {
+        DragonPhaseInstance currentPhase = getPhaseManager().getCurrentPhase();
+        Vec3 targetLocation = currentPhase.getFlyTargetLocation();
+        if (targetLocation == null)
+            return null;
+
+        // Same calculation as vanilla for the vertical velocity towards the flight target.
+        double deltaX = targetLocation.x - getX();
+        double deltaY = targetLocation.y - getY();
+        double deltaZ = targetLocation.z - getZ();
+        double horizontalDistance = Math.sqrt(deltaX * deltaX + deltaZ * deltaZ);
+        if (horizontalDistance > 0.0) {
+            double flySpeed = currentPhase.getFlySpeed();
+            double verticalRatio = deltaY / horizontalDistance;
+            deltaY = verticalRatio < -flySpeed ? -flySpeed : Math.min(verticalRatio, flySpeed);
+        }
+
+        // Only the vertical velocity vanilla adds towards the flight target is fixed. Other changes to the velocity of
+        // the dragon in this tick do not match it.
+        Vec3 currentDeltaMovement = getDeltaMovement();
+        if (!deltaMovement.equals(currentDeltaMovement.add(0.0, deltaY * 0.01, 0.0)))
+            return null;
+
+        return currentDeltaMovement.add(0.0, deltaY * 0.1, 0.0);
     }
 
     private boolean isLookingForRelativeNode() {

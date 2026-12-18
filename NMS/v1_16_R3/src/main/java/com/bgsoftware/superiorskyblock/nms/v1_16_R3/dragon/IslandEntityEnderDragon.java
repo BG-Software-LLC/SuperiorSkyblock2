@@ -13,7 +13,10 @@ import net.minecraft.server.v1_16_R3.EntityEnderDragon;
 import net.minecraft.server.v1_16_R3.EntityTypes;
 import net.minecraft.server.v1_16_R3.EnumMobSpawn;
 import net.minecraft.server.v1_16_R3.GroupDataEntity;
+import net.minecraft.server.v1_16_R3.IDragonController;
+import net.minecraft.server.v1_16_R3.MathHelper;
 import net.minecraft.server.v1_16_R3.NBTTagCompound;
+import net.minecraft.server.v1_16_R3.Vec3D;
 import net.minecraft.server.v1_16_R3.World;
 import net.minecraft.server.v1_16_R3.WorldAccess;
 import net.minecraft.server.v1_16_R3.WorldServer;
@@ -31,6 +34,8 @@ public class IslandEntityEnderDragon extends EntityEnderDragon {
 
     private final Dimension dimension;
     private BlockPosition islandBlockPosition;
+    // Whether the vertical velocity vanilla adds in this tick was not fixed yet.
+    private boolean fixingVerticalFlightVelocity = false;
 
     public IslandEntityEnderDragon(WorldServer worldServer, BlockPosition islandBlockPosition) {
         this(worldServer);
@@ -63,12 +68,60 @@ public class IslandEntityEnderDragon extends EntityEnderDragon {
 
     @Override
     public void movementTick() {
-        DragonUtils.runWithPodiumPosition(this.islandBlockPosition, super::movementTick);
+        // Vanilla adds only a tenth of the vertical velocity the dragon needs to reach its flight target, which
+        // makes it fly erratically, for example when diving to the exit portal (MC-272431). We apply the fix of
+        // 26.4 to the dragons of islands.
+        this.fixingVerticalFlightVelocity = true;
+        try {
+            DragonUtils.runWithPodiumPosition(this.islandBlockPosition, super::movementTick);
+        } finally {
+            this.fixingVerticalFlightVelocity = false;
+        }
+    }
+
+    @Override
+    public void setMot(Vec3D mot) {
+        if (this.fixingVerticalFlightVelocity) {
+            Vec3D fixedMot = getFixedFlightMot(mot);
+            if (fixedMot != null) {
+                // Vanilla adds the vertical velocity once a tick.
+                this.fixingVerticalFlightVelocity = false;
+                mot = fixedMot;
+            }
+        }
+
+        super.setMot(mot);
     }
 
     @Override
     public CraftEnderDragon getBukkitEntity() {
         return (CraftEnderDragon) super.getBukkitEntity();
+    }
+
+    @Nullable
+    private Vec3D getFixedFlightMot(Vec3D mot) {
+        IDragonController currentPhase = getDragonControllerManager().a();
+        Vec3D targetLocation = currentPhase.g();
+        if (targetLocation == null)
+            return null;
+
+        // Same calculation as vanilla for the vertical velocity towards the flight target.
+        double deltaX = targetLocation.x - locX();
+        double deltaY = targetLocation.y - locY();
+        double deltaZ = targetLocation.z - locZ();
+        double horizontalDistance = MathHelper.sqrt(deltaX * deltaX + deltaZ * deltaZ);
+        if (horizontalDistance > 0.0) {
+            float flySpeed = currentPhase.f();
+            deltaY = MathHelper.a(deltaY / horizontalDistance, (double) -flySpeed, (double) flySpeed);
+        }
+
+        // Only the vertical velocity vanilla adds towards the flight target is fixed. Other changes to the velocity of
+        // the dragon in this tick do not match it.
+        Vec3D currentMot = getMot();
+        if (!mot.equals(currentMot.add(0.0, deltaY * 0.01, 0.0)))
+            return null;
+
+        return currentMot.add(0.0, deltaY * 0.1, 0.0);
     }
 
     private void finalizeIslandEnderDragon() {
