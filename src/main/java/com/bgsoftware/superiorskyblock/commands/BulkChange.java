@@ -1,5 +1,6 @@
 package com.bgsoftware.superiorskyblock.commands;
 
+import com.bgsoftware.common.annotations.Nullable;
 import com.bgsoftware.superiorskyblock.api.island.Island;
 import com.bgsoftware.superiorskyblock.api.wrappers.SuperiorPlayer;
 import com.bgsoftware.superiorskyblock.core.Text;
@@ -14,6 +15,7 @@ import java.util.LinkedList;
 import java.util.List;
 import java.util.Locale;
 import java.util.Map;
+import java.util.function.Consumer;
 import java.util.function.Function;
 
 /**
@@ -29,7 +31,9 @@ public class BulkChange<T> {
     private final Map<ChangeResult, List<String>> skippedTargets = new LinkedHashMap<>();
 
     private final Message summaryMessage;
+    @Nullable
     private final Message skippedMessage;
+    @Nullable
     private final Message skippedConsoleMessage;
 
     public static BulkChange<Island> ofIslands(Collection<Island> islands, Function<Island, ChangeResult> action) {
@@ -37,13 +41,16 @@ public class BulkChange<T> {
                 Message.ISLANDS_CHANGE_SKIPPED, Message.ISLANDS_CHANGE_SKIPPED_CONSOLE);
     }
 
-    public static BulkChange<SuperiorPlayer> ofPlayers(Collection<SuperiorPlayer> players, Function<SuperiorPlayer, ChangeResult> action) {
-        return new BulkChange<>(players, action, SuperiorPlayer::getName, Message.PLAYERS_CHANGE_SUMMARY,
-                Message.PLAYERS_CHANGE_SKIPPED, Message.PLAYERS_CHANGE_SKIPPED_CONSOLE);
+    public static BulkChange<SuperiorPlayer> ofPlayers(Collection<SuperiorPlayer> players, Consumer<SuperiorPlayer> action) {
+        return new BulkChange<>(players, player -> {
+            action.accept(player);
+            return ChangeResult.APPLIED;
+        }, SuperiorPlayer::getName, Message.PLAYERS_CHANGE_SUMMARY, null, null);
     }
 
     private BulkChange(Collection<T> targets, Function<T, ChangeResult> action, Function<T, String> nameFunction,
-                       Message summaryMessage, Message skippedMessage, Message skippedConsoleMessage) {
+                       Message summaryMessage, @Nullable Message skippedMessage,
+                       @Nullable Message skippedConsoleMessage) {
         this.targetsCount = targets.size();
         this.summaryMessage = summaryMessage;
         this.skippedMessage = skippedMessage;

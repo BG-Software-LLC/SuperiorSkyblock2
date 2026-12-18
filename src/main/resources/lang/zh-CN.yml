@@ -625,11 +625,6 @@ PERMISSIONS_RESET_PLAYER: '&e&l岛屿 | &7成功将玩家 {0} 的权限重置回
 PERMISSIONS_RESET_ROLES: '&e&l岛屿 | &7成功将该岛屿上的所有权限重置为默认状态!'
 PLACEHOLDER_NO: '否'
 PLACEHOLDER_YES: '是'
-PLAYERS_CHANGE_SKIPPED:
-  0:
-    text: '&c&l错误 | &7已跳过 {0} 名玩家: {1}. &8(悬停查看)'
-    tooltip: '&7{3}'
-PLAYERS_CHANGE_SKIPPED_CONSOLE: '&c&l错误 | &7已跳过 {0} 名玩家: {1}: {2}'
 PLAYERS_CHANGE_SUMMARY: '&e&l命令 | &7已将 &e{6}&7 应用到 {1}/{2} 名玩家.'
 PLAYER_ALREADY_BANNED: '&c&l错误 | &7该玩家已被封禁.'
 PLAYER_ALREADY_COOP: '&c&l错误 | &7该玩家已为合作成员.'

@@ -397,9 +397,9 @@ INVITE_BANNED_PLAYER: '&c&lErreur | &7Ce joueur est banni de l''île et ne peut 
 INVITE_TO_FULL_ISLAND: '&c&lErreur | &7Vous ne pouvez pas inviter plus de membres sur l''île.'
 ISLANDS_CHANGE_SKIPPED:
   0:
-    text: '&c&lErreur | &7{0} île(s) ignorée(s): {1}. &8(Survolez pour les voir)'
+    text: '&c&lErreur | &7{0} île(s) non modifiée(s): {1}. &8(Survolez pour les voir)'
     tooltip: '&7{3}'
-ISLANDS_CHANGE_SKIPPED_CONSOLE: '&c&lErreur | &7{0} île(s) ignorée(s): {1}: {2}'
+ISLANDS_CHANGE_SKIPPED_CONSOLE: '&c&lErreur | &7{0} île(s) non modifiée(s): {1}: {2}'
 ISLANDS_CHANGE_SUMMARY: '&e&lCommandes | &e{6}&7 appliqué à {1}/{2} îles.'
 ISLAND_ALREADY_CLOSED: '&c&lError | &7The island is already closed to the public.'
 ISLAND_ALREADY_EXIST: '&c&lErreur | &7Une île portant ce nom existe déjà.'
@@ -627,11 +627,6 @@ PERMISSIONS_RESET_PLAYER: '&e&lIle | &7Réinitialisation de toutes les permissio
 PERMISSIONS_RESET_ROLES: '&e&lIle | &7Réinitialisation de toutes les permissions de l''île !'
 PLACEHOLDER_NO: 'No'
 PLACEHOLDER_YES: 'Yes'
-PLAYERS_CHANGE_SKIPPED:
-  0:
-    text: '&c&lErreur | &7{0} joueur(s) ignoré(s): {1}. &8(Survolez pour les voir)'
-    tooltip: '&7{3}'
-PLAYERS_CHANGE_SKIPPED_CONSOLE: '&c&lErreur | &7{0} joueur(s) ignoré(s): {1}: {2}'
 PLAYERS_CHANGE_SUMMARY: '&e&lCommandes | &e{6}&7 appliqué à {1}/{2} joueurs.'
 PLAYER_ALREADY_BANNED: '&c&lErreur | &7Ce joueur est déjà banni.'
 PLAYER_ALREADY_COOP: '&c&lErreur | &7Ce joueur est déjà coopérateur.'

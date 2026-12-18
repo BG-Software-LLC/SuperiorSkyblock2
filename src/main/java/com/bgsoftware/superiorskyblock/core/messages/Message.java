@@ -598,8 +598,6 @@ public enum Message {
     PERSISTENT_DATA_REMOVED,
     PLACEHOLDER_NO,
     PLACEHOLDER_YES,
-    PLAYERS_CHANGE_SKIPPED,
-    PLAYERS_CHANGE_SKIPPED_CONSOLE,
     PLAYERS_CHANGE_SUMMARY,
     PLAYER_ALREADY_BANNED,
     PLAYER_ALREADY_COOP,
@@ -750,8 +748,7 @@ public enum Message {
 
     };
 
-    private static final String[] IGNORED_SECTIONS = new String[]{"lang/en-US.yml", "GOT_INVITE",
-            "ISLANDS_CHANGE_SKIPPED", "PLAYERS_CHANGE_SKIPPED"};
+    private static final String[] IGNORED_SECTIONS = new String[]{"lang/en-US.yml", "GOT_INVITE", "ISLANDS_CHANGE_SKIPPED"};
     private static final Object[] EMPTY_ARGS = new Object[0];
 
     private static final SuperiorSkyblockPlugin plugin = SuperiorSkyblockPlugin.getPlugin();

@@ -79,7 +79,8 @@ public class CmdAdminRemoveRatings implements IAdminIslandCommand {
                     island, targetPlayer, Island::removeRating);
         });
 
-        change.sendSummary(sender, args);
+        // The player is not the changed island, so the summary gets the name as a value of the change.
+        change.sendSummary(sender, removingAllRatings ? args : new String[]{args[0], args[1], args[2], targetPlayer.getName()});
     }
 
 }

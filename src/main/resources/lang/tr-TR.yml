@@ -703,11 +703,6 @@ PERMISSIONS_RESET_ROLES: '&e&lAda | &7Adanın tüm izinleri varsayılan değerle
   sıfırlandı!'
 PLACEHOLDER_NO: Hayır
 PLACEHOLDER_YES: Evet
-PLAYERS_CHANGE_SKIPPED:
-  0:
-    text: '&c&lHata | &7{0} oyuncu atlandı: {1}. &8(Görmek için üzerine gelin)'
-    tooltip: '&7{3}'
-PLAYERS_CHANGE_SKIPPED_CONSOLE: '&c&lHata | &7{0} oyuncu atlandı: {1}: {2}'
 PLAYERS_CHANGE_SUMMARY: '&e&lKomutlar | &e{6}&7 {1}/{2} oyuncuya uygulandı.'
 PLAYER_ALREADY_BANNED: '&c&lHata | &7Bu oyuncu zaten yasaklı.'
 PLAYER_ALREADY_COOP: '&c&lHata | &7Bu oyuncu zaten co-op.'

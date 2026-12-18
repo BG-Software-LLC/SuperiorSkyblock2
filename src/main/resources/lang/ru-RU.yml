@@ -625,11 +625,6 @@ PERMISSIONS_RESET_PLAYER: '&e&lОстров | &7Успешно сброшены 
 PERMISSIONS_RESET_ROLES: '&e&lОстров | &7Успешно сброшены все разрешения острова на значения по умолчанию!'
 PLACEHOLDER_NO: 'Нет'
 PLACEHOLDER_YES: 'Да'
-PLAYERS_CHANGE_SKIPPED:
-  0:
-    text: '&c&lОшибка | &7Пропущено игроков: {0}: {1}. &8(Наведите, чтобы увидеть)'
-    tooltip: '&7{3}'
-PLAYERS_CHANGE_SKIPPED_CONSOLE: '&c&lОшибка | &7Пропущено игроков: {0}: {1}: {2}'
 PLAYERS_CHANGE_SUMMARY: '&e&lКоманды | &e{6}&7 применено к {1}/{2} игрокам.'
 PLAYER_ALREADY_BANNED: '&c&lОшибка | &7Этот игрок уже забанен.'
 PLAYER_ALREADY_COOP: '&c&lОшибка | &7Этот игрок уже в кооперации.'

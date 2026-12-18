@@ -3,7 +3,6 @@ package com.bgsoftware.superiorskyblock.commands.admin;
 import com.bgsoftware.superiorskyblock.SuperiorSkyblockPlugin;
 import com.bgsoftware.superiorskyblock.api.wrappers.SuperiorPlayer;
 import com.bgsoftware.superiorskyblock.commands.BulkChange;
-import com.bgsoftware.superiorskyblock.commands.ChangeResult;
 import com.bgsoftware.superiorskyblock.commands.IAdminPlayerCommand;
 import com.bgsoftware.superiorskyblock.commands.arguments.CommandArguments;
 import com.bgsoftware.superiorskyblock.commands.arguments.NumberArgument;
@@ -68,8 +67,8 @@ public class CmdAdminAddDisbands implements IAdminPlayerCommand {
 
         BulkChange<SuperiorPlayer> change = BulkChange.ofPlayers(targetPlayers, superiorPlayer -> {
             superiorPlayer.setDisbands(superiorPlayer.getDisbands() + amount);
-            Message.DISBAND_GIVE.send(superiorPlayer, amount);
-            return ChangeResult.APPLIED;
+            if (!sender.equals(superiorPlayer.asPlayer()))
+                Message.DISBAND_GIVE.send(superiorPlayer, amount);
         });
 
         change.sendSummary(sender, args);

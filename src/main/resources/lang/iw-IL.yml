@@ -638,11 +638,6 @@ PERMISSIONS_RESET_PLAYER: '&e&lIsland | &7Successfully reset all the permissions
 PERMISSIONS_RESET_ROLES: '&e&lIsland | &7Successfully reset all the permissions of the island to default values!'
 PLACEHOLDER_NO: 'No'
 PLACEHOLDER_YES: 'Yes'
-PLAYERS_CHANGE_SKIPPED:
-  0:
-    text: '&c&lError | &7Skipped {0} player(s): {1}. &8(Hover to see them)'
-    tooltip: '&7{3}'
-PLAYERS_CHANGE_SKIPPED_CONSOLE: '&c&lError | &7Skipped {0} player(s): {1}: {2}'
 PLAYERS_CHANGE_SUMMARY: '&e&lCommands | &7Applied &e{6}&7 to {1}/{2} players.'
 PLAYER_ALREADY_BANNED: '&c&lהאיגש | &7יאהמ קחרומ רבכ הזה ןקחשה.'
 PLAYER_ALREADY_COOP: '&c&lהאיגש | &7יאה לש הלועפ ףתשמ רבכ הזה ןקחשה.'

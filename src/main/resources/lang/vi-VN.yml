@@ -428,9 +428,9 @@ INVITE_TO_FULL_ISLAND: '&c&lLỗi | &7Bạn không thể mời thêm thành viê
   bạn.'
 ISLANDS_CHANGE_SKIPPED:
   0:
-    text: '&c&lLỗi | &7Đã bỏ qua {0} đảo: {1}. &8(Di chuột để xem)'
+    text: '&c&lLỗi | &7{0} đảo không thay đổi: {1}. &8(Di chuột để xem)'
     tooltip: '&7{3}'
-ISLANDS_CHANGE_SKIPPED_CONSOLE: '&c&lLỗi | &7Đã bỏ qua {0} đảo: {1}: {2}'
+ISLANDS_CHANGE_SKIPPED_CONSOLE: '&c&lLỗi | &7{0} đảo không thay đổi: {1}: {2}'
 ISLANDS_CHANGE_SUMMARY: '&e&lLệnh | &7Đã áp dụng &e{6}&7 cho {1}/{2} đảo.'
 ISLAND_ALREADY_CLOSED: '&c&lLỗi | &7Đảo đã được đóng cửa biên giới.'
 ISLAND_ALREADY_EXIST: '&c&lLỗi | &7Một hòn đảo với tên đó đã tồn tại.'
@@ -681,11 +681,6 @@ PERMISSIONS_RESET_PLAYER: '&e&lĐảo | &7Thành công đặt lại tất cả c
 PERMISSIONS_RESET_ROLES: '&e&lĐảo | &7Thành công đặt lại tất cả các quyền của hòn đảo thành giá trị mặc định!'
 PLACEHOLDER_NO: 'No'
 PLACEHOLDER_YES: 'Yes'
-PLAYERS_CHANGE_SKIPPED:
-  0:
-    text: '&c&lLỗi | &7Đã bỏ qua {0} người chơi: {1}. &8(Di chuột để xem)'
-    tooltip: '&7{3}'
-PLAYERS_CHANGE_SKIPPED_CONSOLE: '&c&lLỗi | &7Đã bỏ qua {0} người chơi: {1}: {2}'
 PLAYERS_CHANGE_SUMMARY: '&e&lLệnh | &7Đã áp dụng &e{6}&7 cho {1}/{2} người chơi.'
 PLAYER_ALREADY_BANNED: '&c&lLỗi | &7Người chơi này đã bị cấm.'
 PLAYER_ALREADY_COOP: '&c&lLỗi | &7Người chơi này đã hợp tác.'

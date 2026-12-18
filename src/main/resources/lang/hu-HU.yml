@@ -626,11 +626,6 @@ PERMISSIONS_RESET_PLAYER: '&e&lSziget | &7Sikeresen visszaállítottad {0} össz
 PERMISSIONS_RESET_ROLES: '&e&lSziget | &7Sikeresen visszaállítottad a sziget összes jogosultságát alapértelmezettre!'
 PLACEHOLDER_NO: 'Nem'
 PLACEHOLDER_YES: 'Igen'
-PLAYERS_CHANGE_SKIPPED:
-  0:
-    text: '&c&lHiba | &7{0} játékos kihagyva: {1}. &8(Vidd rá az egeret a megtekintéshez)'
-    tooltip: '&7{3}'
-PLAYERS_CHANGE_SKIPPED_CONSOLE: '&c&lHiba | &7{0} játékos kihagyva: {1}: {2}'
 PLAYERS_CHANGE_SUMMARY: '&e&lParancsok | &e{6}&7 alkalmazva {1}/{2} játékoson.'
 PLAYER_ALREADY_BANNED: '&c&lHiba | &7Ez a játékos már ki van tiltva.'
 PLAYER_ALREADY_COOP: '&c&lHiba | &7Ez a játékos már coop tag.'

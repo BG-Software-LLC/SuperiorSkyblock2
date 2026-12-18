@@ -625,11 +625,6 @@ PERMISSIONS_RESET_PLAYER: '&e&lIsla | &7¡Restableció correctamente todos los p
 PERMISSIONS_RESET_ROLES: '&e&lIsla | &7¡Restableció con éxito todos los permisos de la isla a los valores predeterminados!'
 PLACEHOLDER_NO: 'No'
 PLACEHOLDER_YES: 'Yes'
-PLAYERS_CHANGE_SKIPPED:
-  0:
-    text: '&c&lError | &7Se omitieron {0} jugador(es): {1}. &8(Pasa el ratón para verlas)'
-    tooltip: '&7{3}'
-PLAYERS_CHANGE_SKIPPED_CONSOLE: '&c&lError | &7Se omitieron {0} jugador(es): {1}: {2}'
 PLAYERS_CHANGE_SUMMARY: '&e&lComandos | &7Se aplicó &e{6}&7 a {1}/{2} jugadores.'
 PLAYER_ALREADY_BANNED: '&c&lError | &7Este jugador ya está prohibido.'
 PLAYER_ALREADY_COOP: '&c&lError | &7Este jugador ya es coop.'

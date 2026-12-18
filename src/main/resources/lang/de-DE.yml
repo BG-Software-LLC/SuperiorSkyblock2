@@ -735,11 +735,6 @@ PERMISSIONS_RESET_ROLES: '&e&lInsel | &7Alle Berechtigungen der Insel erfolgreic
   auf Standardwerte zurücksetzen!'
 PLACEHOLDER_NO: 'No'
 PLACEHOLDER_YES: 'Yes'
-PLAYERS_CHANGE_SKIPPED:
-  0:
-    text: '&c&lFehler | &7{0} Spieler übersprungen: {1}. &8(Bewege die Maus darüber, um sie zu sehen)'
-    tooltip: '&7{3}'
-PLAYERS_CHANGE_SKIPPED_CONSOLE: '&c&lFehler | &7{0} Spieler übersprungen: {1}: {2}'
 PLAYERS_CHANGE_SUMMARY: '&e&lBefehle | &e{6}&7 auf {1}/{2} Spieler angewendet.'
 PLAYER_ALREADY_BANNED: '&c&lFehler | &7Dieser Spieler ist bereits gesperrt.'
 PLAYER_ALREADY_COOP: '&c&lError | &7Dieser Spieler ist bereits kooperativ.'

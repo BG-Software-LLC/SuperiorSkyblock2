@@ -625,11 +625,6 @@ PERMISSIONS_RESET_PLAYER: '&e&lWyspa | &7Pomyslnie zresetowano wszystkie uprawni
 PERMISSIONS_RESET_ROLES: '&e&lWyspa | &7Pomyslnie zresetowano wszystkie uprawnienia wyspy do wartosci domyslnych!'
 PLACEHOLDER_NO: 'No'
 PLACEHOLDER_YES: 'Yes'
-PLAYERS_CHANGE_SKIPPED:
-  0:
-    text: '&c&lBlad | &7Pominieto graczy: {0}: {1}. &8(Najedz, aby je zobaczyc)'
-    tooltip: '&7{3}'
-PLAYERS_CHANGE_SKIPPED_CONSOLE: '&c&lBlad | &7Pominieto graczy: {0}: {1}: {2}'
 PLAYERS_CHANGE_SUMMARY: '&e&lKomendy | &7Zastosowano &e{6}&7 do {1}/{2} graczy.'
 PLAYER_ALREADY_BANNED: '&c&lBlad | &7Ten gracz jest juz zbanowany.'
 PLAYER_ALREADY_COOP: '&c&lBlad | &7Ten gracz jest juz w trybie wspólpracy.'

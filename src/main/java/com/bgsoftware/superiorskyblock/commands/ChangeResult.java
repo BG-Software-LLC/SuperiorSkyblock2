@@ -38,8 +38,10 @@ public class ChangeResult {
     }
 
     public static ChangeResult cancelled(@Nullable String reason) {
-        return Text.isBlank(reason) || GENERIC_EVENT_CANCEL_REASON.equals(reason) ? CANCELLED :
-                new ChangeResult(null, reason);
+        // The skipped messages add the reason mid-sentence, so its trailing periods are removed.
+        String text = reason == null ? null : reason.replaceAll("\\.+$", "");
+        return Text.isBlank(text) || GENERIC_EVENT_CANCEL_REASON.equals(reason) ? CANCELLED :
+                new ChangeResult(null, text);
     }
 
     // The appliers get everything they need as parameters (the event args, or the target and its values), so
