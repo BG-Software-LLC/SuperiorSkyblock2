@@ -94,13 +94,11 @@ COMMAND_ARGUMENT_MISSION_CATEGORY: 'mission-category'
 COMMAND_ARGUMENT_MISSION_NAME: המישמה םש
 COMMAND_ARGUMENT_MODULE_NAME: 'module-name'
 COMMAND_ARGUMENT_MULTIPLIER: סונוב
-COMMAND_ARGUMENT_NAME: םש
 COMMAND_ARGUMENT_NEW_LEADER: שדח גיהנמ
 COMMAND_ARGUMENT_PAGE: דומע
 COMMAND_ARGUMENT_PATH: 'path'
 COMMAND_ARGUMENT_PERMISSION: תושר
 COMMAND_ARGUMENT_PLAYER_NAME: ןקחשה םש
-COMMAND_ARGUMENT_PRIVATE: יטרפ
 COMMAND_ARGUMENT_RATING: גוריד
 COMMAND_ARGUMENT_ROWS: rows
 COMMAND_ARGUMENT_SCHEMATIC_NAME: הנבמה םש
@@ -306,7 +304,6 @@ DEMOTE_PLAYERS_WITH_LOWER_ROLE: '&c&lהאיגש | &7ךלשמ הכומנ הגרד
 DEMOTED_MEMBER: '&e&lיא | &7ולש יאב {1} הגרדל {0} תא הגרדב תדרוה.'
 DEPOSIT_ANNOUNCEMENT: '&e&lקנב | &7יאה לש קנבה לא ${0} דיקפה רמוע!'
 DEPOSIT_ERROR: '&c&lError | &7{0}.'
-DESTROY_OUTSIDE_ISLAND: '&c&lהאיגש | &7ךלש יאל ץוחמ סורהל לוכי אל התא.'
 DISBAND_ANNOUNCEMENT: '&e&lיא | &7{0} ידי לע קחמנ ךלש יאה.'
 DISBAND_GIVE: '&e&lיא | &7תורתומ תוקיחמ {0} דוע תלביק.'
 DISBAND_ISLAND_BALANCE_REFUND: '&7&oYour island was disbanded and ${0} dollars were refunded to your account from the island bank'
@@ -345,8 +342,6 @@ GOT_REVOKED: '&e&lיא | &7ולש יאל ךלש הנמזהה תא לטיב {0}.'
 GOT_UNBANNED: '&e&lיא | &7הדרי {0} לש יאהמ ךלש הקחרהה.'
 HIT_ISLAND_MEMBER: '&c&lהאיגש | &7ךלש יאהמ םינקחשל תוכמ תתל לוכי אל התא.'
 HIT_PLAYER_IN_ISLAND: '&c&lהאיגש | &7םייא ךותב םינקחשל תוכמ תתל לוכי אל התא.'
-INTERACT_OUTSIDE_ISLAND: '&c&lהאיגש | &7ךלש יאל ץוחמ םירבד םע היצקרטניא עצבל לוכי
-  אל התא.'
 INVALID_AMOUNT: '&c&lהאיגש | &7{0} תיקוח אל תומכ.'
 INVALID_BIOME: '&c&lError | &7Invalid biome {0}.'
 INVALID_BLOCK: '&c&lError | &7Invalid block location {0}.'
@@ -354,7 +349,6 @@ INVALID_BLOCK_CATEGORY: '&c&lError | &7Invalid block category {0}.'
 INVALID_BORDER_COLOR: '&c&lError | &7Invalid border color {0}.'
 INVALID_COMMAND: '&c&lError | &7Invalid command {0}.'
 INVALID_EFFECT: '&c&lError | &7Invalid effect {0}.'
-INVALID_ENTITY: '&c&lError | &7Invalid entity {0}.'
 INVALID_ENTITY_CATEGORY: '&c&lError | &7Invalid entity category {0}.'
 INVALID_ENVIRONMENT: '&c&lError | &7Invalid dimension {0}.'
 INVALID_INTERVAL: '&c&lError | &7Invalid interval {0}.'
@@ -552,7 +546,6 @@ LEFT_ISLAND: '&e&lיא | &7ךלש יאה תא תבזע.'
 LEFT_ISLAND_COOP: '&e&lיא | &7{0} לש יאה לש הלועפ ףתשמ אל התא.'
 LEFT_ISLAND_COOP_NAME: '&e&lיא | &7רמוע יאה לש הלועפ ףתשמ אל התא.'
 LOCAL_CHAT_FORMAT: '&6[{0}] {1}&f: &7{2}'
-MATERIAL_NOT_SOLID: '&c&lהאיגש | &7חישק רמוח סינכהל ביוחמ התא.'
 MAXIMUM_LEVEL: '&c&lהאיגש | &7{0} איה גורדשה לש תילמיסקמה המרה.'
 MESSAGE_SENT: '&e&lיא | &7החלצהב {0} לא החלשנ העדוהה!'
 MISSION_CANNOT_COMPLETE: '&c&lהאיגש | &7ןיידע המישמה תא םילשהל לוכי אל התא.'
@@ -695,7 +688,6 @@ SPY_LOCAL_CHAT_FORMAT: '&7[Spy] &6[{0}] {1}&f: &7{2}'
 SPY_TEAM_CHAT_FORMAT: '&7[יומס] &e[{0}] {1}&f: &7{2}'
 TEAM_CHAT_FORMAT: '&e[{0}] {1}&f: &7{2}'
 TELEPORT_LOCATION_OUTSIDE_ISLAND: '&c&lהאיגש | &7ךלש יאב אצמנ אל התא.'
-TELEPORT_OUTSIDE_ISLAND: '&c&lError | &7You cannot teleport outside of your protection range.'
 TELEPORT_WARMUP: '&7&oזוזת לא {0}... ב רגושת התא!'
 TELEPORT_WARMUP_CANCEL: '&7&oלטוב רוגישה ןכלו תזז.'
 TITLE_SENT: '&e&lIsland | &7Successfully sent {0} the title!'

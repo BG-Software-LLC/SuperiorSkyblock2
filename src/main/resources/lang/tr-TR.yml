@@ -99,13 +99,11 @@ COMMAND_ARGUMENT_MISSION_CATEGORY: 'mission-category'
 COMMAND_ARGUMENT_MISSION_NAME: görev-adı
 COMMAND_ARGUMENT_MODULE_NAME: modül-adı
 COMMAND_ARGUMENT_MULTIPLIER: çarpan
-COMMAND_ARGUMENT_NAME: isim
 COMMAND_ARGUMENT_NEW_LEADER: yeni-lider
 COMMAND_ARGUMENT_PAGE: sayfa
 COMMAND_ARGUMENT_PATH: yol
 COMMAND_ARGUMENT_PERMISSION: izin
 COMMAND_ARGUMENT_PLAYER_NAME: oyuncu-adı
-COMMAND_ARGUMENT_PRIVATE: özel
 COMMAND_ARGUMENT_RATING: değerlendirme
 COMMAND_ARGUMENT_ROWS: satırlar
 COMMAND_ARGUMENT_SCHEMATIC_NAME: şematik-adı
@@ -339,7 +337,6 @@ DEMOTE_PLAYERS_WITH_LOWER_ROLE: '&c&lHata | &7Sadece senden daha düşük ada ro
 DEMOTED_MEMBER: '&e&lAda | &7{0}''ı adasında {1} olarak rütbe düşürdün.'
 DEPOSIT_ANNOUNCEMENT: '&e&lBanka | &7{0} ada bankasına ${1} yatırdı!'
 DEPOSIT_ERROR: '&c&lHata | &7{0}.'
-DESTROY_OUTSIDE_ISLAND: '&c&lHata | &7Koruma menzilinin dışında kıramazsın.'
 DISBAND_ANNOUNCEMENT: '&e&lAda | &7Adan {0} tarafından dağıtıldı.'
 DISBAND_GIVE: '&e&lAda | &7{0} dağıtma hakkı aldın.'
 DISBAND_ISLAND_BALANCE_REFUND: '&7&oAdan dağıtıldı ve ada bankasından hesabına ${0}
@@ -380,7 +377,6 @@ GOT_REVOKED: '&e&lAda | &7{0} adasına olan davetini geri çekti.'
 GOT_UNBANNED: '&e&lAda | &7{0}''ın adasından YASAĞIN KALDIRILDI.'
 HIT_ISLAND_MEMBER: '&c&lHata | &7Ada üyelerine vuramazsın.'
 HIT_PLAYER_IN_ISLAND: '&c&lHata | &7Adaların içindeki oyunculara vuramazsın.'
-INTERACT_OUTSIDE_ISLAND: '&c&lHata | &7Koruma menzilinin dışında etkileşime geçemezsin.'
 INVALID_AMOUNT: '&c&lHata | &7Geçersiz miktar {0}.'
 INVALID_BIOME: '&c&lHata | &7Geçersiz biyom {0}.'
 INVALID_BLOCK: '&c&lHata | &7Geçersiz blok konumu {0}.'
@@ -388,7 +384,6 @@ INVALID_BLOCK_CATEGORY: '&c&lError | &7Invalid block category {0}.'
 INVALID_BORDER_COLOR: '&c&lHata | &7Geçersiz sınır rengi {0}.'
 INVALID_COMMAND: '&c&lError | &7Invalid command {0}.'
 INVALID_EFFECT: '&c&lHata | &7Geçersiz efekt {0}.'
-INVALID_ENTITY: '&c&lHata | &7Geçersiz varlık {0}.'
 INVALID_ENTITY_CATEGORY: '&c&lError | &7Invalid entity category {0}.'
 INVALID_ENVIRONMENT: '&c&lError | &7Invalid dimension {0}.'
 INVALID_INTERVAL: '&c&lHata | &7Geçersiz aralık {0}.'
@@ -594,7 +589,6 @@ LEFT_ISLAND: '&e&lAda | &7Adandan ayrıldın.'
 LEFT_ISLAND_COOP: '&e&lAda | &7Artık {0}''ın adasında co-op üyesi değilsin.'
 LEFT_ISLAND_COOP_NAME: '&e&lAda | &7Artık {0} adasında co-op üyesi değilsin.'
 LOCAL_CHAT_FORMAT: '&6[{0}] {1}&f: &7{2}'
-MATERIAL_NOT_SOLID: '&c&lHata | &7Katı bir materyal sağlamalısın.'
 MAXIMUM_LEVEL: '&c&lHata | &7Bu yükseltme için maksimum seviye {0}.'
 MESSAGE_SENT: '&e&lAda | &7{0}''e mesaj başarıyla gönderildi!'
 MISSION_CANNOT_COMPLETE: '&c&lHata | &7Bu görevi henüz tamamlayamazsın.'
@@ -762,7 +756,6 @@ SPY_LOCAL_CHAT_FORMAT: '&7[Spy] &6[{0}] {1}&f: &7{2}'
 SPY_TEAM_CHAT_FORMAT: '&7[Casus] &e[{0}] {1}&f: &7{2}'
 TEAM_CHAT_FORMAT: '&e[{0}] {1}&f: &7{2}'
 TELEPORT_LOCATION_OUTSIDE_ISLAND: '&c&lHata | &7Adanın içinde değilsin.'
-TELEPORT_OUTSIDE_ISLAND: '&c&lHata | &7Koruma menzilinin dışına ışınlanamazsın.'
 TELEPORT_WARMUP: '&7&o{0} içinde ışınlanacaksın... Hareket etme!'
 TELEPORT_WARMUP_CANCEL: '&7&oHareket ettin ve ışınlanma iptal edildi.'
 TITLE_SENT: '&e&lAda | &7{0}''e başlık başarıyla gönderildi!'

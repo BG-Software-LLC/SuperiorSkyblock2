@@ -95,13 +95,11 @@ COMMAND_ARGUMENT_MISSION_CATEGORY: 'mission-category'
 COMMAND_ARGUMENT_MISSION_NAME: nome-missione
 COMMAND_ARGUMENT_MODULE_NAME: 'nome-modulo'
 COMMAND_ARGUMENT_MULTIPLIER: moltiplicatore
-COMMAND_ARGUMENT_NAME: nome
 COMMAND_ARGUMENT_NEW_LEADER: nuovo-capo
 COMMAND_ARGUMENT_PAGE: pagina
 COMMAND_ARGUMENT_PATH: 'percorso'
 COMMAND_ARGUMENT_PERMISSION: permesso
 COMMAND_ARGUMENT_PLAYER_NAME: nome-giocatore
-COMMAND_ARGUMENT_PRIVATE: privato
 COMMAND_ARGUMENT_RATING: valutazione
 COMMAND_ARGUMENT_ROWS: righe
 COMMAND_ARGUMENT_SCHEMATIC_NAME: nome-schematica
@@ -303,7 +301,6 @@ DEMOTE_PLAYERS_WITH_LOWER_ROLE: '&c&lErrore | &7Puoi degradare solo i giocatori 
 DEMOTED_MEMBER: '&e&lIsola | &7Hai degradato {0} a {1}.'
 DEPOSIT_ANNOUNCEMENT: '&e&lBanca | &7{0} ha depositato ${1} nella banca dell''isola!'
 DEPOSIT_ERROR: '&c&lErrore| &7{0}.'
-DESTROY_OUTSIDE_ISLAND: '&c&lErrore | &7Non puoi distruggere al di fuori del tuo raggio di protezione.'
 DISBAND_ANNOUNCEMENT: '&e&lIsola | &7La tua isola è stata sciolta da {0}.'
 DISBAND_GIVE: '&e&lIsola | &7Hai ricevuto {0} reset da poter usare.'
 DISBAND_ISLAND_BALANCE_REFUND: '&7&oLa tua isola è stata sciolta e ${0} dollari sono stati rimborsati sul tuo conto dalla banca dell''isola'
@@ -343,7 +340,6 @@ GOT_REVOKED: '&e&lIsola | &7{0} ha revocato il suo invito.'
 GOT_UNBANNED: '&e&lIsola | &7Sei stato sbannato dall''isola di {0}.'
 HIT_ISLAND_MEMBER: '&c&lErrore | &7Non puoi colpire i membri della tua isola.'
 HIT_PLAYER_IN_ISLAND: '&c&lErrore | &7Non puoi colpire i giocatori all''interno delle isole affinchè non venga attivato il pvp nell''isola (/is settings).'
-INTERACT_OUTSIDE_ISLAND: '&c&lErrore | &7Non puoi interagire al di fuori del tuo raggio di protezione.'
 INVALID_AMOUNT: '&c&lErrore | &7Importo invalido {0}.'
 INVALID_BIOME: '&c&lErrore | &7Bioma invalido {0}.'
 INVALID_BLOCK: '&c&lErrore| &7Posizione del blocco invalida {0}.'
@@ -351,7 +347,6 @@ INVALID_BLOCK_CATEGORY: '&c&lError | &7Invalid block category {0}.'
 INVALID_BORDER_COLOR: '&c&lError | &7Colore del bordo non valido: {0}'
 INVALID_COMMAND: '&c&lError | &7Invalid command {0}.'
 INVALID_EFFECT: '&c&lErrore| &7Effetto invalido {0}.'
-INVALID_ENTITY: '&c&lErrore | &7Entità invalida {0}.'
 INVALID_ENTITY_CATEGORY: '&c&lError | &7Invalid entity category {0}.'
 INVALID_ENVIRONMENT: '&c&lError | &7Invalid dimension {0}.'
 INVALID_INTERVAL: '&c&lError | &7Intervallo non valido: {0}'
@@ -549,7 +544,6 @@ LEFT_ISLAND: '&e&lIsola | &7Hai lasciato la tua isola.'
 LEFT_ISLAND_COOP: '&e&lIsola | &7Non sei più un membro coop dell''isola di {0}.'
 LEFT_ISLAND_COOP_NAME: '&e&lIsola | &7Non sei più un membro coop dell''isola {0}.'
 LOCAL_CHAT_FORMAT: '&6[{0}] {1}&f: &7{2}'
-MATERIAL_NOT_SOLID: '&c&lErrore | &7È necessario fornire un materiale solido.'
 MAXIMUM_LEVEL: '&c&lErrore | &7Il livello massimo per questo aggiornamento è {0}.'
 MESSAGE_SENT: '&e&lIsola | &7{0} inviato correttamente il messaggio!'
 MISSION_CANNOT_COMPLETE: '&c&lErrore | &7Non puoi ancora completare questa missione.'
@@ -690,7 +684,6 @@ SPY_LOCAL_CHAT_FORMAT: '&7[Spy] &6[{0}] {1}&f: &7{2}'
 SPY_TEAM_CHAT_FORMAT: '&7[Spy] &e[{0}] {1}&f: &7{2}'
 TEAM_CHAT_FORMAT: '&e[{0}] {1}&f: &7{2}'
 TELEPORT_LOCATION_OUTSIDE_ISLAND: '&c&lErrore | &7Non sei nella tua isola.'
-TELEPORT_OUTSIDE_ISLAND: '&c&lErrore | &7Non puoi teletrasportarti fuori dal raggio di protezione.'
 TELEPORT_WARMUP: '&7&oVerrai teletrasportato in {0}... Non muoverti!'
 TELEPORT_WARMUP_CANCEL: '&7&oTi sei mosso e quindi il teletrasporto è stato cancellato.'
 TITLE_SENT: '&e&lIsola | &7Inviato con successo il titolo {0}'
