@@ -4,7 +4,9 @@ import com.bgsoftware.common.config.CommentedConfiguration;
 import com.bgsoftware.superiorskyblock.SuperiorSkyblockPlugin;
 import com.bgsoftware.superiorskyblock.api.commands.SuperiorCommand;
 import com.bgsoftware.superiorskyblock.api.missions.Mission;
+import com.bgsoftware.superiorskyblock.core.Text;
 import com.bgsoftware.superiorskyblock.core.collections.ArrayMap;
+import com.bgsoftware.superiorskyblock.core.formatting.Formatters;
 import com.bgsoftware.superiorskyblock.core.io.Files;
 import com.bgsoftware.superiorskyblock.core.io.Resources;
 import com.bgsoftware.superiorskyblock.core.io.loader.FilesLookup;
@@ -162,6 +164,8 @@ public class MissionsModule extends BuiltinModule<MissionsModule.Configuration> 
                     }
 
                     String displayName = categorySection.getString("display-name");
+                    if (!Text.isBlank(displayName))
+                        displayName = Formatters.COLOR_FORMATTER.format(displayName);
 
                     plugin.getMissions().loadMissionCategory(new SMissionCategory(categoryName, displayName, slot, categoryMissions));
 
