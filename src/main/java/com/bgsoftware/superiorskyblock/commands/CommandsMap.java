@@ -21,7 +21,7 @@ import java.util.TreeMap;
 
 public abstract class CommandsMap {
 
-    private static Set<String> DISABLED_COMMANDS_CACHE;
+    private static Set<String> DISABLED_COMMANDS_CACHE = new HashSet<>();
 
     private static void onSettingsUpdate() {
         DISABLED_COMMANDS_CACHE = new HashSet<>();

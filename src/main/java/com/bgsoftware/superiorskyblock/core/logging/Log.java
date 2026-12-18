@@ -3,7 +3,6 @@ package com.bgsoftware.superiorskyblock.core.logging;
 import com.bgsoftware.common.annotations.Nullable;
 import com.bgsoftware.superiorskyblock.SuperiorSkyblockPlugin;
 import com.bgsoftware.superiorskyblock.module.logging.ModuleLoggerFileHandler;
-import org.slf4j.LoggerFactory;
 
 import java.io.File;
 import java.io.PrintWriter;
@@ -61,6 +60,10 @@ public class Log {
 
     public static void errorFromFile(String fileName, Object first, Object... parts) {
         logInternalWithFile(Level.SEVERE, fileName, first, parts);
+    }
+
+    public static void errorFromFile(Throwable error, File file, Object first, Object... parts) {
+        errorFromFile(error, getFileName(file), first, parts);
     }
 
     public static void errorFromFile(Throwable error, String fileName, Object first, Object... parts) {
@@ -126,6 +129,21 @@ public class Log {
         for (Object param : params)
             paramsMessage.append(" {").append(param).append("}");
         logInternal(level, clazz, "::", method, message == null ? "" : " " + message, paramsMessage.toString());
+    }
+
+    private static String getFileName(File file) {
+        // The path relative to the data folder, so files with the same name (such as the config.yml
+        // files of the modules) can be told apart.
+        String relativePath;
+        try {
+            relativePath = plugin.getDataFolder().getAbsoluteFile().toPath().normalize()
+                    .relativize(file.getAbsoluteFile().toPath().normalize()).toString();
+        } catch (IllegalArgumentException error) {
+            // The file is on another root.
+            return file.getPath();
+        }
+        return relativePath.isEmpty() || relativePath.startsWith("..") ? file.getPath() :
+                relativePath.replace(File.separatorChar, '/');
     }
 
     private static void logInternalWithFile(Level level, String fileName, Object first, Object... parts) {

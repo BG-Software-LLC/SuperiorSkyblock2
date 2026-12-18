@@ -121,7 +121,7 @@ public abstract class BuiltinModule<T extends IModuleConfiguration> extends Plug
     }
 
     public boolean isEnabled() {
-        return this.configuration.isEnabled() && isInitialized();
+        return isInitialized() && this.configuration != null && this.configuration.isEnabled();
     }
 
     protected abstract T createConfigFile(CommentedConfiguration config);

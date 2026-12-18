@@ -55,6 +55,7 @@ public class DefaultModulesContainer implements ModulesContainer {
         } catch (Throwable error) {
             Log.error("An unexpected error occurred while initializing the module ", pluginModule.getName(), ".");
             Log.error(error, "Contact ", pluginModule.getAuthor(), " regarding this, this has nothing to do with the plugin.");
+            pluginModule.disableModule();
             return;
         }
 
