@@ -84,10 +84,28 @@ public interface MessagesService {
         /**
          * Add a complex message to the message component.
          *
+         * @param textComponent The text component.
+         * @param audience      The audience of the message.
+         * @return {@code true} if the complex message was successfully added.
+         */
+        boolean addComplexMessage(@Nullable TextComponent textComponent, IMessageComponent.Audience audience);
+
+        /**
+         * Add a complex message to the message component.
+         *
          * @param baseComponents The base components.
          * @return {@code true} if the complex message was successfully added.
          */
         boolean addComplexMessage(@Nullable BaseComponent[] baseComponents);
+
+        /**
+         * Add a complex message to the message component.
+         *
+         * @param baseComponents The base components.
+         * @param audience       The audience of the message.
+         * @return {@code true} if the complex message was successfully added.
+         */
+        boolean addComplexMessage(@Nullable BaseComponent[] baseComponents, IMessageComponent.Audience audience);
 
         /**
          * Add a complex message to the message component.
@@ -103,12 +121,35 @@ public interface MessagesService {
                                   @Nullable String tooltip);
 
         /**
+         * Add a complex message to the message component.
+         * Note: {@param command} is prioritized over {@param suggest} when mixed together.
+         *
+         * @param message  The content of the complex message.
+         * @param command  The command to be executed when clicking the message.
+         * @param suggest  The command to suggest when clicking the message.
+         * @param tooltip  The text to show when hovering over the message.
+         * @param audience The audience of the message.
+         * @return {@code true} if the complex message was successfully added.
+         */
+        boolean addComplexMessage(@Nullable String message, @Nullable String command, @Nullable String suggest,
+                                  @Nullable String tooltip, IMessageComponent.Audience audience);
+
+        /**
          * Add a raw message to the message component.
          *
          * @param message The raw text.
          * @return {@code true} if the raw message was successfully added.
          */
         boolean addRawMessage(@Nullable String message);
+
+        /**
+         * Add a raw message to the message component.
+         *
+         * @param message  The raw text.
+         * @param audience The audience of the message.
+         * @return {@code true} if the raw message was successfully added.
+         */
+        boolean addRawMessage(@Nullable String message, IMessageComponent.Audience audience);
 
         /**
          * Add a sound to the message component.

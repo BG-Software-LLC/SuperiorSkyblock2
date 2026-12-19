@@ -21,6 +21,11 @@ public class EmptyMessageComponent implements IMessageComponent {
     }
 
     @Override
+    public Audience getAudience() {
+        return Audience.ALL;
+    }
+
+    @Override
     public String getMessage() {
         return "";
     }

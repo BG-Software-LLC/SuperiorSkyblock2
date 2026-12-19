@@ -42,6 +42,11 @@ public class BossBarComponent implements IMessageComponent {
     }
 
     @Override
+    public Audience getAudience() {
+        return Audience.PLAYERS;
+    }
+
+    @Override
     public String getMessage() {
         return this.name.getContent(null).orElse("");
     }

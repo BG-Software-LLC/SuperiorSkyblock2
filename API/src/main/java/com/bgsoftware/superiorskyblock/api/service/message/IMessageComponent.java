@@ -10,6 +10,12 @@ public interface IMessageComponent {
     Type getType();
 
     /**
+     * Get the allowed audience of this component.
+     * This determines which types of senders can receive this component.
+     */
+    Audience getAudience();
+
+    /**
      * Get the raw message of this component.
      *
      * @deprecated See {@link #getMessage(Object...)}
@@ -82,6 +88,25 @@ public interface IMessageComponent {
          * Titles are the big text that can be shown in the middle of the screen of a player.
          */
         TITLE
+
+    }
+
+    enum Audience {
+
+        /**
+         * The component can be sent to both players and the console.
+         */
+        ALL,
+
+        /**
+         * The component can only be sent to the console.
+         */
+        CONSOLE,
+
+        /**
+         * The component can only be sent to players.
+         */
+        PLAYERS
 
     }
 

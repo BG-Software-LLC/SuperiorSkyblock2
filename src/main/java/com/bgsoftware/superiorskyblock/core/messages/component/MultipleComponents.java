@@ -1,5 +1,6 @@
 package com.bgsoftware.superiorskyblock.core.messages.component;
 
+import com.bgsoftware.common.annotations.Nullable;
 import com.bgsoftware.superiorskyblock.SuperiorSkyblockPlugin;
 import com.bgsoftware.superiorskyblock.api.service.bossbar.BossBar;
 import com.bgsoftware.superiorskyblock.api.service.message.IMessageComponent;
@@ -7,6 +8,7 @@ import com.bgsoftware.superiorskyblock.api.service.message.MessagesService;
 import com.bgsoftware.superiorskyblock.core.EnumHelper;
 import com.bgsoftware.superiorskyblock.core.LazyReference;
 import com.bgsoftware.superiorskyblock.core.formatting.Formatters;
+import com.bgsoftware.superiorskyblock.core.logging.Log;
 import com.bgsoftware.superiorskyblock.core.menu.parser.MenuParserUtils;
 import org.bukkit.command.CommandSender;
 import org.bukkit.configuration.ConfigurationSection;
@@ -24,8 +26,9 @@ public class MultipleComponents implements IMessageComponent {
     };
 
     private final List<IMessageComponent> messageComponents;
+    private final Audience audience;
 
-    public static IMessageComponent parseSection(ConfigurationSection section) {
+    public static IMessageComponent parseSection(@Nullable String fileName, ConfigurationSection section) {
         MessagesService.Builder builder = messagesService.get().newBuilder();
 
         for (String key : section.getKeys(false)) {
@@ -38,17 +41,27 @@ public class MultipleComponents implements IMessageComponent {
                 }
                 case "bossbar": {
                     String message = section.getString(key + ".message");
-                    String color = section.getString(key + ".color", "PINK").toUpperCase(Locale.ENGLISH);
-                    String style = section.getString(key + ".style", "PROGRESS").toUpperCase(Locale.ENGLISH);
+                    String colorName = section.getString(key + ".color", "PINK");
+                    String styleName = section.getString(key + ".style", "PROGRESS");
                     int ticks = section.getInt(key + ".ticks");
 
-                    BossBar.Color bossBarColor = EnumHelper.getEnum(BossBar.Color.class, color);
+                    BossBar.Color bossBarColor = EnumHelper.getEnum(BossBar.Color.class, colorName.toUpperCase(Locale.ENGLISH));
                     if (bossBarColor == null) {
+                        if (fileName != null) {
+                            Log.warnFromFile(fileName, "Invalid boss bar color '", colorName, "' at ",
+                                    section.getCurrentPath(), ".", key, ", using 'PINK' instead.");
+                        }
+
                         bossBarColor = BossBar.Color.PINK;
                     }
 
-                    BossBar.Style bossBarStyle = EnumHelper.getEnum(BossBar.Style.class, style);
+                    BossBar.Style bossBarStyle = EnumHelper.getEnum(BossBar.Style.class, styleName.toUpperCase(Locale.ENGLISH));
                     if (bossBarStyle == null) {
+                        if (fileName != null) {
+                            Log.warnFromFile(fileName, "Invalid boss bar style '", styleName, "' at ",
+                                    section.getCurrentPath(), ".", key, ", using 'SOLID' instead.");
+                        }
+
                         bossBarStyle = BossBar.Style.SOLID;
                     }
 
@@ -74,8 +87,20 @@ public class MultipleComponents implements IMessageComponent {
                     String command = section.getString(key + ".command");
                     String suggest = section.getString(key + ".suggest");
                     String tooltip = section.getString(key + ".tooltip");
+                    String audienceName = section.getString(key + ".audience", "ALL");
+
+                    Audience audience = EnumHelper.getEnum(Audience.class, audienceName.toUpperCase(Locale.ENGLISH));
+                    if (audience == null) {
+                        if (fileName != null) {
+                            Log.warnFromFile(fileName, "Invalid audience '", audienceName, "' at ",
+                                    section.getCurrentPath(), ".", key, ", using 'ALL' instead.");
+                        }
+
+                        audience = Audience.ALL;
+                    }
+
                     builder.addComplexMessage(Formatters.COLOR_FORMATTER.format(text), command, suggest,
-                            Formatters.COLOR_FORMATTER.format(tooltip));
+                            Formatters.COLOR_FORMATTER.format(tooltip), audience);
                     break;
                 }
             }
@@ -91,11 +116,28 @@ public class MultipleComponents implements IMessageComponent {
 
     private MultipleComponents(List<IMessageComponent> messageComponents) {
         this.messageComponents = messageComponents;
+        this.audience = calculateAudience(messageComponents);
+    }
+
+    private static Audience calculateAudience(List<IMessageComponent> messageComponents) {
+        Audience audience = messageComponents.get(0).getAudience();
+
+        for (IMessageComponent messageComponent : messageComponents) {
+            if (messageComponent.getAudience() != audience)
+                return Audience.ALL;
+        }
+
+        return audience;
     }
 
     @Override
     public Type getType() {
         return Type.MULTIPLE;
+    }
+
+    @Override
+    public Audience getAudience() {
+        return this.audience;
     }
 
     @Override
