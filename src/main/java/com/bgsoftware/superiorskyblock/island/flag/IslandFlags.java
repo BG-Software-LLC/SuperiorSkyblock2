@@ -8,6 +8,11 @@ import java.util.Locale;
 
 public class IslandFlags {
 
+    public static final long ALWAYS_DAY_TIME_VALUE = 0L;
+    public static final long ALWAYS_MIDDLE_DAY_TIME_VALUE = 6000L;
+    public static final long ALWAYS_NIGHT_TIME_VALUE = 14000L;
+    public static final long ALWAYS_MIDDLE_NIGHT_TIME_VALUE = 18000L;
+
     public static final IslandFlag ALWAYS_DAY = register("ALWAYS_DAY");
     public static final IslandFlag ALWAYS_MIDDLE_DAY = register("ALWAYS_MIDDLE_DAY");
     public static final IslandFlag ALWAYS_NIGHT = register("ALWAYS_NIGHT");

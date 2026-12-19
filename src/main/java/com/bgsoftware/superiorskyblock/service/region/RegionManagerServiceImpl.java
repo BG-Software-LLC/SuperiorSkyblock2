@@ -921,13 +921,13 @@ public class RegionManagerServiceImpl implements RegionManagerService, IService 
         // Update player time and player weather with a delay.
         // Fixes https://github.com/BG-Software-LLC/SuperiorSkyblock2/issues/1260
         if (toIsland.hasSettingsEnabled(IslandFlags.ALWAYS_DAY)) {
-            player.setPlayerTime(0, false);
+            player.setPlayerTime(IslandFlags.ALWAYS_DAY_TIME_VALUE, false);
         } else if (toIsland.hasSettingsEnabled(IslandFlags.ALWAYS_MIDDLE_DAY)) {
-            player.setPlayerTime(6000, false);
+            player.setPlayerTime(IslandFlags.ALWAYS_MIDDLE_DAY_TIME_VALUE, false);
         } else if (toIsland.hasSettingsEnabled(IslandFlags.ALWAYS_NIGHT)) {
-            player.setPlayerTime(14000, false);
+            player.setPlayerTime(IslandFlags.ALWAYS_NIGHT_TIME_VALUE, false);
         } else if (toIsland.hasSettingsEnabled(IslandFlags.ALWAYS_MIDDLE_NIGHT)) {
-            player.setPlayerTime(18000, false);
+            player.setPlayerTime(IslandFlags.ALWAYS_MIDDLE_NIGHT_TIME_VALUE, false);
         }
 
         if (toIsland.hasSettingsEnabled(IslandFlags.ALWAYS_SHINY)) {

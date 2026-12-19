@@ -4595,7 +4595,7 @@ public class SIsland implements Island {
                 Player player = superiorPlayer.asPlayer();
 
                 if (player != null) {
-                    player.setPlayerTime(0L, false);
+                    player.setPlayerTime(IslandFlags.ALWAYS_DAY_TIME_VALUE, false);
                 }
             }
 
@@ -4605,7 +4605,7 @@ public class SIsland implements Island {
                 Player player = superiorPlayer.asPlayer();
 
                 if (player != null) {
-                    player.setPlayerTime(6000L, false);
+                    player.setPlayerTime(IslandFlags.ALWAYS_MIDDLE_DAY_TIME_VALUE, false);
                 }
             }
 
@@ -4615,7 +4615,7 @@ public class SIsland implements Island {
                 Player player = superiorPlayer.asPlayer();
 
                 if (player != null) {
-                    player.setPlayerTime(18000L, false);
+                    player.setPlayerTime(IslandFlags.ALWAYS_NIGHT_TIME_VALUE, false);
                 }
             }
 
@@ -4625,7 +4625,7 @@ public class SIsland implements Island {
                 Player player = superiorPlayer.asPlayer();
 
                 if (player != null) {
-                    player.setPlayerTime(13000L, false);
+                    player.setPlayerTime(IslandFlags.ALWAYS_MIDDLE_NIGHT_TIME_VALUE, false);
                 }
             }
 
@@ -4741,13 +4741,13 @@ public class SIsland implements Island {
         boolean enablePvP = false;
 
         if (DEFAULT_FLAGS_CACHE.contains(IslandFlags.ALWAYS_DAY)) {
-            time = 0L;
+            time = IslandFlags.ALWAYS_DAY_TIME_VALUE;
         } else if (DEFAULT_FLAGS_CACHE.contains(IslandFlags.ALWAYS_MIDDLE_DAY)) {
-            time = 6000L;
+            time = IslandFlags.ALWAYS_MIDDLE_DAY_TIME_VALUE;
         } else if (DEFAULT_FLAGS_CACHE.contains(IslandFlags.ALWAYS_NIGHT)) {
-            time = 18000L;
+            time = IslandFlags.ALWAYS_NIGHT_TIME_VALUE;
         } else if (DEFAULT_FLAGS_CACHE.contains(IslandFlags.ALWAYS_MIDDLE_NIGHT)) {
-            time = 13000L;
+            time = IslandFlags.ALWAYS_MIDDLE_NIGHT_TIME_VALUE;
         }
 
         if (DEFAULT_FLAGS_CACHE.contains(IslandFlags.ALWAYS_SHINY)) {
