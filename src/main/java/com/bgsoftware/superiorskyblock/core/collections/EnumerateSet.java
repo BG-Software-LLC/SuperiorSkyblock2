@@ -5,9 +5,7 @@ import com.bgsoftware.superiorskyblock.api.world.Dimension;
 
 import java.util.Arrays;
 import java.util.Collection;
-import java.util.IdentityHashMap;
 import java.util.LinkedHashSet;
-import java.util.Map;
 import java.util.Set;
 
 public class EnumerateSet<K extends Enumerable> {
