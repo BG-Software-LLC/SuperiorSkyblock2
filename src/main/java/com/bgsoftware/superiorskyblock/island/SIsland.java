@@ -4581,8 +4581,9 @@ public class SIsland implements Island {
 
         Byte oldStatus = islandFlags.put(settings, (byte) 1);
 
-        if (Objects.equals(oldStatus, 1))
+        if (Objects.equals(oldStatus, (byte) 1)) {
             return;
+        }
 
         boolean disableTime = false;
         boolean disableWeather = false;
@@ -4677,8 +4678,9 @@ public class SIsland implements Island {
 
         Byte oldStatus = islandFlags.put(settings, (byte) 0);
 
-        if (Objects.equals(oldStatus, 0))
+        if (Objects.equals(oldStatus, (byte) 0)) {
             return;
+        }
 
         switch (settings.getName()) {
             case "ALWAYS_DAY":
