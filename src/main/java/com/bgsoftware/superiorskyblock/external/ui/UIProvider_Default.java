@@ -140,7 +140,7 @@ public class UIProvider_Default extends BaseUIProvider {
         public void sendMessage(CommandSender sender, Object... args) {
             Player player = sender instanceof Player ? (Player) sender : null;
 
-            if ((this.audience == Audience.CONSOLE && player != null) || (this.audience == Audience.PLAYERS && player == null)) {
+            if (checkAudienceMismatch(this.audience, player)) {
                 return;
             }
 
@@ -177,7 +177,7 @@ public class UIProvider_Default extends BaseUIProvider {
         public void sendMessage(CommandSender sender, Object... args) {
             Player player = sender instanceof Player ? (Player) sender : null;
 
-            if ((this.audience == Audience.CONSOLE && player != null) || (this.audience == Audience.PLAYERS && player == null)) {
+            if (checkAudienceMismatch(this.audience, player)) {
                 return;
             }
 

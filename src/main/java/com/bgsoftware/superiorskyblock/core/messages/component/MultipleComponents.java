@@ -26,6 +26,7 @@ public class MultipleComponents implements IMessageComponent {
     };
 
     private final List<IMessageComponent> messageComponents;
+    private final Audience audience;
 
     public static IMessageComponent parseSection(@Nullable String fileName, ConfigurationSection section) {
         MessagesService.Builder builder = messagesService.get().newBuilder();
@@ -47,7 +48,8 @@ public class MultipleComponents implements IMessageComponent {
                     BossBar.Color bossBarColor = EnumHelper.getEnum(BossBar.Color.class, colorName.toUpperCase(Locale.ENGLISH));
                     if (bossBarColor == null) {
                         if (fileName != null) {
-                            Log.warnFromFile(fileName, "Invalid boss bar color '" + colorName + "', using 'PINK' instead.");
+                            Log.warnFromFile(fileName, "Invalid boss bar color '", colorName, "' at ",
+                                    section.getCurrentPath(), ".", key, ", using 'PINK' instead.");
                         }
 
                         bossBarColor = BossBar.Color.PINK;
@@ -56,7 +58,8 @@ public class MultipleComponents implements IMessageComponent {
                     BossBar.Style bossBarStyle = EnumHelper.getEnum(BossBar.Style.class, styleName.toUpperCase(Locale.ENGLISH));
                     if (bossBarStyle == null) {
                         if (fileName != null) {
-                            Log.warnFromFile(fileName, "Invalid boss bar style '" + styleName + "', using 'SOLID' instead.");
+                            Log.warnFromFile(fileName, "Invalid boss bar style '", styleName, "' at ",
+                                    section.getCurrentPath(), ".", key, ", using 'SOLID' instead.");
                         }
 
                         bossBarStyle = BossBar.Style.SOLID;
@@ -89,7 +92,8 @@ public class MultipleComponents implements IMessageComponent {
                     Audience audience = EnumHelper.getEnum(Audience.class, audienceName.toUpperCase(Locale.ENGLISH));
                     if (audience == null) {
                         if (fileName != null) {
-                            Log.warnFromFile(fileName, "Invalid audience '" + audienceName + "', using 'ALL' instead.");
+                            Log.warnFromFile(fileName, "Invalid audience '", audienceName, "' at ",
+                                    section.getCurrentPath(), ".", key, ", using 'ALL' instead.");
                         }
 
                         audience = Audience.ALL;
@@ -112,6 +116,18 @@ public class MultipleComponents implements IMessageComponent {
 
     private MultipleComponents(List<IMessageComponent> messageComponents) {
         this.messageComponents = messageComponents;
+        this.audience = calculateAudience(messageComponents);
+    }
+
+    private static Audience calculateAudience(List<IMessageComponent> messageComponents) {
+        Audience audience = messageComponents.get(0).getAudience();
+
+        for (IMessageComponent messageComponent : messageComponents) {
+            if (messageComponent.getAudience() != audience)
+                return Audience.ALL;
+        }
+
+        return audience;
     }
 
     @Override
@@ -121,7 +137,7 @@ public class MultipleComponents implements IMessageComponent {
 
     @Override
     public Audience getAudience() {
-        return Audience.ALL;
+        return this.audience;
     }
 
     @Override

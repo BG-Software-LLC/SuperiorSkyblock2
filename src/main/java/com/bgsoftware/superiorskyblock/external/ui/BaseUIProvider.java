@@ -6,6 +6,7 @@ import com.bgsoftware.superiorskyblock.core.Text;
 import com.bgsoftware.superiorskyblock.core.messages.MessageContent;
 import net.md_5.bungee.api.chat.BaseComponent;
 import org.bukkit.command.CommandSender;
+import org.bukkit.entity.Player;
 
 public abstract class BaseUIProvider implements UIProvider {
 
@@ -29,6 +30,11 @@ public abstract class BaseUIProvider implements UIProvider {
     @Override
     public abstract IMessageComponent createTitleComponent(@Nullable String titleMessage, @Nullable String subtitleMessage,
                                                            int fadeIn, int stay, int fadeOut);
+
+    protected static boolean checkAudienceMismatch(IMessageComponent.Audience audience, @Nullable Player player) {
+        return (audience == IMessageComponent.Audience.CONSOLE && player != null) ||
+                (audience == IMessageComponent.Audience.PLAYERS && player == null);
+    }
 
     protected static abstract class BaseMessageComponent implements IMessageComponent {
 

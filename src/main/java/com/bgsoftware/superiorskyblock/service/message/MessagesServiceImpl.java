@@ -103,6 +103,8 @@ public class MessagesServiceImpl implements MessagesService, IService {
 
         @Override
         public boolean addComplexMessage(@Nullable TextComponent textComponent, IMessageComponent.Audience audience) {
+            Preconditions.checkNotNull(audience, "audience parameter cannot be null.");
+
             return addComplexMessage(new BaseComponent[]{textComponent}, audience);
         }
 
@@ -114,6 +116,8 @@ public class MessagesServiceImpl implements MessagesService, IService {
 
         @Override
         public boolean addComplexMessage(@Nullable BaseComponent[] baseComponents, IMessageComponent.Audience audience) {
+            Preconditions.checkNotNull(audience, "audience parameter cannot be null.");
+
             return addMessageComponent(plugin.getProviders().getUIProvider()
                     .createComplexMessageComponent(baseComponents, audience));
         }
@@ -128,6 +132,8 @@ public class MessagesServiceImpl implements MessagesService, IService {
         @Override
         public boolean addComplexMessage(@Nullable String message, @Nullable String command, @Nullable String suggest,
                                          @Nullable String tooltip, IMessageComponent.Audience audience) {
+            Preconditions.checkNotNull(audience, "audience parameter cannot be null.");
+
             return addMessageComponent(plugin.getProviders().getUIProvider()
                     .createComplexMessageComponent(message, command, suggest, tooltip, audience));
         }
@@ -140,6 +146,8 @@ public class MessagesServiceImpl implements MessagesService, IService {
 
         @Override
         public boolean addRawMessage(@Nullable String message, IMessageComponent.Audience audience) {
+            Preconditions.checkNotNull(audience, "audience parameter cannot be null.");
+
             return addMessageComponent(plugin.getProviders().getUIProvider()
                     .createRawMessageComponent(message, audience));
         }
