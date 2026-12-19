@@ -4392,13 +4392,13 @@ public class SIsland implements Island {
         Preconditions.checkNotNull(location, "location parameter cannot be null.");
         Preconditions.checkNotNull(location.getWorld(), "location's world parameter cannot be null.");
 
-        IslandWarp islandWarp = this.warpsByLocation.writeAndGet(
-                warpsByLocation -> warpsByLocation.remove(location));
+        IslandWarp islandWarp = getWarp(location);
 
         if (islandWarp == null)
             return;
 
         deleteWarp(islandWarp.getName());
+        this.warpsByLocation.write(warpsByLocation -> warpsByLocation.remove(location));
 
         if (superiorPlayer != null)
             Message.DELETE_WARP.send(superiorPlayer, islandWarp.getName());
@@ -4410,10 +4410,14 @@ public class SIsland implements Island {
 
         Log.debug(Debug.DELETE_WARP, owner.getName(), name);
 
-        IslandWarp islandWarp = warpsByName.remove(name.toLowerCase(Locale.ENGLISH));
+        IslandWarp islandWarp = getWarp(name);
         WarpCategory warpCategory = islandWarp == null ? null : islandWarp.getCategory();
 
         if (islandWarp != null) {
+            BukkitExecutor.ensureMain(() -> plugin.getMenus().destroyWarpManage(islandWarp));
+
+            warpsByName.remove(name.toLowerCase(Locale.ENGLISH));
+
             try (ObjectsPools.Wrapper<LazyWorldLocation> wrapper = ObjectsPools.LAZY_LOCATION.obtain()) {
                 Location location = islandWarp.getLocation(wrapper.getHandle());
                 this.warpsByLocation.write(warpsByLocation -> warpsByLocation.remove(location));

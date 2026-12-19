@@ -512,6 +512,11 @@ public class MenusManagerImpl extends Manager implements MenusManager {
     }
 
     @Override
+    public void destroyWarpManage(IslandWarp islandWarp) {
+        plugin.getProviders().getMenusProvider().destroyWarpManage(islandWarp);
+    }
+
+    @Override
     public void openWarps(SuperiorPlayer targetPlayer, @Nullable ISuperiorMenu previousMenu, WarpCategory targetCategory) {
         plugin.getProviders().getMenusProvider().openWarps(targetPlayer, previousMenu, targetCategory);
     }

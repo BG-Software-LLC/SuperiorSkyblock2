@@ -576,6 +576,13 @@ public class MenusProvider_Default implements MenusProvider {
     }
 
     @Override
+    public void destroyWarpManage(IslandWarp islandWarp) {
+        Preconditions.checkNotNull(islandWarp, "islandWarp parameter cannot be null.");
+        Menus.MENU_WARP_MANAGE.closeViews(islandWarp);
+        Menus.MENU_WARP_ICON_EDIT.closeViews(islandWarp);
+    }
+
+    @Override
     public void openWarps(SuperiorPlayer targetPlayer, @Nullable ISuperiorMenu previousMenu, WarpCategory targetCategory) {
         Preconditions.checkNotNull(targetPlayer, "targetPlayer parameter cannot be null.");
         Preconditions.checkNotNull(targetCategory, "targetCategory parameter cannot be null.");

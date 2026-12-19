@@ -829,6 +829,13 @@ public interface MenusManager {
     void refreshWarpManage(IslandWarp islandWarp);
 
     /**
+     * Destroy the warp manage menus for a specific warp, including the icon edit menus opened from them.
+     *
+     * @param islandWarp The warp to close menus of.
+     */
+    void destroyWarpManage(IslandWarp islandWarp);
+
+    /**
      * Open the warps menu.
      * Used to look for all warps in a category.
      *
