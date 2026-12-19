@@ -40,18 +40,11 @@ public class MessagesServiceImpl implements MessagesService, IService {
     @Nullable
     @Override
     public IMessageComponent parseComponent(YamlConfiguration config, String path) {
-        if (config.isConfigurationSection(path)) {
-            return MultipleComponents.parseSection(null, config.getConfigurationSection(path));
-        } else {
-            String message = Formatters.COLOR_FORMATTER.format(config.getString(path));
-
-            return plugin.getProviders().getUIProvider()
-                    .createRawMessageComponent(message, IMessageComponent.Audience.ALL);
-        }
+        return parseComponent(null, config, path);
     }
 
     @Nullable
-    public IMessageComponent parseComponent(String fileName, YamlConfiguration config, String path) {
+    public IMessageComponent parseComponent(@Nullable String fileName, YamlConfiguration config, String path) {
         if (config.isConfigurationSection(path)) {
             return MultipleComponents.parseSection(fileName, config.getConfigurationSection(path));
         } else {
