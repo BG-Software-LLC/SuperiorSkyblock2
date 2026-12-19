@@ -4565,21 +4565,22 @@ public class SIsland implements Island {
     @Override
     public boolean hasSettingsEnabled(IslandFlag settings) {
         Preconditions.checkNotNull(settings, "settings parameter cannot be null.");
-        return islandFlags.getOrDefault(settings, (byte) (DEFAULT_FLAGS_CACHE.contains(settings) ? 1 : 0)) == 1;
+
+        return this.islandFlags.getOrDefault(settings, (byte) (DEFAULT_FLAGS_CACHE.contains(settings) ? 1 : 0)) == 1;
     }
 
     @Override
     public Map<IslandFlag, Byte> getAllSettings() {
-        return Collections.unmodifiableMap(islandFlags);
+        return Collections.unmodifiableMap(this.islandFlags);
     }
 
     @Override
     public void enableSettings(IslandFlag settings) {
         Preconditions.checkNotNull(settings, "settings parameter cannot be null.");
 
-        Log.debug(Debug.ENABLE_ISLAND_FLAG, owner.getName(), settings.getName());
+        Log.debug(Debug.ENABLE_ISLAND_FLAG, this.owner.getName(), settings.getName());
 
-        Byte oldStatus = islandFlags.put(settings, (byte) 1);
+        Byte oldStatus = this.islandFlags.put(settings, (byte) 1);
 
         if (Objects.equals(oldStatus, (byte) 1)) {
             return;
@@ -4588,81 +4589,100 @@ public class SIsland implements Island {
         boolean disableTime = false;
         boolean disableWeather = false;
 
-        //Updating times / weather if necessary
-        switch (settings.getName()) {
-            case "ALWAYS_DAY":
-                getAllPlayersInside().forEach(superiorPlayer -> {
-                    Player player = superiorPlayer.asPlayer();
-                    if (player != null)
-                        player.setPlayerTime(0, false);
-                });
-                disableTime = true;
-                break;
-            case "ALWAYS_MIDDLE_DAY":
-                getAllPlayersInside().forEach(superiorPlayer -> {
-                    Player player = superiorPlayer.asPlayer();
-                    if (player != null)
-                        player.setPlayerTime(6000, false);
-                });
-                disableTime = true;
-                break;
-            case "ALWAYS_NIGHT":
-                getAllPlayersInside().forEach(superiorPlayer -> {
-                    Player player = superiorPlayer.asPlayer();
-                    if (player != null)
-                        player.setPlayerTime(14000, false);
-                });
-                disableTime = true;
-                break;
-            case "ALWAYS_MIDDLE_NIGHT":
-                getAllPlayersInside().forEach(superiorPlayer -> {
-                    Player player = superiorPlayer.asPlayer();
-                    if (player != null)
-                        player.setPlayerTime(18000, false);
-                });
-                disableTime = true;
-                break;
-            case "ALWAYS_SHINY":
-                getAllPlayersInside().forEach(superiorPlayer -> {
-                    Player player = superiorPlayer.asPlayer();
-                    if (player != null)
-                        player.setPlayerWeather(WeatherType.CLEAR);
-                });
-                disableWeather = true;
-                break;
-            case "ALWAYS_RAIN":
-                getAllPlayersInside().forEach(superiorPlayer -> {
-                    Player player = superiorPlayer.asPlayer();
-                    if (player != null)
-                        player.setPlayerWeather(WeatherType.DOWNFALL);
-                });
-                disableWeather = true;
-                break;
-            case "PVP":
-                if (plugin.getSettings().isTeleportOnPvPEnable())
-                    getIslandVisitors().forEach(superiorPlayer -> {
-                        superiorPlayer.teleport(plugin.getGrid().getSpawnIsland());
-                        Message.ISLAND_GOT_PVP_ENABLED_WHILE_INSIDE.send(superiorPlayer);
-                    });
-                break;
+        // Updating time or weather if necessary
+        if (settings == IslandFlags.ALWAYS_DAY) {
+            for (SuperiorPlayer superiorPlayer : getAllPlayersInside()) {
+                Player player = superiorPlayer.asPlayer();
+
+                if (player != null) {
+                    player.setPlayerTime(0L, false);
+                }
+            }
+
+            disableTime = true;
+        } else if (settings == IslandFlags.ALWAYS_MIDDLE_DAY) {
+            for (SuperiorPlayer superiorPlayer : getAllPlayersInside()) {
+                Player player = superiorPlayer.asPlayer();
+
+                if (player != null) {
+                    player.setPlayerTime(6000L, false);
+                }
+            }
+
+            disableTime = true;
+        } else if (settings == IslandFlags.ALWAYS_NIGHT) {
+            for (SuperiorPlayer superiorPlayer : getAllPlayersInside()) {
+                Player player = superiorPlayer.asPlayer();
+
+                if (player != null) {
+                    player.setPlayerTime(18000L, false);
+                }
+            }
+
+            disableTime = true;
+        } else if (settings == IslandFlags.ALWAYS_MIDDLE_NIGHT) {
+            for (SuperiorPlayer superiorPlayer : getAllPlayersInside()) {
+                Player player = superiorPlayer.asPlayer();
+
+                if (player != null) {
+                    player.setPlayerTime(13000L, false);
+                }
+            }
+
+            disableTime = true;
+        } else if (settings == IslandFlags.ALWAYS_SHINY) {
+            for (SuperiorPlayer superiorPlayer : getAllPlayersInside()) {
+                Player player = superiorPlayer.asPlayer();
+
+                if (player != null) {
+                    player.setPlayerWeather(WeatherType.CLEAR);
+                }
+            }
+
+            disableWeather = true;
+        } else if (settings == IslandFlags.ALWAYS_RAIN) {
+            for (SuperiorPlayer superiorPlayer : getAllPlayersInside()) {
+                Player player = superiorPlayer.asPlayer();
+
+                if (player != null) {
+                    player.setPlayerWeather(WeatherType.DOWNFALL);
+                }
+            }
+
+            disableWeather = true;
+        } else if (settings == IslandFlags.PVP) {
+            if (plugin.getSettings().isTeleportOnPvPEnable()) {
+                for (SuperiorPlayer superiorPlayer : getIslandVisitors()) {
+                    superiorPlayer.teleport(plugin.getGrid().getSpawnIsland());
+                    Message.ISLAND_GOT_PVP_ENABLED_WHILE_INSIDE.send(superiorPlayer);
+                }
+            }
         }
 
+        // Only one island flag that change the time can be enabled at a time.
         if (disableTime) {
-            if (settings != IslandFlags.ALWAYS_DAY && islandFlags.remove(IslandFlags.ALWAYS_DAY) != null)
+            if (settings != IslandFlags.ALWAYS_DAY && this.islandFlags.remove(IslandFlags.ALWAYS_DAY) != null) {
                 IslandsDatabaseBridge.removeIslandFlag(this, IslandFlags.ALWAYS_DAY);
-            if (settings != IslandFlags.ALWAYS_MIDDLE_DAY && islandFlags.remove(IslandFlags.ALWAYS_MIDDLE_DAY) != null)
+            }
+            if (settings != IslandFlags.ALWAYS_MIDDLE_DAY && this.islandFlags.remove(IslandFlags.ALWAYS_MIDDLE_DAY) != null) {
                 IslandsDatabaseBridge.removeIslandFlag(this, IslandFlags.ALWAYS_MIDDLE_DAY);
-            if (settings != IslandFlags.ALWAYS_NIGHT && islandFlags.remove(IslandFlags.ALWAYS_NIGHT) != null)
+            }
+            if (settings != IslandFlags.ALWAYS_NIGHT && this.islandFlags.remove(IslandFlags.ALWAYS_NIGHT) != null) {
                 IslandsDatabaseBridge.removeIslandFlag(this, IslandFlags.ALWAYS_NIGHT);
-            if (settings != IslandFlags.ALWAYS_MIDDLE_NIGHT && islandFlags.remove(IslandFlags.ALWAYS_MIDDLE_NIGHT) != null)
+            }
+            if (settings != IslandFlags.ALWAYS_MIDDLE_NIGHT && this.islandFlags.remove(IslandFlags.ALWAYS_MIDDLE_NIGHT) != null) {
                 IslandsDatabaseBridge.removeIslandFlag(this, IslandFlags.ALWAYS_MIDDLE_NIGHT);
+            }
         }
 
+        // Only one island flag that change the weather can be enabled at a time.
         if (disableWeather) {
-            if (settings != IslandFlags.ALWAYS_RAIN && islandFlags.remove(IslandFlags.ALWAYS_RAIN) != null)
+            if (settings != IslandFlags.ALWAYS_RAIN && this.islandFlags.remove(IslandFlags.ALWAYS_RAIN) != null) {
                 IslandsDatabaseBridge.removeIslandFlag(this, IslandFlags.ALWAYS_RAIN);
-            if (settings != IslandFlags.ALWAYS_SHINY && islandFlags.remove(IslandFlags.ALWAYS_SHINY) != null)
+            }
+            if (settings != IslandFlags.ALWAYS_SHINY && this.islandFlags.remove(IslandFlags.ALWAYS_SHINY) != null) {
                 IslandsDatabaseBridge.removeIslandFlag(this, IslandFlags.ALWAYS_SHINY);
+            }
         }
 
         IslandsDatabaseBridge.saveIslandFlag(this, settings, 1);
@@ -4682,25 +4702,23 @@ public class SIsland implements Island {
             return;
         }
 
-        switch (settings.getName()) {
-            case "ALWAYS_DAY":
-            case "ALWAYS_MIDDLE_DAY":
-            case "ALWAYS_NIGHT":
-            case "ALWAYS_MIDDLE_NIGHT":
-                getAllPlayersInside().forEach(superiorPlayer -> {
-                    Player player = superiorPlayer.asPlayer();
-                    if (player != null)
-                        player.resetPlayerTime();
-                });
-                break;
-            case "ALWAYS_RAIN":
-            case "ALWAYS_SHINY":
-                getAllPlayersInside().forEach(superiorPlayer -> {
-                    Player player = superiorPlayer.asPlayer();
-                    if (player != null)
-                        player.resetPlayerWeather();
-                });
-                break;
+        if (settings == IslandFlags.ALWAYS_DAY || settings == IslandFlags.ALWAYS_MIDDLE_DAY
+                || settings == IslandFlags.ALWAYS_NIGHT || settings == IslandFlags.ALWAYS_MIDDLE_NIGHT) {
+            for (SuperiorPlayer superiorPlayer : getAllPlayersInside()) {
+                Player player = superiorPlayer.asPlayer();
+
+                if (player != null) {
+                    player.resetPlayerTime();
+                }
+            }
+        } else if (settings == IslandFlags.ALWAYS_RAIN || settings == IslandFlags.ALWAYS_SHINY) {
+            for (SuperiorPlayer superiorPlayer : getAllPlayersInside()) {
+                Player player = superiorPlayer.asPlayer();
+
+                if (player != null) {
+                    player.resetPlayerWeather();
+                }
+            }
         }
 
         IslandsDatabaseBridge.saveIslandFlag(this, settings, 0);
@@ -4710,53 +4728,55 @@ public class SIsland implements Island {
 
     @Override
     public void resetSettings() {
-        Log.debug(Debug.RESET_ISLAND_FLAGS, owner.getName());
+        Log.debug(Debug.RESET_ISLAND_FLAGS, this.owner.getName());
 
-        if (islandFlags.isEmpty())
+        if (this.islandFlags.isEmpty()) {
             return;
+        }
 
-        islandFlags.clear();
+        this.islandFlags.clear();
 
         Long time = null;
-        WeatherType weather = null;
+        WeatherType weatherType = null;
         boolean enablePvP = false;
 
-        for (String islandFlag : plugin.getSettings().getDefaultSettings()) {
-            switch (islandFlag) {
-                case "ALWAYS_DAY":
-                    time = 0L;
-                    break;
-                case "ALWAYS_MIDDLE_DAY":
-                    time = 6000L;
-                    break;
-                case "ALWAYS_NIGHT":
-                    time = 14000L;
-                    break;
-                case "ALWAYS_MIDDLE_NIGHT":
-                    time = 18000L;
-                    break;
-                case "ALWAYS_SHINY":
-                    weather = WeatherType.CLEAR;
-                    break;
-                case "ALWAYS_RAIN":
-                    weather = WeatherType.DOWNFALL;
-                    break;
-                case "PVP":
-                    enablePvP = true;
-                    break;
-            }
+        if (DEFAULT_FLAGS_CACHE.contains(IslandFlags.ALWAYS_DAY)) {
+            time = 0L;
+        } else if (DEFAULT_FLAGS_CACHE.contains(IslandFlags.ALWAYS_MIDDLE_DAY)) {
+            time = 6000L;
+        } else if (DEFAULT_FLAGS_CACHE.contains(IslandFlags.ALWAYS_NIGHT)) {
+            time = 18000L;
+        } else if (DEFAULT_FLAGS_CACHE.contains(IslandFlags.ALWAYS_MIDDLE_NIGHT)) {
+            time = 13000L;
+        }
+
+        if (DEFAULT_FLAGS_CACHE.contains(IslandFlags.ALWAYS_SHINY)) {
+            weatherType = WeatherType.CLEAR;
+        } else if (DEFAULT_FLAGS_CACHE.contains(IslandFlags.ALWAYS_RAIN)) {
+            weatherType = WeatherType.DOWNFALL;
+        }
+
+        if (DEFAULT_FLAGS_CACHE.contains(IslandFlags.PVP)) {
+            enablePvP = true;
         }
 
         boolean teleportOnPvPEnable = plugin.getSettings().isTeleportOnPvPEnable();
 
         for (SuperiorPlayer superiorPlayer : getAllPlayersInside()) {
             Player player = superiorPlayer.asPlayer();
-            if (player != null) {
-                if (time == null) player.resetPlayerTime();
-                else player.setPlayerTime(time, false);
 
-                if (weather == null) player.resetPlayerWeather();
-                else player.setPlayerWeather(weather);
+            if (player != null) {
+                if (time == null) {
+                    player.resetPlayerTime();
+                } else {
+                    player.setPlayerTime(time, false);
+                }
+
+                if (weatherType == null) {
+                    player.resetPlayerWeather();
+                } else {
+                    player.setPlayerWeather(weatherType);
+                }
 
                 if (enablePvP && teleportOnPvPEnable && isVisitor(superiorPlayer, false)) {
                     superiorPlayer.teleport(plugin.getGrid().getSpawnIsland());
