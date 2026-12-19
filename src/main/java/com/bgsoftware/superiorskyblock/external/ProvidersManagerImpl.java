@@ -88,7 +88,7 @@ public class ProvidersManagerImpl extends Manager implements ProvidersManager {
     private EconomyProvider economyProvider = new EconomyProvider_Default();
     private EconomyProvider bankEconomyProvider = new EconomyProvider_Default();
     private UIProvider uiProvider;
-    private BossBarProvider bossBarsProvider = new BossBarProvider_Default();
+    private BossBarProvider bossBarsProvider;
     private PermissionsProvider permissionsProvider = new PermissionsProvider_Default();
     private PricesProvider pricesProvider = new PricesProvider_Default();
     private VanishProvider vanishProvider = new VanishProvider_Default();
@@ -118,6 +118,7 @@ public class ProvidersManagerImpl extends Manager implements ProvidersManager {
     public ProvidersManagerImpl(SuperiorSkyblockPlugin plugin) {
         super(plugin);
         this.uiProvider = new UIProvider_Default(plugin);
+        this.bossBarsProvider = new BossBarProvider_Default(plugin);
         setWorldsProviderInternal(new WorldsProvider_Default(plugin));
         this.menusProvider = new MenusProvider_Default(plugin);
     }

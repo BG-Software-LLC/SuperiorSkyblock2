@@ -1,6 +1,7 @@
 package com.bgsoftware.superiorskyblock.external.ui;
 
 import com.bgsoftware.common.annotations.Nullable;
+import com.bgsoftware.common.reflection.ReflectMethod;
 import com.bgsoftware.superiorskyblock.SuperiorSkyblockPlugin;
 import com.bgsoftware.superiorskyblock.api.objects.Pair;
 import com.bgsoftware.superiorskyblock.api.service.message.IMessageComponent;
@@ -23,6 +24,8 @@ import java.util.List;
 import java.util.Optional;
 
 public class UIProvider_Default extends BaseUIProvider {
+
+    private static final ReflectMethod<List<?>> HOVER_EVENT_CONTENTS = new ReflectMethod<>(HoverEvent.class, "getContents");
 
     private final SuperiorSkyblockPlugin plugin;
 
@@ -59,7 +62,7 @@ public class UIProvider_Default extends BaseUIProvider {
             HoverEvent hoverEvent = component.getHoverEvent();
 
             if (hoverEvent != null && hoverEvent.getAction() == HoverEvent.Action.SHOW_TEXT) {
-                tooltip = TextComponent.toLegacyText(hoverEvent.getValue());
+                tooltip = getTooltip(hoverEvent);
             }
         }
 
@@ -77,6 +80,19 @@ public class UIProvider_Default extends BaseUIProvider {
             return Text.isBlank(message) ? EmptyMessageComponent.getInstance() :
                     new ComplexMessageComponent(message, command, suggest, tooltip, audience);
         }
+    }
+
+    private static String getTooltip(HoverEvent hoverEvent) {
+        if (HOVER_EVENT_CONTENTS.isValid()) {
+            Object content = HOVER_EVENT_CONTENTS.invoke(hoverEvent).get(0);
+            if (content instanceof net.md_5.bungee.api.chat.hover.content.Text) {
+                Object value = ((net.md_5.bungee.api.chat.hover.content.Text) content).getValue();
+                if (value instanceof String)
+                    return (String) value;
+            }
+        }
+
+        return TextComponent.toLegacyText(hoverEvent.getValue());
     }
 
     @Override
