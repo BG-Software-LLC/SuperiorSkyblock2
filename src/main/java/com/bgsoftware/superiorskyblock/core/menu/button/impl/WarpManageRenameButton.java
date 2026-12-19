@@ -34,6 +34,12 @@ public class WarpManageRenameButton extends AbstractMenuViewButton<MenuWarpManag
         PlayerChat.listen(player, newName -> {
             IslandWarp islandWarp = menuView.getIslandWarp();
 
+            if (islandWarp.getIsland().getWarp(islandWarp.getName()) != islandWarp) {
+                PlayerChat.remove(player);
+                Message.INVALID_WARP.send(player, islandWarp.getName());
+                return true;
+            }
+
             if (!newName.equalsIgnoreCase("-cancel")) {
                 if (islandWarp.getIsland().getWarp(newName) != null) {
                     Message.WARP_RENAME_ALREADY_EXIST.send(player);

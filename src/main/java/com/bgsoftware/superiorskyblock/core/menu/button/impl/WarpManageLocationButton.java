@@ -37,6 +37,11 @@ public class WarpManageLocationButton extends AbstractMenuViewButton<MenuWarpMan
         Player player = context.getPlayer();
         IslandWarp islandWarp = menuView.getIslandWarp();
 
+        if (islandWarp.getIsland().getWarp(islandWarp.getName()) != islandWarp) {
+            Message.INVALID_WARP.send(player, islandWarp.getName());
+            return;
+        }
+
         try (ObjectsPools.Wrapper<Location> wrapper = ObjectsPools.LOCATION.obtain()) {
             Location playerLocation = player.getLocation(wrapper.getHandle());
 

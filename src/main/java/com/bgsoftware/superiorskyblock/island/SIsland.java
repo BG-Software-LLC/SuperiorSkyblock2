@@ -4366,6 +4366,9 @@ public class SIsland implements Island {
             Preconditions.checkNotNull(location.getWorld(), "location's world cannot be null.");
         }
 
+        if (getWarp(islandWarp.getName()) != islandWarp)
+            return;
+
         Preconditions.checkState(getWarp(location) == null, "Cannot relocate warps to an already existing warps.");
 
         this.warpsByLocation.write(warps -> {
@@ -4380,6 +4383,10 @@ public class SIsland implements Island {
         Preconditions.checkNotNull(islandWarp, "islandWarp parameter cannot be null.");
         Preconditions.checkNotNull(name, "name parameter cannot be null.");
         Preconditions.checkArgument(IslandUtils.isWarpNameLengthValid(name), "Warp names must cannot be longer than 255 chars.");
+
+        if (getWarp(islandWarp.getName()) != islandWarp)
+            return;
+
         Preconditions.checkState(getWarp(name) == null, "Cannot rename warps to an already existing warps.");
 
         this.warpsByName.remove(islandWarp.getName().toLowerCase(Locale.ENGLISH));
