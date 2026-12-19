@@ -70,6 +70,9 @@ public interface IslandWarp {
 
     /**
      * Set the position of the warp.
+     * <p>
+     * Do not call this method directly unless you know what you're doing.
+     * Instead, use {@link Island#relocateWarp(IslandWarp, Location)}.
      *
      * @param dimension     The dimension of the new position to set.
      * @param worldPosition The new position to set.
