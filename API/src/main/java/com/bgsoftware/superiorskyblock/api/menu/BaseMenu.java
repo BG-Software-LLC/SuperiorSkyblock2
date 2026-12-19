@@ -102,9 +102,7 @@ public abstract class BaseMenu<V extends MenuView<V, A>, A extends ViewArgs> imp
 
     @Override
     public void closeViews() {
-        synchronized (openedMenuViews) {
-            openedMenuViews.forEach(V::closeView);
-        }
+        filterViews(view -> true, V::closeView);
     }
 
     @Override
@@ -125,12 +123,15 @@ public abstract class BaseMenu<V extends MenuView<V, A>, A extends ViewArgs> imp
     }
 
     protected final void filterViews(Predicate<V> viewFilter, Consumer<V> onMatch) {
+        // Closing a view removes it from openedMenuViews, so we must not iterate over it when calling onMatch.
+        List<V> matchedViews = new LinkedList<>();
         synchronized (openedMenuViews) {
             openedMenuViews.forEach(view -> {
                 if (viewFilter.test(view))
-                    onMatch.accept(view);
+                    matchedViews.add(view);
             });
         }
+        matchedViews.forEach(onMatch);
     }
 
     @Override

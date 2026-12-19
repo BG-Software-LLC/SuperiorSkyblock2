@@ -202,7 +202,7 @@ public class SIslandWarp implements IslandWarp {
         if (this == o) return true;
         if (o == null || getClass() != o.getClass()) return false;
         SIslandWarp that = (SIslandWarp) o;
-        return name.equals(that.name);
+        return that.getIsland() == getIsland() && this.name.equals(that.name);
     }
 
     private String getOwnerName() {

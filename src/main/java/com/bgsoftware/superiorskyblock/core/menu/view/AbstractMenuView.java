@@ -78,6 +78,18 @@ public abstract class AbstractMenuView<V extends MenuView<V, A>, A extends ViewA
         });
     }
 
+    /**
+     * Close the view, even if players can only close menus with the back button.
+     */
+    public void forceCloseView() {
+        // The menu is still being built, there is nothing to close yet.
+        if (this.backedMenu == null)
+            return;
+
+        closeButton = true;
+        closeView();
+    }
+
     @Override
     public Inventory getInventory() {
         Preconditions.checkState(this.backedMenu.isLeft(), "MenuView#getInventory can only be called on inventory-based menu views");
