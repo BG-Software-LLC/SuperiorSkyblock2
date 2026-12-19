@@ -2484,7 +2484,7 @@ public class SIsland implements Island {
         Set<UUID> ignoredMembersSet = ignoredMembers.isEmpty() ? Collections.emptySet() : new HashSet<>(ignoredMembers);
 
         forEachIslandMember(ignoredMembersSet, false,
-                islandMember -> messageComponent.sendMessage(islandMember.asPlayer(), args));
+                islandMember -> islandMember.runIfOnline(player -> messageComponent.sendMessage(player, args)));
     }
 
     @Override
