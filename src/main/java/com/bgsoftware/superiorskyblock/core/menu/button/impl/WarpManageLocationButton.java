@@ -62,7 +62,7 @@ public class WarpManageLocationButton extends AbstractMenuViewButton<MenuWarpMan
                 });
             }
 
-            islandWarp.setLocation(event.getArgs().location);
+            menuView.getIsland().relocateWarp(islandWarp, event.getArgs().location);
 
             GameSoundImpl.playSound(player, Menus.MENU_WARP_MANAGE.getSuccessUpdateSound());
         }

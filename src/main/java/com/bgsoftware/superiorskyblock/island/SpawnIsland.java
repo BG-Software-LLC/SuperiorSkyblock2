@@ -2027,7 +2027,12 @@ public class SpawnIsland implements Island {
     }
 
     @Override
-    public void renameWarp(IslandWarp islandWarp, String newName) {
+    public void relocateWarp(IslandWarp islandWarp, Location location) {
+        // Do nothing.
+    }
+
+    @Override
+    public void renameWarp(IslandWarp islandWarp, String name) {
         // Do nothing.
     }
 

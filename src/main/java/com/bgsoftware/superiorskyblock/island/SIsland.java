@@ -4358,15 +4358,33 @@ public class SIsland implements Island {
     }
 
     @Override
-    public void renameWarp(IslandWarp islandWarp, String newName) {
+    public void relocateWarp(IslandWarp islandWarp, Location location) {
         Preconditions.checkNotNull(islandWarp, "islandWarp parameter cannot be null.");
-        Preconditions.checkNotNull(newName, "newName parameter cannot be null.");
-        Preconditions.checkArgument(IslandUtils.isWarpNameLengthValid(newName), "Warp names must cannot be longer than 255 chars.");
-        Preconditions.checkState(getWarp(newName) == null, "Cannot rename warps to an already existing warps.");
+        Preconditions.checkNotNull(location, "location parameter cannot be null.");
 
-        warpsByName.remove(islandWarp.getName().toLowerCase(Locale.ENGLISH));
-        warpsByName.put(newName.toLowerCase(Locale.ENGLISH), islandWarp);
-        islandWarp.setName(newName);
+        if (!(location instanceof LazyWorldLocation)) {
+            Preconditions.checkNotNull(location.getWorld(), "location's world cannot be null.");
+        }
+
+        Preconditions.checkState(getWarp(location) == null, "Cannot relocate warps to an already existing warps.");
+
+        this.warpsByLocation.write(warps -> {
+            warps.remove(islandWarp.getLocation());
+            warps.put(location, islandWarp);
+        });
+        islandWarp.setLocation(location);
+    }
+
+    @Override
+    public void renameWarp(IslandWarp islandWarp, String name) {
+        Preconditions.checkNotNull(islandWarp, "islandWarp parameter cannot be null.");
+        Preconditions.checkNotNull(name, "name parameter cannot be null.");
+        Preconditions.checkArgument(IslandUtils.isWarpNameLengthValid(name), "Warp names must cannot be longer than 255 chars.");
+        Preconditions.checkState(getWarp(name) == null, "Cannot rename warps to an already existing warps.");
+
+        this.warpsByName.remove(islandWarp.getName().toLowerCase(Locale.ENGLISH));
+        this.warpsByName.put(name.toLowerCase(Locale.ENGLISH), islandWarp);
+        islandWarp.setName(name);
     }
 
     @Override

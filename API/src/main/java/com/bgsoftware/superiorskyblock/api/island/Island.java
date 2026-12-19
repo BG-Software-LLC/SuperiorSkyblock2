@@ -2737,12 +2737,20 @@ public interface Island extends Comparable<Island>, IMissionsHolder, IPersistent
     IslandWarp createWarp(String name, WorldInfo worldInfo, WorldPosition position, @Nullable WarpCategory warpCategory);
 
     /**
+     * Relocate a warp.
+     *
+     * @param islandWarp The warp to relocate.
+     * @param location   The location to set.
+     */
+    void relocateWarp(IslandWarp islandWarp, Location location);
+
+    /**
      * Rename a warp.
      *
      * @param islandWarp The warp to rename.
-     * @param newName    A new name to set.
+     * @param name       The name to set.
      */
-    void renameWarp(IslandWarp islandWarp, String newName);
+    void renameWarp(IslandWarp islandWarp, String name);
 
     /**
      * Delete a warp from the island.
