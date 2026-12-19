@@ -7,9 +7,7 @@ import com.bgsoftware.common.reflection.ReflectMethod;
 import com.bgsoftware.superiorskyblock.SuperiorSkyblockPlugin;
 import com.bgsoftware.superiorskyblock.api.objects.Pair;
 import com.bgsoftware.superiorskyblock.api.service.message.IMessageComponent;
-import com.bgsoftware.superiorskyblock.core.LazyReference;
 import com.bgsoftware.superiorskyblock.core.SequentialListBuilder;
-import com.bgsoftware.superiorskyblock.core.ServerVersion;
 import com.bgsoftware.superiorskyblock.core.Text;
 import com.bgsoftware.superiorskyblock.core.logging.Log;
 import com.bgsoftware.superiorskyblock.core.messages.MessageContent;
@@ -21,10 +19,11 @@ import net.kyori.adventure.text.format.TextDecoration;
 import net.kyori.adventure.text.minimessage.MiniMessage;
 import net.kyori.adventure.text.minimessage.ParsingException;
 import net.kyori.adventure.text.minimessage.tag.standard.StandardTags;
-import net.kyori.adventure.text.serializer.bungeecord.BungeeComponentSerializer;
+import net.kyori.adventure.text.serializer.gson.GsonComponentSerializer;
 import net.kyori.adventure.text.serializer.legacy.LegacyComponentSerializer;
 import net.kyori.adventure.title.Title;
 import net.md_5.bungee.api.chat.BaseComponent;
+import net.md_5.bungee.chat.ComponentSerializer;
 import org.bukkit.Bukkit;
 import org.bukkit.ChatColor;
 import org.bukkit.command.CommandSender;
@@ -46,17 +45,17 @@ public class UIProvider_MiniMessage extends BaseUIProvider {
     private static final ReflectMethod<Title.Times> TITLE_TIMES_FACTORY = getTitleTimesFactory();
     private static final ClickEventCreator CLICK_EVENT_CREATE = initializeClickEventCreation();
 
+    private static final ReflectMethod<String> CLICK_EVENT_VALUE = new ReflectMethod<>(ClickEvent.class, "value");
+    private static final ReflectMethod<Object> CLICK_EVENT_PAYLOAD = new ReflectMethod<>(ClickEvent.class, "payload");
+    private static final ReflectMethod<String> CLICK_EVENT_PAYLOAD_VALUE = new ReflectMethod<>(
+            new ClassInfo("net.kyori.adventure.text.event.ClickEvent$Payload$Text", ClassInfo.PackageType.UNKNOWN),
+            "value", new Class<?>[0]);
+
     private static final ClickEvent.Action RUN_COMMAND_CLICK_EVENT = getClickEvent("RUN_COMMAND");
     private static final ClickEvent.Action SUGGEST_COMMAND_CLICK_EVENT = getClickEvent("SUGGEST_COMMAND");
 
     private static final MiniMessage MINI_MESSAGE = MiniMessage.builder().tags(StandardTags.defaults()).build();
     private static final LegacyComponentSerializer LEGACY_COMPONENT_SERIALIZER = LegacyComponentSerializer.legacySection();
-    private static final LazyReference<BungeeComponentSerializer> BUNGEE_COMPONENT_SERIALIZER = new LazyReference<>() {
-        @Override
-        protected BungeeComponentSerializer create() {
-            return ServerVersion.isAtLeast(ServerVersion.v1_16) ? BungeeComponentSerializer.get() : BungeeComponentSerializer.legacy();
-        }
-    };
 
     public UIProvider_MiniMessage(SuperiorSkyblockPlugin plugin) {
         Log.info("Using MiniMessage as a ui provider.");
@@ -82,7 +81,7 @@ public class UIProvider_MiniMessage extends BaseUIProvider {
         if (components == null || components.length == 0)
             return EmptyMessageComponent.getInstance();
 
-        Component component = BUNGEE_COMPONENT_SERIALIZER.get().deserialize(components);
+        Component component = GsonComponentSerializer.gson().deserialize(ComponentSerializer.toString(components));
         ClickEvent clickEvent = component.clickEvent();
         HoverEvent<?> hoverEvent = component.hoverEvent();
 
@@ -90,9 +89,9 @@ public class UIProvider_MiniMessage extends BaseUIProvider {
 
         String message = MINI_MESSAGE.serialize(component);
         String command = clickEvent != null && clickEvent.action() == RUN_COMMAND_CLICK_EVENT ?
-                clickEvent.value() : null;
+                getClickEventValue(clickEvent) : null;
         String suggest = clickEvent != null && clickEvent.action() == SUGGEST_COMMAND_CLICK_EVENT ?
-                clickEvent.value() : null;
+                getClickEventValue(clickEvent) : null;
         String tooltip = hoverEvent != null && hoverEvent.action() == HoverEvent.Action.SHOW_TEXT ?
                 MINI_MESSAGE.serialize((Component) hoverEvent.value()) : null;
 
@@ -182,6 +181,11 @@ public class UIProvider_MiniMessage extends BaseUIProvider {
                     ClickEvent.Action.class, ClickEvent.Action.class, name);
             return ACTION_FIELD.get(null);
         }
+    }
+
+    private static String getClickEventValue(ClickEvent clickEvent) {
+        return CLICK_EVENT_VALUE.isValid() ? CLICK_EVENT_VALUE.invoke(clickEvent) :
+                CLICK_EVENT_PAYLOAD_VALUE.invoke(CLICK_EVENT_PAYLOAD.invoke(clickEvent));
     }
 
     private static ClickEventCreator initializeClickEventCreation() {
