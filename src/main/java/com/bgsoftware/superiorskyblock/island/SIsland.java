@@ -266,7 +266,7 @@ public class SIsland implements Island {
      * Island Warps
      */
     private final Map<String, IslandWarp> warpsByName = new ConcurrentHashMap<>();
-    private final Synchronized<Location2ObjectMap<IslandWarp>> warpsByLocation = Synchronized.of(new Location2ObjectMap<>());
+    private final Synchronized<Location2ObjectMap<LinkedList<IslandWarp>>> warpsByLocation = Synchronized.of(new Location2ObjectMap<>());
     private final Map<String, WarpCategory> warpCategories = new ConcurrentHashMap<>();
     /*
      * General Settings
@@ -2484,7 +2484,7 @@ public class SIsland implements Island {
         Set<UUID> ignoredMembersSet = ignoredMembers.isEmpty() ? Collections.emptySet() : new HashSet<>(ignoredMembers);
 
         forEachIslandMember(ignoredMembersSet, false,
-                islandMember -> messageComponent.sendMessage(islandMember.asPlayer(), args));
+                islandMember -> islandMember.runIfOnline(player -> messageComponent.sendMessage(player, args)));
     }
 
     @Override
@@ -4295,7 +4295,7 @@ public class SIsland implements Island {
         boolean shouldSaveWarps = !warpCategory.getWarps().isEmpty();
 
         if (shouldSaveWarps) {
-            new LinkedList<>(warpCategory.getWarps()).forEach(islandWarp -> deleteWarp(islandWarp.getName()));
+            new LinkedList<>(warpCategory.getWarps()).forEach(this::deleteWarpInternal);
             plugin.getMenus().destroyWarps(warpCategory);
         }
 
@@ -4311,7 +4311,48 @@ public class SIsland implements Island {
     public IslandWarp getWarp(Location location) {
         Preconditions.checkNotNull(location, "location parameter cannot be null.");
         Preconditions.checkNotNull(location.getWorld(), "location's world parameter cannot be null.");
-        return this.warpsByLocation.readAndGet(warpsByLocation -> warpsByLocation.get(location));
+        return this.warpsByLocation.readAndGet(warpsByLocation -> {
+            LinkedList<IslandWarp> warps = warpsByLocation.get(location);
+            return warps == null ? null : warps.getLast();
+        });
+    }
+
+    @Override
+    public List<IslandWarp> getWarps(Location location) {
+        Preconditions.checkNotNull(location, "location parameter cannot be null.");
+        if (!(location instanceof LazyWorldLocation))
+            Preconditions.checkNotNull(location.getWorld(), "location's world cannot be null.");
+
+        return this.warpsByLocation.readAndGet(warpsByLocation -> {
+            LinkedList<IslandWarp> warps = warpsByLocation.get(location);
+            return warps == null ? Collections.emptyList() : new SequentialListBuilder<IslandWarp>().build(warps);
+        });
+    }
+
+    @Override
+    public List<IslandWarp> getWarps(Dimension dimension, WorldPosition worldPosition) {
+        Preconditions.checkNotNull(dimension, "dimension parameter cannot be null.");
+        Preconditions.checkNotNull(worldPosition, "worldPosition parameter cannot be null.");
+
+        return getWarps(dimension, worldPosition.toBlockPosition());
+    }
+
+    @Override
+    public List<IslandWarp> getWarps(Dimension dimension, BlockPosition blockPosition) {
+        Preconditions.checkNotNull(dimension, "dimension parameter cannot be null.");
+        Preconditions.checkNotNull(blockPosition, "blockPosition parameter cannot be null.");
+
+        WorldInfo worldInfo = plugin.getGrid().getIslandsWorldInfo(this, dimension);
+
+        // The dimension may not be enabled.
+        if (worldInfo == null)
+            return Collections.emptyList();
+
+        return this.warpsByLocation.readAndGet(warpsByLocation -> {
+            LinkedList<IslandWarp> warps = warpsByLocation.get(worldInfo.getName(),
+                    blockPosition.getX(), blockPosition.getY(), blockPosition.getZ());
+            return warps == null ? Collections.emptyList() : new SequentialListBuilder<IslandWarp>().build(warps);
+        });
     }
 
     @Override
@@ -4369,11 +4410,9 @@ public class SIsland implements Island {
         if (getWarp(islandWarp.getName()) != islandWarp)
             return;
 
-        Preconditions.checkState(getWarp(location) == null, "Cannot relocate warps to an already existing warps.");
-
-        this.warpsByLocation.write(warps -> {
-            warps.remove(islandWarp.getLocation());
-            warps.put(location, islandWarp);
+        this.warpsByLocation.write(warpsByLocation -> {
+            removeWarpLocation(warpsByLocation, islandWarp);
+            addWarpLocation(warpsByLocation, location, islandWarp);
         });
         islandWarp.setLocation(location);
     }
@@ -4395,6 +4434,7 @@ public class SIsland implements Island {
     }
 
     @Override
+    @Deprecated
     public void deleteWarp(@Nullable SuperiorPlayer superiorPlayer, Location location) {
         Preconditions.checkNotNull(location, "location parameter cannot be null.");
         Preconditions.checkNotNull(location.getWorld(), "location's world parameter cannot be null.");
@@ -4404,44 +4444,82 @@ public class SIsland implements Island {
         if (islandWarp == null)
             return;
 
-        deleteWarp(islandWarp.getName());
-        this.warpsByLocation.write(warpsByLocation -> warpsByLocation.remove(location));
+        deleteWarpInternal(islandWarp);
 
         if (superiorPlayer != null)
             Message.DELETE_WARP.send(superiorPlayer, islandWarp.getName());
     }
 
     @Override
+    public void deleteWarps(@Nullable SuperiorPlayer superiorPlayer, Location location) {
+        Preconditions.checkNotNull(location, "location parameter cannot be null.");
+        if (!(location instanceof LazyWorldLocation))
+            Preconditions.checkNotNull(location.getWorld(), "location's world cannot be null.");
+
+        List<IslandWarp> islandWarps = getWarps(location);
+        if (islandWarps.isEmpty())
+            return;
+
+        for (IslandWarp islandWarp : islandWarps) {
+            deleteWarpInternal(islandWarp);
+            if (superiorPlayer != null)
+                Message.DELETE_WARP.send(superiorPlayer, islandWarp.getName());
+        }
+    }
+
+    @Override
+    public void deleteWarps(@Nullable SuperiorPlayer superiorPlayer, Dimension dimension, WorldPosition worldPosition) {
+        Preconditions.checkNotNull(dimension, "dimension parameter cannot be null.");
+        Preconditions.checkNotNull(worldPosition, "worldPosition parameter cannot be null.");
+        deleteWarps(superiorPlayer, dimension, worldPosition.toBlockPosition());
+    }
+
+    @Override
+    public void deleteWarps(@Nullable SuperiorPlayer superiorPlayer, Dimension dimension, BlockPosition blockPosition) {
+        Preconditions.checkNotNull(dimension, "dimension parameter cannot be null.");
+        Preconditions.checkNotNull(blockPosition, "blockPosition parameter cannot be null.");
+
+        List<IslandWarp> islandWarps = getWarps(dimension, blockPosition);
+        if (islandWarps.isEmpty())
+            return;
+
+        for (IslandWarp islandWarp : islandWarps) {
+            deleteWarpInternal(islandWarp);
+            if (superiorPlayer != null)
+                Message.DELETE_WARP.send(superiorPlayer, islandWarp.getName());
+        }
+    }
+
+    @Override
     public void deleteWarp(String name) {
         Preconditions.checkNotNull(name, "name parameter cannot be null.");
+        IslandWarp islandWarp = getWarp(name);
+        if (islandWarp != null)
+            deleteWarpInternal(islandWarp);
+    }
+
+    private void deleteWarpInternal(IslandWarp islandWarp) {
+        String name = islandWarp.getName();
 
         Log.debug(Debug.DELETE_WARP, owner.getName(), name);
 
-        IslandWarp islandWarp = getWarp(name);
-        WarpCategory warpCategory = islandWarp == null ? null : islandWarp.getCategory();
+        WarpCategory warpCategory = islandWarp.getCategory();
 
-        if (islandWarp != null) {
-            BukkitExecutor.ensureMain(() -> plugin.getMenus().destroyWarpManage(islandWarp));
+        BukkitExecutor.ensureMain(() -> plugin.getMenus().destroyWarpManage(islandWarp));
 
-            warpsByName.remove(name.toLowerCase(Locale.ENGLISH));
+        warpsByName.remove(name.toLowerCase(Locale.ENGLISH));
 
-            try (ObjectsPools.Wrapper<LazyWorldLocation> wrapper = ObjectsPools.LAZY_LOCATION.obtain()) {
-                Location location = islandWarp.getLocation(wrapper.getHandle());
-                this.warpsByLocation.write(warpsByLocation -> warpsByLocation.remove(location));
-            }
+        this.warpsByLocation.write(warpsByLocation -> removeWarpLocation(warpsByLocation, islandWarp));
 
-            warpCategory.getWarps().remove(islandWarp);
+        warpCategory.getWarps().remove(islandWarp);
 
-            IslandsDatabaseBridge.removeWarp(this, islandWarp);
+        IslandsDatabaseBridge.removeWarp(this, islandWarp);
 
-            if (warpCategory.getWarps().isEmpty())
-                deleteCategory(warpCategory);
-        }
+        if (warpCategory.getWarps().isEmpty())
+            deleteCategory(warpCategory);
 
         plugin.getMenus().refreshGlobalWarps();
-
-        if (warpCategory != null)
-            plugin.getMenus().refreshWarps(warpCategory);
+        plugin.getMenus().refreshWarps(warpCategory);
     }
 
     @Override
@@ -5568,11 +5646,33 @@ public class SIsland implements Island {
 
         warpsByName.put(warpName, islandWarp);
 
-        this.warpsByLocation.write(warpsByLocation -> {
-            warpsByLocation.put(LazyWorldLocation.of(worldName, worldPosition), islandWarp);
-        });
+        this.warpsByLocation.write(warpsByLocation ->
+                addWarpLocation(warpsByLocation, LazyWorldLocation.of(worldName, worldPosition), islandWarp));
 
         return islandWarp;
+    }
+
+    private static void addWarpLocation(Location2ObjectMap<LinkedList<IslandWarp>> warpsByLocation,
+                                        Location location, IslandWarp islandWarp) {
+        warpsByLocation.computeIfAbsent(location, unused -> new LinkedList<>()).add(islandWarp);
+    }
+
+    private static void removeWarpLocation(Location2ObjectMap<LinkedList<IslandWarp>> warpsByLocation, IslandWarp islandWarp) {
+        // Other warps may be in the same block, therefore we only remove the given warp and not the entire block.
+        Predicate<IslandWarp> warpPredicate = otherWarp -> otherWarp.equals(islandWarp);
+
+        try (ObjectsPools.Wrapper<LazyWorldLocation> wrapper = ObjectsPools.LAZY_LOCATION.obtain()) {
+            Location location = islandWarp.getLocation(wrapper.getHandle());
+            LinkedList<IslandWarp> warps = warpsByLocation.get(location);
+            if (warps != null && warps.removeIf(warpPredicate)) {
+                if (warps.isEmpty())
+                    warpsByLocation.remove(location);
+                return;
+            }
+        }
+
+        // The location of the warp was changed after it was added, so it is still under its old block.
+        warpsByLocation.values().removeIf(warps -> warps.removeIf(warpPredicate) && warps.isEmpty());
     }
 
     @Override

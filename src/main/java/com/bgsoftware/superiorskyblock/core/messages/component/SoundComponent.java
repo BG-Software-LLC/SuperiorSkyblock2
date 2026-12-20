@@ -19,10 +19,14 @@ public class SoundComponent implements IMessageComponent {
         this.gameSound = gameSound;
     }
 
-
     @Override
     public Type getType() {
         return Type.SOUND;
+    }
+
+    @Override
+    public Audience getAudience() {
+        return Audience.PLAYERS;
     }
 
     @Override
@@ -32,8 +36,11 @@ public class SoundComponent implements IMessageComponent {
 
     @Override
     public void sendMessage(CommandSender sender, Object... args) {
-        if (sender instanceof Player)
-            GameSoundImpl.playSound((Player) sender, gameSound);
+        if (!(sender instanceof Player)) {
+            return;
+        }
+
+        GameSoundImpl.playSound((Player) sender, this.gameSound);
     }
 
 }

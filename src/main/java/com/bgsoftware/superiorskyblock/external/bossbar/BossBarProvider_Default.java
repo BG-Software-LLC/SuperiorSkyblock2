@@ -6,7 +6,11 @@ import org.bukkit.entity.Player;
 
 public class BossBarProvider_Default implements BossBarProvider {
 
-    private static final SuperiorSkyblockPlugin plugin = SuperiorSkyblockPlugin.getPlugin();
+    private final SuperiorSkyblockPlugin plugin;
+
+    public BossBarProvider_Default(SuperiorSkyblockPlugin plugin) {
+        this.plugin = plugin;
+    }
 
     @Override
     public BossBar createBossBar(Player player, String message, BossBar.Color color, BossBar.Style style, double ticksToRun) {

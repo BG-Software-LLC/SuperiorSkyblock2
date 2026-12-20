@@ -1351,6 +1351,7 @@ public interface Island extends Comparable<Island>, IMissionsHolder, IPersistent
 
     /**
      * Get the biome of the island.
+     *
      * @deprecated See {@link #getBiome(Dimension)}
      */
     @Deprecated
@@ -1363,6 +1364,7 @@ public interface Island extends Comparable<Island>, IMissionsHolder, IPersistent
 
     /**
      * Change the biome of the island.
+     *
      * @deprecated See {@link #setBiome(Dimension, Biome)}
      */
     @Deprecated
@@ -2703,9 +2705,39 @@ public interface Island extends Comparable<Island>, IMissionsHolder, IPersistent
      * Get an island warp in a specific location.
      *
      * @param location The location to check.
+     * @deprecated See {@link #getWarps(Location)}
      */
     @Nullable
+    @Deprecated
     IslandWarp getWarp(Location location);
+
+    /**
+     * Get all the island warps in a specific location.
+     * Two warps are considered to be in the same location if they are in the same block.
+     *
+     * @param location The location to check.
+     */
+    List<IslandWarp> getWarps(Location location);
+
+    /**
+     * Get all the island warps in a specific position.
+     * Two warps are considered to be in the same location if they are in the same block.
+     *
+     * @param dimension     The dimension to check.
+     * @param worldPosition The position to check.
+     * @return The warps in the position, or an empty list if there are none or the dimension is not enabled.
+     */
+    List<IslandWarp> getWarps(Dimension dimension, WorldPosition worldPosition);
+
+    /**
+     * Get all the island warps in a specific position.
+     * Two warps are considered to be in the same location if they are in the same block.
+     *
+     * @param dimension     The dimension to check.
+     * @param blockPosition The position to check.
+     * @return The warps in the position, or an empty list if there are none or the dimension is not enabled.
+     */
+    List<IslandWarp> getWarps(Dimension dimension, BlockPosition blockPosition);
 
     /**
      * Get an island warp by it's name..
@@ -2754,11 +2786,40 @@ public interface Island extends Comparable<Island>, IMissionsHolder, IPersistent
 
     /**
      * Delete a warp from the island.
+     * If there are multiple warps in the location, only the last one that was added to it is deleted.
      *
      * @param superiorPlayer The player who requested the operation.
      * @param location       The location of the warp.
+     * @deprecated See {@link #deleteWarps(SuperiorPlayer, Location)}
      */
+    @Deprecated
     void deleteWarp(@Nullable SuperiorPlayer superiorPlayer, Location location);
+
+    /**
+     * Delete all the warps in a specific location from the island.
+     *
+     * @param superiorPlayer The player who requested the operation.
+     * @param location       The location of the warps to delete.
+     */
+    void deleteWarps(@Nullable SuperiorPlayer superiorPlayer, Location location);
+
+    /**
+     * Delete all the warps in a specific position from the island.
+     *
+     * @param superiorPlayer The player who requested the operation.
+     * @param dimension      The dimension of the warps to delete.
+     * @param worldPosition  The position of the warps to delete.
+     */
+    void deleteWarps(@Nullable SuperiorPlayer superiorPlayer, Dimension dimension, WorldPosition worldPosition);
+
+    /**
+     * Delete all the warps in a specific position from the island.
+     *
+     * @param superiorPlayer The player who requested the operation.
+     * @param dimension      The dimension of the warps to delete.
+     * @param blockPosition  The position of the warps to delete.
+     */
+    void deleteWarps(@Nullable SuperiorPlayer superiorPlayer, Dimension dimension, BlockPosition blockPosition);
 
     /**
      * Delete a warp from the island.

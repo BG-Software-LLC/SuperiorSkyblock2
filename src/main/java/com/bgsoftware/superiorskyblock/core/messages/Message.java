@@ -20,6 +20,7 @@ import com.bgsoftware.superiorskyblock.core.io.Files;
 import com.bgsoftware.superiorskyblock.core.logging.Debug;
 import com.bgsoftware.superiorskyblock.core.logging.Log;
 import com.bgsoftware.superiorskyblock.player.PlayerLocales;
+import com.bgsoftware.superiorskyblock.service.message.MessagesServiceImpl;
 import org.bukkit.Bukkit;
 import org.bukkit.command.CommandSender;
 import org.bukkit.entity.Player;
@@ -864,10 +865,10 @@ public enum Message {
     private static final Object[] EMPTY_ARGS = new Object[0];
 
     private static final SuperiorSkyblockPlugin plugin = SuperiorSkyblockPlugin.getPlugin();
-    private static final LazyReference<MessagesService> messagesService = new LazyReference<MessagesService>() {
+    private static final LazyReference<MessagesServiceImpl> messagesService = new LazyReference<MessagesServiceImpl>() {
         @Override
-        protected MessagesService create() {
-            return plugin.getServices().getService(MessagesService.class);
+        protected MessagesServiceImpl create() {
+            return (MessagesServiceImpl) plugin.getServices().getService(MessagesService.class);
         }
     };
 
@@ -955,7 +956,7 @@ public enum Message {
 
             for (Message locale : values()) {
                 if (!locale.isCustom()) {
-                    locale.setMessage(fileLocale, messagesService.get().parseComponent(cfg, locale.name()));
+                    locale.setMessage(fileLocale, messagesService.get().parseComponent(fileName, cfg, locale.name()));
                     if (countMessages)
                         messagesAmount++;
                 }
