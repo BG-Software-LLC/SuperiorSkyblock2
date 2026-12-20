@@ -4,14 +4,18 @@ import com.bgsoftware.common.annotations.Nullable;
 import com.bgsoftware.superiorskyblock.SuperiorSkyblockPlugin;
 import com.bgsoftware.superiorskyblock.api.island.Island;
 import com.bgsoftware.superiorskyblock.api.island.warps.IslandWarp;
+import com.bgsoftware.superiorskyblock.api.world.Dimension;
+import com.bgsoftware.superiorskyblock.api.world.WorldInfo;
 import com.bgsoftware.superiorskyblock.api.wrappers.WorldPosition;
 import com.bgsoftware.superiorskyblock.core.ChunkPosition;
 import com.bgsoftware.superiorskyblock.core.IslandWorlds;
 import com.bgsoftware.superiorskyblock.core.messages.Message;
 import com.bgsoftware.superiorskyblock.world.chunk.ChunkLoadReason;
 import com.bgsoftware.superiorskyblock.world.chunk.ChunksProvider;
+import org.bukkit.Bukkit;
 import org.bukkit.Location;
 import org.bukkit.Material;
+import org.bukkit.World;
 import org.bukkit.block.Block;
 import org.bukkit.block.BlockState;
 import org.bukkit.block.Sign;
@@ -47,14 +51,22 @@ public class SignWarp {
     }
 
     public static void trySignWarpBreak(IslandWarp islandWarp, CommandSender commandSender) {
-        Location warpLocation = islandWarp.getLocation();
-        if (warpLocation.getWorld() == null) {
-            IslandWorlds.accessIslandWorldAsync(islandWarp.getIsland(), warpLocation, true, islandWorldResult -> {
-                islandWorldResult.ifRight(Throwable::printStackTrace).ifLeft(unused -> {
+        String warpWorldName = islandWarp.getWorldName();
+        World warpWorld = Bukkit.getWorld(warpWorldName);
+        if (warpWorld == null) {
+            WorldInfo warpWorldInfo = plugin.getGrid().getIslandsWorldInfo(islandWarp.getIsland(), warpWorldName);
+            if (warpWorldInfo == null)
+                return;
+            Dimension warpDimension = warpWorldInfo.getDimension();
+            WorldPosition warpPosition = islandWarp.getPosition();
+            IslandWorlds.accessIslandWorldAsync(islandWarp.getIsland(), warpDimension, true, islandWorldResult -> {
+                islandWorldResult.ifRight(Throwable::printStackTrace).ifLeft(world -> {
+                    Location warpLocation = warpPosition.toLocation(world);
                     trySignWarpBreakWorldLoaded(islandWarp, warpLocation, commandSender);
                 });
             });
         } else {
+            Location warpLocation = islandWarp.getLocation();
             trySignWarpBreakWorldLoaded(islandWarp, warpLocation, commandSender);
         }
     }
