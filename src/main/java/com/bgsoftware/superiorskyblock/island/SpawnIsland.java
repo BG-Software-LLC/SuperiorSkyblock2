@@ -2032,8 +2032,24 @@ public class SpawnIsland implements Island {
     }
 
     @Override
+    @Deprecated
     public IslandWarp getWarp(Location location) {
         return null;
+    }
+
+    @Override
+    public List<IslandWarp> getWarps(Location location) {
+        return Collections.emptyList();
+    }
+
+    @Override
+    public List<IslandWarp> getWarps(Dimension dimension, WorldPosition worldPosition) {
+        return Collections.emptyList();
+    }
+
+    @Override
+    public List<IslandWarp> getWarps(Dimension dimension, BlockPosition blockPosition) {
+        return Collections.emptyList();
     }
 
     @Override
@@ -2052,12 +2068,28 @@ public class SpawnIsland implements Island {
     }
 
     @Override
-    public void deleteWarp(SuperiorPlayer superiorPlayer, Location location) {
+    @Deprecated
+    public void deleteWarp(@Nullable SuperiorPlayer superiorPlayer, Location location) {
         // Do nothing.
     }
 
     @Override
     public void deleteWarp(String name) {
+        // Do nothing.
+    }
+
+    @Override
+    public void deleteWarps(@Nullable SuperiorPlayer superiorPlayer, Location location) {
+        // Do nothing.
+    }
+
+    @Override
+    public void deleteWarps(@Nullable SuperiorPlayer superiorPlayer, Dimension dimension, WorldPosition worldPosition) {
+        // Do nothing.
+    }
+
+    @Override
+    public void deleteWarps(@Nullable SuperiorPlayer superiorPlayer, Dimension dimension, BlockPosition blockPosition) {
         // Do nothing.
     }
 

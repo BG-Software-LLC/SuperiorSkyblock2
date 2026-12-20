@@ -15,6 +15,7 @@ import com.bgsoftware.superiorskyblock.core.events.plugin.PluginEventsFactory;
 import com.bgsoftware.superiorskyblock.core.formatting.Formatters;
 import com.bgsoftware.superiorskyblock.core.messages.Message;
 import com.bgsoftware.superiorskyblock.island.IslandUtils;
+import com.bgsoftware.superiorskyblock.island.warp.SignWarp;
 import org.bukkit.ChatColor;
 import org.bukkit.Location;
 import org.bukkit.block.Block;
@@ -65,13 +66,16 @@ public class IslandSigns {
                     return new Result(Reason.NOT_IN_ISLAND, false);
             }
 
-            IslandWarp islandWarp = island.getWarp(signLocation);
+            IslandWarp islandWarp = SignWarp.getWarpFromSign(island, sign, signLocation);
 
             if (islandWarp != null) {
                 if (!PluginEventsFactory.callIslandDeleteWarpEvent(island, superiorPlayer, islandWarp))
                     return new Result(Reason.EVENT_CANCELLED, true);
 
-                island.deleteWarp(superiorPlayer, signLocation);
+                island.deleteWarp(islandWarp.getName());
+
+                if (superiorPlayer != null)
+                    Message.DELETE_WARP.send(superiorPlayer, islandWarp.getName());
             } else {
                 if (sign.getLine(0).equalsIgnoreCase(plugin.getSettings().getVisitorsSign().getActive())) {
                     if (!PluginEventsFactory.callIslandRemoveVisitorHomeEvent(island, superiorPlayer))

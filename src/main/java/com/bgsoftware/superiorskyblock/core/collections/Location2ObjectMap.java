@@ -55,25 +55,31 @@ public class Location2ObjectMap<V> extends AbstractMap<Location, V> {
 
     @Override
     public V get(Object key) {
-        return key instanceof Location ? get((Location) key) : null;
-    }
+        if (!(key instanceof Location))
+            return null;
 
-    @Nullable
-    private V get(Location location) {
+        Location location = (Location) key;
+
         String worldName = LazyWorldLocation.getWorldName(location);
         if (worldName == null)
             return null;
 
-        int blockX = location.getBlockX();
-        int blockZ = location.getBlockZ();
+        return getInternal(worldName, location.getBlockX(), location.getBlockY(), location.getBlockZ());
+    }
 
-        long chunkPair = computeChunkPair(blockX >> 4, blockZ >> 4);
+    public V get(String worldName, int x, int y, int z) {
+        return getInternal(worldName, x, y, z);
+    }
+
+    @Nullable
+    private V getInternal(String worldName, int x, int y, int z) {
+        long chunkPair = computeChunkPair(x >> 4, z >> 4);
 
         ChunkMap<V> chunkMap = this.backendMap.get(worldName, chunkPair);
         if (chunkMap == null)
             return null;
 
-        return chunkMap.get(blockX & 0xF, location.getBlockY(), blockZ & 0xF);
+        return chunkMap.get(x & 0xF, y, z & 0xF);
     }
 
     @Nullable

@@ -1868,8 +1868,24 @@ public class DelegateIsland implements Island {
 
     @Nullable
     @Override
+    @Deprecated
     public IslandWarp getWarp(Location location) {
         return this.handle.getWarp(location);
+    }
+
+    @Override
+    public List<IslandWarp> getWarps(Location location) {
+        return this.handle.getWarps(location);
+    }
+
+    @Override
+    public List<IslandWarp> getWarps(Dimension dimension, WorldPosition worldPosition) {
+        return this.handle.getWarps(dimension, worldPosition);
+    }
+
+    @Override
+    public List<IslandWarp> getWarps(Dimension dimension, BlockPosition blockPosition) {
+        return this.handle.getWarps(dimension, blockPosition);
     }
 
     @Nullable
@@ -1889,8 +1905,24 @@ public class DelegateIsland implements Island {
     }
 
     @Override
+    @Deprecated
     public void deleteWarp(@Nullable SuperiorPlayer superiorPlayer, Location location) {
         this.handle.deleteWarp(superiorPlayer, location);
+    }
+
+    @Override
+    public void deleteWarps(@Nullable SuperiorPlayer superiorPlayer, Location location) {
+        this.handle.deleteWarps(superiorPlayer, location);
+    }
+
+    @Override
+    public void deleteWarps(@Nullable SuperiorPlayer superiorPlayer, Dimension dimension, WorldPosition worldPosition) {
+        this.handle.deleteWarps(superiorPlayer, dimension, worldPosition);
+    }
+
+    @Override
+    public void deleteWarps(@Nullable SuperiorPlayer superiorPlayer, Dimension dimension, BlockPosition blockPosition) {
+        this.handle.deleteWarps(superiorPlayer, dimension, blockPosition);
     }
 
     @Override
