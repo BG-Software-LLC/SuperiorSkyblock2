@@ -19,6 +19,7 @@ import com.bgsoftware.superiorskyblock.core.menu.view.args.EmptyViewArgs;
 import com.bgsoftware.superiorskyblock.core.messages.Message;
 import com.bgsoftware.superiorskyblock.core.messages.component.EmptyMessageComponent;
 import com.bgsoftware.superiorskyblock.player.PlayerLocales;
+import com.bgsoftware.superiorskyblock.service.message.MessagesServiceImpl;
 import org.bukkit.command.CommandSender;
 import org.bukkit.configuration.ConfigurationSection;
 import org.bukkit.configuration.file.YamlConfiguration;
@@ -33,10 +34,10 @@ import java.util.Map;
 public class MenuCustom extends AbstractMenu<BaseMenuView, EmptyViewArgs> {
 
     private static final SuperiorSkyblockPlugin plugin = SuperiorSkyblockPlugin.getPlugin();
-    private static final LazyReference<MessagesService> messagesService = new LazyReference<MessagesService>() {
+    private static final LazyReference<MessagesServiceImpl> messagesService = new LazyReference<MessagesServiceImpl>() {
         @Override
-        protected MessagesService create() {
-            return plugin.getServices().getService(MessagesService.class);
+        protected MessagesServiceImpl create() {
+            return (MessagesServiceImpl) plugin.getServices().getService(MessagesService.class);
         }
     };
 
@@ -80,7 +81,7 @@ public class MenuCustom extends AbstractMenu<BaseMenuView, EmptyViewArgs> {
                 ConfigurationSection description = commandsSection.getConfigurationSection("description");
                 for (String locale : description.getKeys(false)) {
                     descriptions.put(PlayerLocales.getLocale(locale),
-                            messagesService.get().parseComponent(cfg, description.getCurrentPath() + "." + locale));
+                            messagesService.get().parseComponent(fileName, cfg, description.getCurrentPath() + "." + locale));
                 }
             }
             boolean displayCommand = commandsSection.getBoolean("display-command", false);

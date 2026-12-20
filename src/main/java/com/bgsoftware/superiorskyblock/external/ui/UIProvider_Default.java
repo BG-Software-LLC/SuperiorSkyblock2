@@ -39,20 +39,11 @@ public class UIProvider_Default extends BaseUIProvider {
     }
 
     @Override
-    public IMessageComponent createComplexMessageComponent(@Nullable String message, @Nullable String command,
-                                                           @Nullable String suggest, @Nullable String tooltip) {
-        if (command == null && suggest == null && tooltip == null) {
-            return Text.isBlank(message) ? EmptyMessageComponent.getInstance() : new RawMessageComponent(message);
-        } else {
-            return Text.isBlank(message) ? EmptyMessageComponent.getInstance() :
-                    new ComplexMessageComponent(message, command, suggest, tooltip);
-        }
-    }
-
-    @Override
-    public IMessageComponent createComplexMessageComponent(@Nullable BaseComponent[] components) {
-        if (components == null || components.length == 0)
+    public IMessageComponent createComplexMessageComponent(@Nullable BaseComponent[] components,
+                                                           IMessageComponent.Audience audience) {
+        if (components == null || components.length == 0) {
             return EmptyMessageComponent.getInstance();
+        }
 
         String message = TextComponent.toLegacyText(components);
         String command = null;
@@ -60,17 +51,35 @@ public class UIProvider_Default extends BaseUIProvider {
         String tooltip = null;
 
         for (BaseComponent component : components) {
-            if (component.getClickEvent() != null && component.getClickEvent().getAction() == ClickEvent.Action.RUN_COMMAND) {
-                command = component.getClickEvent().getValue();
-            } else if (component.getClickEvent() != null && component.getClickEvent().getAction() == ClickEvent.Action.SUGGEST_COMMAND) {
-                suggest = component.getClickEvent().getValue();
+            ClickEvent clickEvent = component.getClickEvent();
+
+            if (clickEvent != null && clickEvent.getAction() == ClickEvent.Action.RUN_COMMAND) {
+                command = clickEvent.getValue();
+            } else if (clickEvent != null && clickEvent.getAction() == ClickEvent.Action.SUGGEST_COMMAND) {
+                suggest = clickEvent.getValue();
             }
-            if (component.getHoverEvent() != null && component.getHoverEvent().getAction() == HoverEvent.Action.SHOW_TEXT) {
-                tooltip = getTooltip(component.getHoverEvent());
+
+            HoverEvent hoverEvent = component.getHoverEvent();
+
+            if (hoverEvent != null && hoverEvent.getAction() == HoverEvent.Action.SHOW_TEXT) {
+                tooltip = getTooltip(hoverEvent);
             }
         }
 
-        return createComplexMessageComponent(message, command, suggest, tooltip);
+        return createComplexMessageComponent(message, command, suggest, tooltip, audience);
+    }
+
+    @Override
+    public IMessageComponent createComplexMessageComponent(@Nullable String message, @Nullable String command,
+                                                           @Nullable String suggest, @Nullable String tooltip,
+                                                           IMessageComponent.Audience audience) {
+        if (command == null && suggest == null && tooltip == null) {
+            return Text.isBlank(message) ? EmptyMessageComponent.getInstance() :
+                    new RawMessageComponent(message, audience);
+        } else {
+            return Text.isBlank(message) ? EmptyMessageComponent.getInstance() :
+                    new ComplexMessageComponent(message, command, suggest, tooltip, audience);
+        }
     }
 
     private static String getTooltip(HoverEvent hoverEvent) {
@@ -121,7 +130,7 @@ public class UIProvider_Default extends BaseUIProvider {
     private class ActionBarComponent extends BaseMessageComponent {
 
         private ActionBarComponent(String message) {
-            super(Type.ACTION_BAR, message);
+            super(Type.ACTION_BAR, Audience.PLAYERS, message);
         }
 
         @Override
@@ -139,13 +148,18 @@ public class UIProvider_Default extends BaseUIProvider {
 
     private class RawMessageComponent extends BaseMessageComponent {
 
-        private RawMessageComponent(String message) {
-            super(Type.RAW_MESSAGE, message);
+        private RawMessageComponent(String message, Audience audience) {
+            super(Type.RAW_MESSAGE, audience, message);
         }
 
         @Override
         public void sendMessage(CommandSender sender, Object... args) {
             Player player = sender instanceof Player ? (Player) sender : null;
+
+            if (checkAudienceMismatch(this.audience, player)) {
+                return;
+            }
+
             this.messageContent.getContent(player, args).ifPresent(sender::sendMessage);
         }
 
@@ -157,8 +171,8 @@ public class UIProvider_Default extends BaseUIProvider {
         private final Optional<Pair<ClickEvent.Action, MessageContent>> clickEvent;
 
         private ComplexMessageComponent(String message, @Nullable String command, @Nullable String suggest,
-                                        @Nullable String tooltip) {
-            super(Type.COMPLEX_MESSAGE, message);
+                                        @Nullable String tooltip, Audience audience) {
+            super(Type.COMPLEX_MESSAGE, audience, message);
 
             if (command != null) {
                 this.clickEvent = Optional.of(new Pair<>(ClickEvent.Action.RUN_COMMAND, MessageContent.parse(command)));
@@ -178,6 +192,10 @@ public class UIProvider_Default extends BaseUIProvider {
         @Override
         public void sendMessage(CommandSender sender, Object... args) {
             Player player = sender instanceof Player ? (Player) sender : null;
+
+            if (checkAudienceMismatch(this.audience, player)) {
+                return;
+            }
 
             this.messageContent.getContent(player, args).ifPresent(message -> {
                 BaseComponent[] components = TextComponent.fromLegacyText(message);
@@ -213,7 +231,7 @@ public class UIProvider_Default extends BaseUIProvider {
         private final int fadeOut;
 
         private TitleComponent(@Nullable String titleMessage, @Nullable String subtitleMessage, int fadeIn, int stay, int fadeOut) {
-            super(Type.TITLE, titleMessage);
+            super(Type.TITLE, Audience.PLAYERS, titleMessage);
             this.subtitleContent = Text.isBlank(subtitleMessage) ? MessageContent.EMPTY : MessageContent.parse(subtitleMessage);
             this.fadeIn = fadeIn;
             this.stay = stay;
