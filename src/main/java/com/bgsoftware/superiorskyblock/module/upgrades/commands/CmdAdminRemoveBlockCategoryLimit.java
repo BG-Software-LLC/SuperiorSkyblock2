@@ -5,11 +5,12 @@ import com.bgsoftware.superiorskyblock.SuperiorSkyblockPlugin;
 import com.bgsoftware.superiorskyblock.api.island.Island;
 import com.bgsoftware.superiorskyblock.api.key.KeyCategory;
 import com.bgsoftware.superiorskyblock.api.wrappers.SuperiorPlayer;
+import com.bgsoftware.superiorskyblock.commands.BulkChange;
+import com.bgsoftware.superiorskyblock.commands.ChangeResult;
 import com.bgsoftware.superiorskyblock.commands.CommandTabCompletes;
 import com.bgsoftware.superiorskyblock.commands.IAdminIslandCommand;
 import com.bgsoftware.superiorskyblock.commands.arguments.CommandArguments;
 import com.bgsoftware.superiorskyblock.core.events.plugin.PluginEventsFactory;
-import com.bgsoftware.superiorskyblock.core.formatting.Formatters;
 import com.bgsoftware.superiorskyblock.core.messages.Message;
 import com.bgsoftware.superiorskyblock.island.upgrade.IslandUpgradeConstants;
 import org.bukkit.command.CommandSender;
@@ -71,31 +72,16 @@ public class CmdAdminRemoveBlockCategoryLimit implements IAdminIslandCommand {
             return;
         }
 
-        int islandsChangedCount = 0;
-
-        for (Island island : islands) {
-            if (island.getBlockCategoryLimitRaw(blockCategory) != IslandUpgradeConstants.SYNCED_VALUE) {
-                if (!PluginEventsFactory.callIslandRemoveBlockCategoryLimitEvent(island, sender, blockCategory)) {
-                    continue;
-                }
-
-                island.removeBlockCategoryLimit(blockCategory);
+        BulkChange<Island> change = BulkChange.ofIslands(islands, island -> {
+            if (island.getBlockCategoryLimitRaw(blockCategory) == IslandUpgradeConstants.SYNCED_VALUE) {
+                return ChangeResult.APPLIED;
             }
 
-            ++islandsChangedCount;
-        }
+            return ChangeResult.ifAllowed(PluginEventsFactory.callIslandRemoveBlockCategoryLimitEvent(island, sender, blockCategory),
+                    island, blockCategory, Island::removeBlockCategoryLimit);
+        });
 
-        if (islandsChangedCount <= 0) {
-            return;
-        }
-
-        if (islandsChangedCount > 1) {
-            Message.CHANGED_BLOCK_CATEGORY_LIMIT_ALL.send(sender, Formatters.CAPITALIZED_FORMATTER.format(blockCategory.getName()));
-        } else if (targetPlayer == null) {
-            Message.CHANGED_BLOCK_CATEGORY_LIMIT_NAME.send(sender, Formatters.CAPITALIZED_FORMATTER.format(blockCategory.getName()), islands.get(0).getName());
-        } else {
-            Message.CHANGED_BLOCK_CATEGORY_LIMIT.send(sender, Formatters.CAPITALIZED_FORMATTER.format(blockCategory.getName()), targetPlayer.getName());
-        }
+        change.sendSummary(sender, args);
     }
 
     @Override

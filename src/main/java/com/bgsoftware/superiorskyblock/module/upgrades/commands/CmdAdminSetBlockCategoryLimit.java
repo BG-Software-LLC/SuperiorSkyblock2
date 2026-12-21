@@ -5,14 +5,13 @@ import com.bgsoftware.superiorskyblock.SuperiorSkyblockPlugin;
 import com.bgsoftware.superiorskyblock.api.island.Island;
 import com.bgsoftware.superiorskyblock.api.key.KeyCategory;
 import com.bgsoftware.superiorskyblock.api.wrappers.SuperiorPlayer;
+import com.bgsoftware.superiorskyblock.commands.BulkChange;
+import com.bgsoftware.superiorskyblock.commands.ChangeResult;
 import com.bgsoftware.superiorskyblock.commands.CommandTabCompletes;
 import com.bgsoftware.superiorskyblock.commands.IAdminIslandCommand;
 import com.bgsoftware.superiorskyblock.commands.arguments.CommandArguments;
 import com.bgsoftware.superiorskyblock.commands.arguments.NumberArgument;
-import com.bgsoftware.superiorskyblock.core.events.args.PluginEventArgs;
-import com.bgsoftware.superiorskyblock.core.events.plugin.PluginEvent;
 import com.bgsoftware.superiorskyblock.core.events.plugin.PluginEventsFactory;
-import com.bgsoftware.superiorskyblock.core.formatting.Formatters;
 import com.bgsoftware.superiorskyblock.core.messages.Message;
 import org.bukkit.command.CommandSender;
 
@@ -80,28 +79,11 @@ public class CmdAdminSetBlockCategoryLimit implements IAdminIslandCommand {
 
         int limit = arguments.getNumber();
 
-        int islandsChangedCount = 0;
+        BulkChange<Island> change = BulkChange.ofIslands(islands, island -> ChangeResult.ifAllowed(
+                PluginEventsFactory.callIslandChangeBlockCategoryLimitEvent(island, sender, blockCategory, limit),
+                eventArgs -> eventArgs.island.setBlockCategoryLimit(eventArgs.blockCategory, eventArgs.blockCategoryLimit)));
 
-        for (Island island : islands) {
-            PluginEvent<PluginEventArgs.IslandChangeBlockCategoryLimit> event = PluginEventsFactory.callIslandChangeBlockCategoryLimitEvent(
-                    island, sender, blockCategory, limit);
-            if (!event.isCancelled()) {
-                island.setBlockCategoryLimit(blockCategory, event.getArgs().blockCategoryLimit);
-                ++islandsChangedCount;
-            }
-        }
-
-        if (islandsChangedCount <= 0) {
-            return;
-        }
-
-        if (islandsChangedCount > 1) {
-            Message.CHANGED_BLOCK_CATEGORY_LIMIT_ALL.send(sender, Formatters.CAPITALIZED_FORMATTER.format(blockCategory.getName()));
-        } else if (targetPlayer == null) {
-            Message.CHANGED_BLOCK_CATEGORY_LIMIT_NAME.send(sender, Formatters.CAPITALIZED_FORMATTER.format(blockCategory.getName()), islands.get(0).getName());
-        } else {
-            Message.CHANGED_BLOCK_CATEGORY_LIMIT.send(sender, Formatters.CAPITALIZED_FORMATTER.format(blockCategory.getName()), targetPlayer.getName());
-        }
+        change.sendSummary(sender, args);
     }
 
     @Override
