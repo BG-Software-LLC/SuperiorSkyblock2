@@ -4,16 +4,18 @@ import com.bgsoftware.common.annotations.Nullable;
 import com.bgsoftware.superiorskyblock.SuperiorSkyblockPlugin;
 import com.bgsoftware.superiorskyblock.api.island.Island;
 import com.bgsoftware.superiorskyblock.api.island.warps.IslandWarp;
+import com.bgsoftware.superiorskyblock.api.world.Dimension;
+import com.bgsoftware.superiorskyblock.api.world.WorldInfo;
 import com.bgsoftware.superiorskyblock.api.wrappers.WorldPosition;
 import com.bgsoftware.superiorskyblock.core.ChunkPosition;
 import com.bgsoftware.superiorskyblock.core.IslandWorlds;
-import com.bgsoftware.superiorskyblock.core.LazyWorldLocation;
-import com.bgsoftware.superiorskyblock.core.ObjectsPools;
 import com.bgsoftware.superiorskyblock.core.messages.Message;
 import com.bgsoftware.superiorskyblock.world.chunk.ChunkLoadReason;
 import com.bgsoftware.superiorskyblock.world.chunk.ChunksProvider;
+import org.bukkit.Bukkit;
 import org.bukkit.Location;
 import org.bukkit.Material;
+import org.bukkit.World;
 import org.bukkit.block.Block;
 import org.bukkit.block.BlockState;
 import org.bukkit.block.Sign;
@@ -49,56 +51,56 @@ public class SignWarp {
     }
 
     public static void trySignWarpBreak(IslandWarp islandWarp, CommandSender commandSender) {
-        try (ObjectsPools.Wrapper<LazyWorldLocation> wrapper = ObjectsPools.LAZY_LOCATION.obtain()) {
-            Location warpLocation = islandWarp.getLocation(wrapper.getHandle());
-
-            if (warpLocation.getWorld() == null) {
-                IslandWorlds.accessIslandWorldAsync(islandWarp.getIsland(), warpLocation, true, islandWorldResult -> {
-                    islandWorldResult.ifRight(Throwable::printStackTrace).ifLeft(unused -> {
-                        trySignWarpBreakWorldLoaded(islandWarp, commandSender);
-                    });
-                });
+        String warpWorldName = islandWarp.getWorldName();
+        World warpWorld = Bukkit.getWorld(warpWorldName);
+        if (warpWorld == null) {
+            WorldInfo warpWorldInfo = plugin.getGrid().getIslandsWorldInfo(islandWarp.getIsland(), warpWorldName);
+            if (warpWorldInfo == null)
                 return;
-            }
+            Dimension warpDimension = warpWorldInfo.getDimension();
+            WorldPosition warpPosition = islandWarp.getPosition();
+            IslandWorlds.accessIslandWorldAsync(islandWarp.getIsland(), warpDimension, true, islandWorldResult -> {
+                islandWorldResult.ifRight(Throwable::printStackTrace).ifLeft(world -> {
+                    Location warpLocation = warpPosition.toLocation(world);
+                    trySignWarpBreakWorldLoaded(islandWarp, warpLocation, commandSender);
+                });
+            });
+        } else {
+            Location warpLocation = islandWarp.getLocation();
+            trySignWarpBreakWorldLoaded(islandWarp, warpLocation, commandSender);
         }
-
-        trySignWarpBreakWorldLoaded(islandWarp, commandSender);
     }
 
-    private static void trySignWarpBreakWorldLoaded(IslandWarp islandWarp, CommandSender commandSender) {
-        ChunksProvider.loadChunk(ChunkPosition.of(islandWarp), ChunkLoadReason.WARP_SIGN_BREAK, chunk -> {
-            trySignWarpBreakChunkLoaded(islandWarp, commandSender);
+    private static void trySignWarpBreakWorldLoaded(IslandWarp islandWarp, Location warpLocation, CommandSender commandSender) {
+        ChunksProvider.loadChunk(ChunkPosition.of(warpLocation), ChunkLoadReason.WARP_SIGN_BREAK, chunk -> {
+            trySignWarpBreakChunkLoaded(islandWarp, warpLocation, commandSender);
         });
     }
 
-    private static void trySignWarpBreakChunkLoaded(IslandWarp islandWarp, CommandSender commandSender) {
-        try (ObjectsPools.Wrapper<Location> wrapper = ObjectsPools.LOCATION.obtain()) {
-            Location warpLocation = islandWarp.getLocation(wrapper.getHandle());
+    private static void trySignWarpBreakChunkLoaded(IslandWarp islandWarp, Location warpLocation, CommandSender commandSender) {
+        Block signBlock = warpLocation.getBlock();
+        BlockState blockState = signBlock.getState();
 
-            Block signBlock = warpLocation.getBlock();
-            BlockState blockState = signBlock.getState();
+        // We check for a sign block at the warp's location.
+        if (!(blockState instanceof Sign))
+            return;
 
-            // We check for a sign block at the warp's location.
-            if (!(blockState instanceof Sign))
+        Sign sign = (Sign) blockState;
+
+        if (!hasWarpLines(islandWarp, sign))
+            return;
+
+        // The sign may belong to another warp in the same block.
+        for (IslandWarp otherWarp : islandWarp.getIsland().getWarps(warpLocation)) {
+            if (!otherWarp.equals(islandWarp) && isCreatedFromSign(otherWarp, sign))
                 return;
-
-            Sign sign = (Sign) blockState;
-
-            if (!hasWarpLines(islandWarp, sign))
-                return;
-
-            // The sign may belong to another warp in the same block.
-            for (IslandWarp otherWarp : islandWarp.getIsland().getWarps(warpLocation)) {
-                if (!otherWarp.equals(islandWarp) && isCreatedFromSign(otherWarp, sign))
-                    return;
-            }
-
-            // Detected warp sign
-            signBlock.setType(Material.AIR);
-            signBlock.getWorld().dropItemNaturally(warpLocation, new ItemStack(blockState.getType()));
-
-            Message.DELETE_WARP_SIGN_BROKE.send(commandSender);
         }
+
+        // Detected warp sign
+        signBlock.setType(Material.AIR);
+        signBlock.getWorld().dropItemNaturally(warpLocation, new ItemStack(blockState.getType()));
+
+        Message.DELETE_WARP_SIGN_BROKE.send(commandSender);
     }
 
     private static boolean isCreatedFromSign(IslandWarp islandWarp, Sign sign) {
