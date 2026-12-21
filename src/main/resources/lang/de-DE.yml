@@ -449,9 +449,12 @@ INVITE_TO_FULL_ISLAND: '&c&lError | &7Du kannst keine weiteren Mitglieder auf Ih
   Insel einladen.'
 ISLANDS_CHANGE_SKIPPED:
   0:
+    audience: PLAYERS
     text: '&c&lFehler | &7{0} Insel(n) übersprungen: {1}. &8(Bewege die Maus darüber, um sie zu sehen)'
     tooltip: '&7{3}'
-ISLANDS_CHANGE_SKIPPED_CONSOLE: '&c&lFehler | &7{0} Insel(n) übersprungen: {1}: {2}'
+  1:
+    audience: CONSOLE
+    text: '&c&lFehler | &7{0} Insel(n) übersprungen: {1}: {2}'
 ISLANDS_CHANGE_SUMMARY: '&e&lBefehle | &e{6}&7 auf {1}/{2} Inseln angewendet.'
 ISLAND_ALREADY_CLOSED: '&c&lError | &7The island is already closed to the public.'
 ISLAND_ALREADY_EXIST: '&c&lError | &7Eine Insel mit diesem Namen existiert bereits.'

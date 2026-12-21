@@ -421,9 +421,12 @@ INVITE_TO_FULL_ISLAND: '&c&lLỗi | &7Bạn không thể mời thêm thành viê
   bạn.'
 ISLANDS_CHANGE_SKIPPED:
   0:
+    audience: PLAYERS
     text: '&c&lLỗi | &7{0} đảo không thay đổi: {1}. &8(Di chuột để xem)'
     tooltip: '&7{3}'
-ISLANDS_CHANGE_SKIPPED_CONSOLE: '&c&lLỗi | &7{0} đảo không thay đổi: {1}: {2}'
+  1:
+    audience: CONSOLE
+    text: '&c&lLỗi | &7{0} đảo không thay đổi: {1}: {2}'
 ISLANDS_CHANGE_SUMMARY: '&e&lLệnh | &7Đã áp dụng &e{6}&7 cho {1}/{2} đảo.'
 ISLAND_ALREADY_CLOSED: '&c&lLỗi | &7Đảo đã được đóng cửa biên giới.'
 ISLAND_ALREADY_EXIST: '&c&lLỗi | &7Một hòn đảo với tên đó đã tồn tại.'

@@ -396,9 +396,12 @@ INVITE_BANNED_PLAYER: '&c&lErrore | &7Questo giocatore è bannato dall''isola e 
 INVITE_TO_FULL_ISLAND: '&c&lErrore | &7Non puoi invitare altri membri sulla tua isola.'
 ISLANDS_CHANGE_SKIPPED:
   0:
+    audience: PLAYERS
     text: '&c&lErrore | &7Saltate {0} isola/e: {1}. &8(Passa il mouse per vederle)'
     tooltip: '&7{3}'
-ISLANDS_CHANGE_SKIPPED_CONSOLE: '&c&lErrore | &7Saltate {0} isola/e: {1}: {2}'
+  1:
+    audience: CONSOLE
+    text: '&c&lErrore | &7Saltate {0} isola/e: {1}: {2}'
 ISLANDS_CHANGE_SUMMARY: '&e&lComandi | &e{6}&7 applicato a {1}/{2} isole.'
 ISLAND_ALREADY_CLOSED: '&c&lError | &7The island is already closed to the public.'
 ISLAND_ALREADY_EXIST: '&c&lErrore | &7Un''isola con quel nome esiste già.'

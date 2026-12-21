@@ -392,9 +392,12 @@ INVITE_BANNED_PLAYER: '&c&l错误 | &7该玩家已从岛屿被封禁, 不可接�
 INVITE_TO_FULL_ISLAND: '&c&l错误 | &7你不能再向岛屿邀请更多成员了.'
 ISLANDS_CHANGE_SKIPPED:
   0:
+    audience: PLAYERS
     text: '&c&l错误 | &7已跳过 {0} 个岛屿: {1}. &8(悬停查看)'
     tooltip: '&7{3}'
-ISLANDS_CHANGE_SKIPPED_CONSOLE: '&c&l错误 | &7已跳过 {0} 个岛屿: {1}: {2}'
+  1:
+    audience: CONSOLE
+    text: '&c&l错误 | &7已跳过 {0} 个岛屿: {1}: {2}'
 ISLANDS_CHANGE_SUMMARY: '&e&l命令 | &7已将 &e{6}&7 应用到 {1}/{2} 个岛屿.'
 ISLAND_ALREADY_CLOSED: '&c&l错误 | &7该岛屿已经设置为不对公众开放了.'
 ISLAND_ALREADY_EXIST: '&c&l错误 | &7已存在名称相同的岛屿.'
