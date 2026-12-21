@@ -7,7 +7,6 @@ import com.bgsoftware.superiorskyblock.core.Text;
 import com.bgsoftware.superiorskyblock.core.messages.Message;
 import com.bgsoftware.superiorskyblock.player.PlayerLocales;
 import org.bukkit.command.CommandSender;
-import org.bukkit.entity.Player;
 
 import java.util.Collection;
 import java.util.LinkedHashMap;
@@ -33,28 +32,24 @@ public class BulkChange<T> {
     private final Message summaryMessage;
     @Nullable
     private final Message skippedMessage;
-    @Nullable
-    private final Message skippedConsoleMessage;
 
     public static BulkChange<Island> ofIslands(Collection<Island> islands, Function<Island, ChangeResult> action) {
-        return new BulkChange<>(islands, action, BulkChange::getIslandName, Message.ISLANDS_CHANGE_SUMMARY,
-                Message.ISLANDS_CHANGE_SKIPPED, Message.ISLANDS_CHANGE_SKIPPED_CONSOLE);
+        return new BulkChange<>(islands, action, BulkChange::getIslandName,
+                Message.ISLANDS_CHANGE_SUMMARY, Message.ISLANDS_CHANGE_SKIPPED);
     }
 
     public static BulkChange<SuperiorPlayer> ofPlayers(Collection<SuperiorPlayer> players, Consumer<SuperiorPlayer> action) {
         return new BulkChange<>(players, player -> {
             action.accept(player);
             return ChangeResult.APPLIED;
-        }, SuperiorPlayer::getName, Message.PLAYERS_CHANGE_SUMMARY, null, null);
+        }, SuperiorPlayer::getName, Message.PLAYERS_CHANGE_SUMMARY, null);
     }
 
     private BulkChange(Collection<T> targets, Function<T, ChangeResult> action, Function<T, String> nameFunction,
-                       Message summaryMessage, @Nullable Message skippedMessage,
-                       @Nullable Message skippedConsoleMessage) {
+                       Message summaryMessage, @Nullable Message skippedMessage) {
         this.targetsCount = targets.size();
         this.summaryMessage = summaryMessage;
         this.skippedMessage = skippedMessage;
-        this.skippedConsoleMessage = skippedConsoleMessage;
 
         for (T target : targets) {
             ChangeResult result = action.apply(target);
@@ -97,10 +92,7 @@ public class BulkChange<T> {
         if (this.skippedTargets.isEmpty())
             return;
 
-        // Tooltips are not shown in the console, therefore it has its own message.
-        Message skippedMessage = sender instanceof Player ? this.skippedMessage : this.skippedConsoleMessage;
-
-        this.skippedTargets.forEach((result, targetNames) -> skippedMessage.send(sender, targetNames.size(),
+        this.skippedTargets.forEach((result, targetNames) -> this.skippedMessage.send(sender, targetNames.size(),
                 result.getReason(locale), joinNames(targetNames, ", ", locale), joinNames(targetNames, "\n", locale)));
     }
 

@@ -393,9 +393,12 @@ INVITE_BANNED_PLAYER: '&c&lHiba | &7Ez a játékos ki van tiltva a szigetről, e
 INVITE_TO_FULL_ISLAND: '&c&lHiba | &7Nem hívhatsz meg több játékost a szigetedre.'
 ISLANDS_CHANGE_SKIPPED:
   0:
+    audience: PLAYERS
     text: '&c&lHiba | &7{0} sziget kihagyva: {1}. &8(Vidd rá az egeret a megtekintéshez)'
     tooltip: '&7{3}'
-ISLANDS_CHANGE_SKIPPED_CONSOLE: '&c&lHiba | &7{0} sziget kihagyva: {1}: {2}'
+  1:
+    audience: CONSOLE
+    text: '&c&lHiba | &7{0} sziget kihagyva: {1}: {2}'
 ISLANDS_CHANGE_SUMMARY: '&e&lParancsok | &e{6}&7 alkalmazva {1}/{2} szigeten.'
 ISLAND_ALREADY_CLOSED: '&c&lHiba | &7A sziget már zárva van a nyilvánosság előtt.'
 ISLAND_ALREADY_EXIST: '&c&lHiba | &7Már létezik ilyen nevű sziget.'

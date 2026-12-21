@@ -433,9 +433,12 @@ INVITE_BANNED_PLAYER: '&c&lHata | &7Bu oyuncu adadan yasaklandı ve davet edilem
 INVITE_TO_FULL_ISLAND: '&c&lHata | &7Adana daha fazla üye davet edemezsin.'
 ISLANDS_CHANGE_SKIPPED:
   0:
+    audience: PLAYERS
     text: '&c&lHata | &7{0} ada atlandı: {1}. &8(Görmek için üzerine gelin)'
     tooltip: '&7{3}'
-ISLANDS_CHANGE_SKIPPED_CONSOLE: '&c&lHata | &7{0} ada atlandı: {1}: {2}'
+  1:
+    audience: CONSOLE
+    text: '&c&lHata | &7{0} ada atlandı: {1}: {2}'
 ISLANDS_CHANGE_SUMMARY: '&e&lKomutlar | &e{6}&7 {1}/{2} adaya uygulandı.'
 ISLAND_ALREADY_CLOSED: '&c&lHata | &7Ada zaten halka kapalı.'
 ISLAND_ALREADY_EXIST: '&c&lHata | &7Bu adla bir ada zaten var.'

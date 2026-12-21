@@ -392,9 +392,12 @@ INVITE_BANNED_PLAYER: '&c&lBlad | &7Ten gracz ma zakaz wstepu na wyspe i nie moz
 INVITE_TO_FULL_ISLAND: '&c&lBlad | &7Nie mozesz zaprosic wiecej czlonków na swoja wyspe.'
 ISLANDS_CHANGE_SKIPPED:
   0:
+    audience: PLAYERS
     text: '&c&lBlad | &7Pominieto wyspy: {0}: {1}. &8(Najedz, aby je zobaczyc)'
     tooltip: '&7{3}'
-ISLANDS_CHANGE_SKIPPED_CONSOLE: '&c&lBlad | &7Pominieto wyspy: {0}: {1}: {2}'
+  1:
+    audience: CONSOLE
+    text: '&c&lBlad | &7Pominieto wyspy: {0}: {1}: {2}'
 ISLANDS_CHANGE_SUMMARY: '&e&lKomendy | &7Zastosowano &e{6}&7 do {1}/{2} wysp.'
 ISLAND_ALREADY_CLOSED: '&c&lBlad | &7Wyspa jest juz zamknieta dla publicznosci.'
 ISLAND_ALREADY_EXIST: '&c&lBlad | &7Wyspa o tej nazwie juz istnieje.'
