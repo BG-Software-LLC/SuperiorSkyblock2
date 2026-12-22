@@ -263,12 +263,16 @@ public class IslandsDatabaseBridge {
         updateIslandSettingsValue(island, "crop_growth_multiplier", island.getCropGrowthMultiplier());
     }
 
-    public static void saveSpawnerRates(Island island) {
-        updateIslandSettingsValue(island, "spawner_rates_multiplier", island.getSpawnerRatesMultiplier());
+    public static void saveExperienceDrops(Island island) {
+        updateIslandSettingsValue(island, "experience_drops_multiplier", island.getExperienceDropsMultiplier());
     }
 
     public static void saveMobDrops(Island island) {
         updateIslandSettingsValue(island, "mob_drops_multiplier", island.getMobDropsMultiplier());
+    }
+
+    public static void saveSpawnerRates(Island island) {
+        updateIslandSettingsValue(island, "spawner_rates_multiplier", island.getSpawnerRatesMultiplier());
     }
 
     public static void saveBlockLimit(Island island, Key block, int limit) {
@@ -862,7 +866,8 @@ public class IslandsDatabaseBridge {
                         pool.obtain().withNameAndValue("warps_limit", island.getWarpsLimitRaw()),
                         pool.obtain().withNameAndValue("crop_growth_multiplier", island.getCropGrowthRaw()),
                         pool.obtain().withNameAndValue("spawner_rates_multiplier", island.getSpawnerRatesRaw()),
-                        pool.obtain().withNameAndValue("mob_drops_multiplier", island.getMobDropsRaw())
+                        pool.obtain().withNameAndValue("mob_drops_multiplier", island.getMobDropsRaw()),
+                        pool.obtain().withNameAndValue("experience_drops_multiplier", island.getExperienceDropsRaw())
                 );
             }
         });

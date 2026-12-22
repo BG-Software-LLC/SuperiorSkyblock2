@@ -170,6 +170,12 @@ public class PluginEventArgs {
 
     }
 
+    public static class IslandChangeExperienceDrops extends IslandDoActionArgs {
+
+        public double experienceDrops;
+
+    }
+
     public static class IslandChangeGeneratorRate extends IslandDoActionArgs {
 
         public Key block;

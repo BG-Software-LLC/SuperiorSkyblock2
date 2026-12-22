@@ -140,6 +140,7 @@ COMMAND_DESCRIPTION_ADMIN_ADD_EFFECT: Einen Inseleffekt für die Insel eines and
 COMMAND_DESCRIPTION_ADMIN_ADD_ENTITY_CATEGORY_LIMIT: 'Increase entity category limit for another player''s island.'
 COMMAND_DESCRIPTION_ADMIN_ADD_ENTITY_LIMIT: Entity-Limit für die Insel eines anderen
   Spielers erhöhen.
+COMMAND_DESCRIPTION_ADMIN_ADD_EXPERIENCE_DROPS: 'Increase the experience drops multiplier for another player''s island.'
 COMMAND_DESCRIPTION_ADMIN_ADD_GENERATOR: Prozentsatz eines Materials für den Kopfsteinpflaster-Generator
   hinzufügen.
 COMMAND_DESCRIPTION_ADMIN_ADD_MOB_DROPS: Erhöhe den Mob-Drop-Multiplikator für die
@@ -220,6 +221,7 @@ COMMAND_DESCRIPTION_ADMIN_SET_EFFECT: Lege die Inseleffektstufe der Insel eines 
 COMMAND_DESCRIPTION_ADMIN_SET_ENTITY_CATEGORY_LIMIT: 'Set entity category limit for another player''s island.'
 COMMAND_DESCRIPTION_ADMIN_SET_ENTITY_LIMIT: Entity-Limit für die Insel eines anderen
   Spielers festlegen.
+COMMAND_DESCRIPTION_ADMIN_SET_EXPERIENCE_DROPS: 'Set the experience drops multiplier for another player''s island.'
 COMMAND_DESCRIPTION_ADMIN_SET_ISLAND_PREVIEW: 'Set the preview location for an island.'
 COMMAND_DESCRIPTION_ADMIN_SET_LEADER: Übertrage eine Insel an jemand anderen.
 COMMAND_DESCRIPTION_ADMIN_SET_MOB_DROPS: Lege den Mob-Drop-Multiplikator für die Insel
@@ -503,6 +505,7 @@ ISLAND_INFO_ADMIN_ENTITY_CATEGORIES_LIMITS: |-
   &e&lIsland | &7Entity Categories Limits:
   {0}
 ISLAND_INFO_ADMIN_ENTITY_CATEGORIES_LIMITS_LINE: '&e&lIsland | &7  {0}: {1}'
+ISLAND_INFO_ADMIN_EXPERIENCE_MULTIPLIER: '&e&lIsland | &7Experience Multiplier: {0}'
 ISLAND_INFO_ADMIN_GENERATOR_RATES: |-
   &e&lInsel | &7Generator Preise ({1}):
   {0}

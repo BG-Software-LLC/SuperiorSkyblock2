@@ -70,13 +70,18 @@ public class DefaultValuesSection extends SettingsContainerHolder implements Set
     }
 
     @Override
-    public double getSpawnerRates() {
-        return getContainer().defaultSpawnerRates;
+    public double getExperienceDrops() {
+        return getContainer().defaultExperienceDrops;
     }
 
     @Override
     public double getMobDrops() {
         return getContainer().defaultMobDrops;
+    }
+
+    @Override
+    public double getSpawnerRates() {
+        return getContainer().defaultSpawnerRates;
     }
 
     @Override

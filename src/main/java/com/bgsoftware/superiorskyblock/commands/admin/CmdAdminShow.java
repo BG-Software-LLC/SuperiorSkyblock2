@@ -22,6 +22,7 @@ import com.bgsoftware.superiorskyblock.module.BuiltinModules;
 import com.bgsoftware.superiorskyblock.module.upgrades.type.UpgradeTypeBlockLimits;
 import com.bgsoftware.superiorskyblock.module.upgrades.type.UpgradeTypeCropGrowth;
 import com.bgsoftware.superiorskyblock.module.upgrades.type.UpgradeTypeEntityLimits;
+import com.bgsoftware.superiorskyblock.module.upgrades.type.UpgradeTypeExperienceDrops;
 import com.bgsoftware.superiorskyblock.module.upgrades.type.UpgradeTypeIslandEffects;
 import com.bgsoftware.superiorskyblock.module.upgrades.type.UpgradeTypeMobDrops;
 import com.bgsoftware.superiorskyblock.module.upgrades.type.UpgradeTypeSpawnerRates;
@@ -165,14 +166,22 @@ public class CmdAdminShow implements IAdminIslandCommand {
         }
 
         if (isUpgradesModuleEnabled) {
+            // Island spawners multiplier
             if (BuiltinModules.UPGRADES.isUpgradeTypeEnabled(UpgradeTypeSpawnerRates.class)) {
                 collectIslandData(superiorPlayer, locale, island::getSpawnerRatesMultiplier, island::getSpawnerRatesRaw,
                         Message.ISLAND_INFO_ADMIN_SPAWNERS_MULTIPLIER);
             }
 
+            // Island drops multiplier
             if (BuiltinModules.UPGRADES.isUpgradeTypeEnabled(UpgradeTypeMobDrops.class)) {
                 collectIslandData(superiorPlayer, locale, island::getMobDropsMultiplier, island::getMobDropsRaw,
                         Message.ISLAND_INFO_ADMIN_DROPS_MULTIPLIER);
+            }
+
+            // Island experience multiplier
+            if (BuiltinModules.UPGRADES.isUpgradeTypeEnabled(UpgradeTypeExperienceDrops.class)) {
+                collectIslandData(superiorPlayer, locale, island::getExperienceDropsMultiplier, island::getExperienceDropsRaw,
+                        Message.ISLAND_INFO_ADMIN_EXPERIENCE_MULTIPLIER);
             }
 
             // Island crops multiplier

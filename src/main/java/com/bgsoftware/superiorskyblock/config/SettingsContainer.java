@@ -96,8 +96,9 @@ public class SettingsContainer {
     public final int defaultTeamLimit;
     public final int defaultCoopLimit;
     public final int defaultCropGrowth;
-    public final double defaultSpawnerRates;
+    public final double defaultExperienceDrops;
     public final double defaultMobDrops;
+    public final double defaultSpawnerRates;
     public final BigDecimal defaultBankLimit;
     public final Int2IntMapView defaultRoleLimits;
     public final Map<PotionEffectType, Integer> defaultIslandEffects;
@@ -309,8 +310,9 @@ public class SettingsContainer {
         defaultWarpsLimit = Math.max(config.getInt("default-values.warps-limit", 3), IslandUpgradeConstants.NO_LIMIT_VALUE);
         defaultCoopLimit = Math.max(config.getInt("default-values.coop-limit", 8), IslandUpgradeConstants.NO_LIMIT_VALUE);
         defaultCropGrowth = Math.max(config.getInt("default-values.crop-growth", 1), IslandUpgradeConstants.NO_LIMIT_VALUE);
-        defaultSpawnerRates = Math.max(config.getDouble("default-values.spawner-rates", 1D), IslandUpgradeConstants.NO_LIMIT_VALUE);
+        defaultExperienceDrops = Math.max(config.getDouble("default-values.experience-drops", 1D), IslandUpgradeConstants.NO_LIMIT_VALUE);
         defaultMobDrops = Math.max(config.getDouble("default-values.mob-drops", 1D), IslandUpgradeConstants.NO_LIMIT_VALUE);
+        defaultSpawnerRates = Math.max(config.getDouble("default-values.spawner-rates", 1D), IslandUpgradeConstants.NO_LIMIT_VALUE);
         defaultBankLimit = new BigDecimal(config.getString("default-values.bank-limit", "-1")).max(IslandUpgradeConstants.NO_BANK_LIMIT_VALUE);
         defaultRoleLimits = CollectionsFactory.createInt2IntHashMap();
         if (config.isConfigurationSection("default-values.role-limits")) {

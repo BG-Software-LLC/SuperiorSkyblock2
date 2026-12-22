@@ -793,19 +793,20 @@ public class IslandsDeserializer {
 
             Optional<UUID> uuid = islandSettings.getUUID("island");
             if (!uuid.isPresent()) {
-                Log.warn("Cannot load island settings of null island, skipping ");
+                Log.warn("Cannot load island settings for null islands, skipping...");
                 return;
             }
 
             Island.Builder builder = lookupIsland(databaseCache, uuid.get(), "islands_settings");
 
             builder.setIslandSize(islandSettings.getInt("size").orElse(IslandUpgradeConstants.SYNCED_VALUE));
+            builder.setCoopLimit(islandSettings.getInt("coops_limit").orElse(IslandUpgradeConstants.SYNCED_VALUE));
             builder.setTeamLimit(islandSettings.getInt("members_limit").orElse(IslandUpgradeConstants.SYNCED_VALUE));
             builder.setWarpsLimit(islandSettings.getInt("warps_limit").orElse(IslandUpgradeConstants.SYNCED_VALUE));
             builder.setCropGrowth(islandSettings.getDouble("crop_growth_multiplier").orElse((double) IslandUpgradeConstants.SYNCED_VALUE));
-            builder.setSpawnerRates(islandSettings.getDouble("spawner_rates_multiplier").orElse((double) IslandUpgradeConstants.SYNCED_VALUE));
+            builder.setExperienceDrops(islandSettings.getDouble("experience_drops_multiplier").orElse((double) IslandUpgradeConstants.SYNCED_VALUE));
             builder.setMobDrops(islandSettings.getDouble("mob_drops_multiplier").orElse((double) IslandUpgradeConstants.SYNCED_VALUE));
-            builder.setCoopLimit(islandSettings.getInt("coops_limit").orElse(IslandUpgradeConstants.SYNCED_VALUE));
+            builder.setSpawnerRates(islandSettings.getDouble("spawner_rates_multiplier").orElse((double) IslandUpgradeConstants.SYNCED_VALUE));
             builder.setBankLimit(islandSettings.getBigDecimal("bank_limit").orElse(IslandUpgradeConstants.SYNCED_BANK_LIMIT_VALUE));
         });
     }

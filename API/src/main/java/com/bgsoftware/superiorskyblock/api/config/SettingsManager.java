@@ -992,16 +992,22 @@ public interface SettingsManager {
         double getCropGrowth();
 
         /**
-         * The default spawner-rates multiplier for new islands.
-         * Config-path: default-values.spawner-rates
+         * The default experience-drops multiplier for new islands.
+         * Config-path: default-values.experience-drops
          */
-        double getSpawnerRates();
+        double getExperienceDrops();
 
         /**
          * The default mob-drops multiplier for new islands.
          * Config-path: default-values.mob-drops
          */
         double getMobDrops();
+
+        /**
+         * The default spawner-rates multiplier for new islands.
+         * Config-path: default-values.spawner-rates
+         */
+        double getSpawnerRates();
 
         /**
          * The default bank-limit for new islands.

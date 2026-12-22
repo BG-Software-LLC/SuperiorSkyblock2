@@ -19,6 +19,7 @@ import com.bgsoftware.superiorskyblock.api.events.IslandChangeDiscordEvent;
 import com.bgsoftware.superiorskyblock.api.events.IslandChangeEffectLevelEvent;
 import com.bgsoftware.superiorskyblock.api.events.IslandChangeEntityCategoryLimitEvent;
 import com.bgsoftware.superiorskyblock.api.events.IslandChangeEntityLimitEvent;
+import com.bgsoftware.superiorskyblock.api.events.IslandChangeExperienceDropsEvent;
 import com.bgsoftware.superiorskyblock.api.events.IslandChangeGeneratorRateEvent;
 import com.bgsoftware.superiorskyblock.api.events.IslandChangeLevelBonusEvent;
 import com.bgsoftware.superiorskyblock.api.events.IslandChangeMembersLimitEvent;
@@ -145,6 +146,7 @@ import static com.bgsoftware.superiorskyblock.core.events.args.PluginEventArgs.I
 import static com.bgsoftware.superiorskyblock.core.events.args.PluginEventArgs.IslandChangeEffectLevel;
 import static com.bgsoftware.superiorskyblock.core.events.args.PluginEventArgs.IslandChangeEntityCategoryLimit;
 import static com.bgsoftware.superiorskyblock.core.events.args.PluginEventArgs.IslandChangeEntityLimit;
+import static com.bgsoftware.superiorskyblock.core.events.args.PluginEventArgs.IslandChangeExperienceDrops;
 import static com.bgsoftware.superiorskyblock.core.events.args.PluginEventArgs.IslandChangeGeneratorRate;
 import static com.bgsoftware.superiorskyblock.core.events.args.PluginEventArgs.IslandChangeLevelBonus;
 import static com.bgsoftware.superiorskyblock.core.events.args.PluginEventArgs.IslandChangeMembersLimit;
@@ -461,6 +463,18 @@ public abstract class PluginEventType<Args extends PluginEventArgs> extends Even
         public void applyBukkitToPluginEvent(Event bukkitEvent, PluginEvent<IslandChangeEntityLimit> pluginEvent) {
             super.applyBukkitToPluginEvent(bukkitEvent, pluginEvent);
             pluginEvent.getArgs().entityLimit = ((IslandChangeEntityLimitEvent) bukkitEvent).getEntityLimit();
+        }
+    };
+    public static final PluginEventType<IslandChangeExperienceDrops> ISLAND_CHANGE_EXPERIENCE_DROPS_EVENT = new PluginEventType<IslandChangeExperienceDrops>(IslandChangeExperienceDropsEvent.class) {
+        @Override
+        public Event createBukkitEvent(IslandChangeExperienceDrops args) {
+            return new IslandChangeExperienceDropsEvent(args.superiorPlayer, args.island, args.experienceDrops);
+        }
+
+        @Override
+        public void applyBukkitToPluginEvent(Event bukkitEvent, PluginEvent<IslandChangeExperienceDrops> pluginEvent) {
+            super.applyBukkitToPluginEvent(bukkitEvent, pluginEvent);
+            pluginEvent.getArgs().experienceDrops = ((IslandChangeExperienceDropsEvent) bukkitEvent).getExperienceDrops();
         }
     };
     public static final PluginEventType<IslandChangeGeneratorRate> ISLAND_CHANGE_GENERATOR_RATE_EVENT = new PluginEventType<IslandChangeGeneratorRate>(IslandChangeGeneratorRateEvent.class) {

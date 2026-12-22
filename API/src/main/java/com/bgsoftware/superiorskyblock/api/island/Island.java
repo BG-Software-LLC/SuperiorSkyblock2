@@ -2530,6 +2530,25 @@ public interface Island extends Comparable<Island>, IMissionsHolder, IPersistent
     void setCropGrowthMultiplier(double cropGrowth);
 
     /**
+     * Get the experience-drops multiplier for the island.
+     */
+    double getExperienceDropsMultiplier();
+
+    /**
+     * Get the experience-drops multiplier for the island that was set using a command.
+     *
+     * @return The custom multiplier, or -2 if there is no custom multiplier and the multiplier comes from upgrades.
+     */
+    double getExperienceDropsRaw();
+
+    /**
+     * Set the experience-drops multiplier for the island.
+     *
+     * @param experienceDrops The multiplier to set.
+     */
+    void setExperienceDropsMultiplier(double experienceDrops);
+
+    /**
      * Get the mob-drops multiplier for the island.
      */
     double getMobDropsMultiplier();
@@ -3444,6 +3463,10 @@ public interface Island extends Comparable<Island>, IMissionsHolder, IPersistent
 
         int getIslandSize();
 
+        Builder setCoopLimit(int coopLimit);
+
+        int getCoopLimit();
+
         Builder setTeamLimit(int teamLimit);
 
         int getTeamLimit();
@@ -3456,17 +3479,17 @@ public interface Island extends Comparable<Island>, IMissionsHolder, IPersistent
 
         double getCropGrowth();
 
-        Builder setSpawnerRates(double spawnerRates);
+        Builder setExperienceDrops(double experienceDrops);
 
-        double getSpawnerRates();
+        double getExperienceDrops();
 
         Builder setMobDrops(double mobDrops);
 
         double getMobDrops();
 
-        Builder setCoopLimit(int coopLimit);
+        Builder setSpawnerRates(double spawnerRates);
 
-        int getCoopLimit();
+        double getSpawnerRates();
 
         Builder setBankLimit(BigDecimal bankLimit);
 

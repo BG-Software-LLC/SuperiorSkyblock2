@@ -113,8 +113,9 @@ public class IslandBuilderImpl implements Island.Builder {
     public IntValue teamLimit = IntValue.syncedFixed(IslandUpgradeConstants.SYNCED_VALUE);
     public IntValue coopLimit = IntValue.syncedFixed(IslandUpgradeConstants.SYNCED_VALUE);
     public DoubleValue cropGrowth = DoubleValue.syncedFixed(IslandUpgradeConstants.SYNCED_VALUE);
-    public DoubleValue spawnerRates = DoubleValue.syncedFixed(IslandUpgradeConstants.SYNCED_VALUE);
+    public DoubleValue experienceDrops = DoubleValue.syncedFixed(IslandUpgradeConstants.SYNCED_VALUE);
     public DoubleValue mobDrops = DoubleValue.syncedFixed(IslandUpgradeConstants.SYNCED_VALUE);
+    public DoubleValue spawnerRates = DoubleValue.syncedFixed(IslandUpgradeConstants.SYNCED_VALUE);
     public Value<BigDecimal> bankLimit = Value.syncedFixed(IslandUpgradeConstants.SYNCED_BANK_LIMIT_VALUE);
     public BigDecimal balance = BigDecimal.ZERO;
     public long lastInterestTime = System.currentTimeMillis() / 1000;
@@ -703,6 +704,17 @@ public class IslandBuilderImpl implements Island.Builder {
     }
 
     @Override
+    public Island.Builder setCoopLimit(int coopLimit) {
+        this.coopLimit = coopLimit <= IslandUpgradeConstants.SYNCED_VALUE ? IntValue.syncedFixed(coopLimit) : IntValue.fixed(coopLimit);
+        return this;
+    }
+
+    @Override
+    public int getCoopLimit() {
+        return this.coopLimit.get();
+    }
+
+    @Override
     public Island.Builder setTeamLimit(int teamLimit) {
         this.teamLimit = teamLimit <= IslandUpgradeConstants.SYNCED_VALUE ? IntValue.syncedFixed(teamLimit) : IntValue.fixed(teamLimit);
         return this;
@@ -736,17 +748,6 @@ public class IslandBuilderImpl implements Island.Builder {
     }
 
     @Override
-    public Island.Builder setSpawnerRates(double spawnerRates) {
-        this.spawnerRates = spawnerRates <= IslandUpgradeConstants.SYNCED_VALUE ? DoubleValue.syncedFixed(spawnerRates) : DoubleValue.fixed(Math.max(1, spawnerRates));
-        return this;
-    }
-
-    @Override
-    public double getSpawnerRates() {
-        return this.spawnerRates.get();
-    }
-
-    @Override
     public Island.Builder setMobDrops(double mobDrops) {
         this.mobDrops = mobDrops <= IslandUpgradeConstants.SYNCED_VALUE ? DoubleValue.syncedFixed(mobDrops) : DoubleValue.fixed(Math.max(1, mobDrops));
         return this;
@@ -758,14 +759,25 @@ public class IslandBuilderImpl implements Island.Builder {
     }
 
     @Override
-    public Island.Builder setCoopLimit(int coopLimit) {
-        this.coopLimit = coopLimit <= IslandUpgradeConstants.SYNCED_VALUE ? IntValue.syncedFixed(coopLimit) : IntValue.fixed(coopLimit);
+    public Island.Builder setExperienceDrops(double experienceDrops) {
+        this.experienceDrops = experienceDrops <= IslandUpgradeConstants.SYNCED_VALUE ? DoubleValue.syncedFixed(experienceDrops) : DoubleValue.fixed(Math.max(1, experienceDrops));
         return this;
     }
 
     @Override
-    public int getCoopLimit() {
-        return this.coopLimit.get();
+    public double getExperienceDrops() {
+        return this.experienceDrops.get();
+    }
+
+    @Override
+    public Island.Builder setSpawnerRates(double spawnerRates) {
+        this.spawnerRates = spawnerRates <= IslandUpgradeConstants.SYNCED_VALUE ? DoubleValue.syncedFixed(spawnerRates) : DoubleValue.fixed(Math.max(1, spawnerRates));
+        return this;
+    }
+
+    @Override
+    public double getSpawnerRates() {
+        return this.spawnerRates.get();
     }
 
     @Override
