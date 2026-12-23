@@ -33,6 +33,9 @@ public class NMSWorldImpl extends com.bgsoftware.superiorskyblock.nms.v1_18.Abst
 
     private static final ReflectField<LevelTicks<Block>> BLOCK_TICKS = new ReflectField<LevelTicks<Block>>(
             ServerLevel.class, LevelTicks.class, Modifier.PRIVATE | Modifier.FINAL, 1).removeFinal();
+    // The field is private on Spigot and public on Paper, therefore it is looked up by its name.
+    private static final ReflectField<ChunkGenerator> CUSTOM_CHUNK_GENERATOR_DELEGATE = new ReflectField<>(
+            CustomChunkGenerator.class, ChunkGenerator.class, "delegate");
 
     private static boolean alreadyWarned = false;
 
@@ -60,7 +63,7 @@ public class NMSWorldImpl extends com.bgsoftware.superiorskyblock.nms.v1_18.Abst
 
     @Override
     protected ChunkGenerator getChunkGeneratorDelegate(CustomChunkGenerator chunkGenerator) {
-        return chunkGenerator.delegate;
+        return CUSTOM_CHUNK_GENERATOR_DELEGATE.get(chunkGenerator);
     }
 
     @Override
