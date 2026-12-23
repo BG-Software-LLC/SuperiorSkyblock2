@@ -10,7 +10,7 @@ import javax.annotation.Nullable;
 
 public class TimingsWrapper implements ITimings {
 
-    private static final ReflectMethod<Timing> START_TIMING = new ReflectMethod<>(Timing.class, "startTiming", Timing.class);
+    private static final ReflectMethod<Timing> START_TIMING = new ReflectMethod<>(Timing.class, Timing.class, "startTiming");
 
     @Nullable
     private final Timing handle;

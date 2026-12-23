@@ -22,7 +22,7 @@ public class SkinsRestorer14Hook {
 
     private static final ReflectMethod<Object> SKINS_RESTORER_GET_SKIN = new ReflectMethod<>(SkinsRestorerAPI.class, "getSkinData", String.class);
 
-    private static final boolean DIRECT_GET_SKIN_DATA = new ReflectMethod<>(SkinsRestorerAPI.class, "getSkinData", IProperty.class).isValid();
+    private static final boolean DIRECT_GET_SKIN_DATA = new ReflectMethod<>(SkinsRestorerAPI.class, IProperty.class, "getSkinData", String.class).isValid();
 
     private static SuperiorSkyblockPlugin plugin;
 
