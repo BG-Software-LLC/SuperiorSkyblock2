@@ -128,8 +128,10 @@ public class RegionManagerServiceImpl implements RegionManagerService, IService 
             }
         };
         plugin.getSettings().getWorldPermissions().forEach(WORLD_PERMISSIONS_CACHE::addName);
-        LECTERN_PLACE_PERMISSIONS = ProtectionHelper.getBlockPlacePrivileges(ConstantKeys.LECTERN);
-        LECTERN_BREAK_PERMISSIONS = ProtectionHelper.getBlockBreakPrivileges(ConstantKeys.LECTERN);
+        LECTERN_PLACE_PERMISSIONS = ConstantKeys.LECTERN == null ? Collections.emptyList() :
+                ProtectionHelper.getBlockPlacePrivileges(ConstantKeys.LECTERN);
+        LECTERN_BREAK_PERMISSIONS = ConstantKeys.LECTERN == null ? Collections.emptyList() :
+                ProtectionHelper.getBlockBreakPrivileges(ConstantKeys.LECTERN);
     }
 
     @Override
