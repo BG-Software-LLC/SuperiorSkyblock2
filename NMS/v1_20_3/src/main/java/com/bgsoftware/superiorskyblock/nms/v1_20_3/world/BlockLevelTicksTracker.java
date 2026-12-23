@@ -75,7 +75,7 @@ public class BlockLevelTicksTracker extends LevelTicks<Block> {
     }
 
     private static boolean isPositionTickingWithEntitiesLoadedSpigot(ServerLevel serverLevel, long chunkPos) {
-        return serverLevel.areEntitiesLoaded(chunkPos) && serverLevel.chunkSource.isPositionTicking(chunkPos);
+        return serverLevel.areEntitiesLoaded(chunkPos) && serverLevel.getChunkSource().isPositionTicking(chunkPos);
     }
 
     private static boolean isPositionTickingWithEntitiesLoadedPaper(ServerLevel serverLevel, long chunkPos) {

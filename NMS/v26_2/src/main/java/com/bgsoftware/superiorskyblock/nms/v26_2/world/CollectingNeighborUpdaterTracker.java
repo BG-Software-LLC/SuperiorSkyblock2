@@ -1,5 +1,6 @@
 package com.bgsoftware.superiorskyblock.nms.v26_2.world;
 
+import com.bgsoftware.common.reflection.ReflectMethod;
 import com.bgsoftware.superiorskyblock.SuperiorSkyblockPlugin;
 import com.bgsoftware.superiorskyblock.platform.event.GameEvent;
 import com.bgsoftware.superiorskyblock.platform.event.GameEventPriority;
@@ -13,11 +14,15 @@ import net.minecraft.world.level.block.Block;
 import net.minecraft.world.level.block.entity.BlockEntity;
 import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.level.redstone.CollectingNeighborUpdater;
+import org.bukkit.World;
 import org.bukkit.craftbukkit.block.CraftBlock;
+import org.bukkit.craftbukkit.block.CraftBlockState;
 import org.bukkit.craftbukkit.block.CraftBlockStates;
 
 public class CollectingNeighborUpdaterTracker extends CollectingNeighborUpdater {
 
+    private static final ReflectMethod<CraftBlockState> BLOCK_STATE_CREATE = new ReflectMethod<>(
+            CraftBlockStates.class, "getBlockState", World.class, BlockPos.class, BlockState.class, BlockEntity.class);
     private static final SuperiorSkyblockPlugin plugin = SuperiorSkyblockPlugin.getPlugin();
 
     private final Level level;
@@ -42,7 +47,10 @@ public class CollectingNeighborUpdaterTracker extends CollectingNeighborUpdater 
             // Block was changed, let's call an update
             GameEventArgs.BlockUpdateShapeEvent blockUpdateShapeEvent = new GameEventArgs.BlockUpdateShapeEvent();
             blockUpdateShapeEvent.block = CraftBlock.at(this.level, pos);
-            blockUpdateShapeEvent.oldState = CraftBlockStates.getBlockState(blockUpdateShapeEvent.block.getWorld(), pos, oldState, oldBlockEntity);
+            blockUpdateShapeEvent.oldState = BLOCK_STATE_CREATE.invoke(null, blockUpdateShapeEvent.block.getWorld(), pos, oldState, oldBlockEntity);
+            if (blockUpdateShapeEvent.oldState == null)
+                return;
+
             GameEvent<GameEventArgs.BlockUpdateShapeEvent> gameEvent = GameEventType.BLOCK_UPDATE_SHAPE_EVENT.createEvent(blockUpdateShapeEvent);
             plugin.getGameEventsDispatcher().onGameEvent(gameEvent, GameEventPriority.MONITOR);
         }

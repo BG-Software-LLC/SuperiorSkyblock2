@@ -47,7 +47,7 @@ public class BlockTickListServerTracker {
     }
 
     private static void tick(WorldServer worldServer, NextTickListEntry<Block> nextTickData) {
-        BlockPosition blockPosition = nextTickData.getPosition();
+        BlockPosition blockPosition = nextTickData.a;
         IBlockData blockState = worldServer.getType(blockPosition);
         if (blockState.a(nextTickData.b())) {
             IBlockData oldData = worldServer.getType(blockPosition);

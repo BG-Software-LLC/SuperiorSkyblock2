@@ -8,7 +8,6 @@ import com.bgsoftware.superiorskyblock.platform.event.GameEventPriority;
 import com.bgsoftware.superiorskyblock.platform.event.GameEventType;
 import com.bgsoftware.superiorskyblock.platform.event.args.GameEventArgs;
 import net.minecraft.core.BlockPos;
-import net.minecraft.server.level.ChunkHolder;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.world.level.block.Block;
 import net.minecraft.world.level.block.entity.BlockEntity;
@@ -73,8 +72,7 @@ public class BlockLevelTicksTracker extends LevelTicks<Block> {
     }
 
     private static boolean isPositionTickingWithEntitiesLoaded(ServerLevel serverLevel, long chunkPos) {
-        ChunkHolder chunkHolder = serverLevel.chunkSource.chunkMap.getVisibleChunkIfPresent(chunkPos);
-        return chunkHolder != null && chunkHolder.isTickingReady() && serverLevel.areEntitiesLoaded(chunkPos);
+        return serverLevel.getChunkSource().isPositionTicking(chunkPos) && serverLevel.areEntitiesLoaded(chunkPos);
     }
 
 }
