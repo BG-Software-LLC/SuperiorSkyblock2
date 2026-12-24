@@ -244,8 +244,9 @@ public class SettingsContainer {
     public final boolean countEntitiesAsBlocks;
     public final boolean chatSigningSupport;
     public final int commandsPerPage;
-    public final boolean helpOnNoPermission;
     public final boolean helpOnInvalidCommand;
+    public final boolean helpOnNoPermission;
+    public final boolean patchBackportModule;
     public final boolean cacheSchematics;
     public final BlockCategoriesSection blockCategories;
     public final EntityCategoriesSection entityCategories;
@@ -628,6 +629,7 @@ public class SettingsContainer {
         commandsPerPage = config.getInt("commands-per-page", 7);
         helpOnInvalidCommand = config.getBoolean("help-on-invalid-command", true);
         helpOnNoPermission = config.getBoolean("help-on-no-permission", false);
+        patchBackportModule = config.getBoolean("patch-backport-module", true);
         cacheSchematics = config.getBoolean("cache-schematics", true);
         blockCategories = loadBlockCategories(plugin);
         entityCategories = loadEntityCategories(plugin);
@@ -725,7 +727,7 @@ public class SettingsContainer {
 
     private List<ClearAction> loadClearActions(List<String> clearActionsNames) {
         List<ClearAction> clearActions = new LinkedList<>();
-        for(String clearAction : clearActionsNames) {
+        for (String clearAction : clearActionsNames) {
             ClearAction loadedClearAction = ClearAction.getByNameOrNull(clearAction);
             if (loadedClearAction == null) {
                 Log.warnFromFile("config.yml", "Invalid clear action ", clearAction + ", skipping...");

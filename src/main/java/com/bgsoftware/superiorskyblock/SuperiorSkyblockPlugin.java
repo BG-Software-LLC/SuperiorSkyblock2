@@ -21,6 +21,7 @@ import com.bgsoftware.superiorskyblock.config.SettingsManagerImpl;
 import com.bgsoftware.superiorskyblock.core.ObjectsPools;
 import com.bgsoftware.superiorskyblock.core.PluginLoadingStage;
 import com.bgsoftware.superiorskyblock.core.PluginReloadReason;
+import com.bgsoftware.superiorskyblock.core.backport.PatchBackportDownloader;
 import com.bgsoftware.superiorskyblock.core.database.DataManager;
 import com.bgsoftware.superiorskyblock.core.engine.EnginesFactory;
 import com.bgsoftware.superiorskyblock.core.engine.NashornEngineDownloader;
@@ -322,6 +323,10 @@ public class SuperiorSkyblockPlugin extends JavaPlugin implements SuperiorSkyblo
                     }
                 }
             }, 1L);
+
+            if (settingsHandler.isPatchBackportModule()) {
+                PatchBackportDownloader.downloadBackport(this);
+            }
 
             PluginEventsFactory.callPluginInitializedEvent();
 

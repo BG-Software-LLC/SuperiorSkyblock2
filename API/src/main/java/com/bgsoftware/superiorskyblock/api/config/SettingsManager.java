@@ -800,6 +800,12 @@ public interface SettingsManager {
     boolean isHelpOnNoPermission();
 
     /**
+     * Whether to download the patch backport module on every startup from remote.
+     * Config-path: patch-backport-module
+     */
+    boolean isPatchBackportModule();
+
+    /**
      * Whether the plugin should cache schematics for faster placement of schematics.
      * Config-path: cache-schematics
      */

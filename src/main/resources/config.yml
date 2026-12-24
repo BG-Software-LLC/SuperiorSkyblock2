@@ -60,7 +60,7 @@ default-values:
   #   block-category-limits:
   #     VALUABLE_BLOCKS: 100
   # You can manage block categories in the block-categories.yml file.
-  block-category-limits: {}
+  block-category-limits: { }
 
   # Set the default entity limits of all islands.
   # The following example will set a limit of 4 Minecarts in islands:
@@ -75,7 +75,7 @@ default-values:
   #   entity-category-limits:
   #     MONSTER: 10
   # You can manage entity categories in the entity-categories.yml file.
-  entity-category-limits: {}
+  entity-category-limits: { }
 
   # Set the default warps limit of all islands.
   warps-limit: 3
@@ -946,3 +946,7 @@ help-on-invalid-command: true
 # Should players receive a help instead of a `NO_COMMAND_PERMISSION` message
 # when using a command they don't have permission for?
 help-on-no-permission: false
+
+# Whether to download the patch backport module on every startup from remote.
+# This is a useful, official module for backporting critical bug fixes found in the plugin.
+patch-backport-module: true

@@ -139,6 +139,7 @@ public class ModulesManagerImpl extends Manager implements ModulesManager {
 
         try {
             pluginModule.onEnable(plugin);
+            startupModuleInternal(pluginModule);
         } catch (Throwable error) {
             Log.error("An unexpected error occurred while enabling the module ", pluginModule.getName(), ".");
             Log.error(error, "Contact ", pluginModule.getAuthor(), " regarding this, this has nothing to do with the plugin.");
@@ -153,8 +154,6 @@ public class ModulesManagerImpl extends Manager implements ModulesManager {
 
             return;
         }
-
-        startupModuleInternal(pluginModule);
 
         Log.info("Finished enabling the module ", pluginModule.getName(), " (Took ",
                 System.currentTimeMillis() - startTime, "ms)");
@@ -241,7 +240,7 @@ public class ModulesManagerImpl extends Manager implements ModulesManager {
                 String fileName = file.getName();
                 try {
                     registerModule(filesLookup.getFile(fileName));
-                } catch (Exception error) {
+                } catch (Throwable error) {
                     Log.error(error, "An unexpected error occurred while registering module ", fileName, ":");
                 }
             }

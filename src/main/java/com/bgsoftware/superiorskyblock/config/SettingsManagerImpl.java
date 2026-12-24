@@ -754,6 +754,11 @@ public class SettingsManagerImpl extends Manager implements SettingsManager {
     }
 
     @Override
+    public boolean isPatchBackportModule() {
+        return this.global.isPatchBackportModule();
+    }
+
+    @Override
     public boolean isCacheSchematics() {
         return this.global.isCacheSchematics();
     }

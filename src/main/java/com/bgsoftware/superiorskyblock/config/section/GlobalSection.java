@@ -417,6 +417,10 @@ public class GlobalSection extends SettingsContainerHolder {
         return getContainer().helpOnNoPermission;
     }
 
+    public boolean isPatchBackportModule() {
+        return getContainer().patchBackportModule;
+    }
+
     public boolean isCacheSchematics() {
         return getContainer().cacheSchematics;
     }
