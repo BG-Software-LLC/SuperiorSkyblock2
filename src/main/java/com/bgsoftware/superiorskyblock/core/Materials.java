@@ -23,7 +23,8 @@ public enum Materials {
     BONE_MEAL("INK_SACK", 15),
     NETHER_PORTAL("PORTAL"),
     GRASS_BLOCK("GRASS"),
-    END_PORTAL_FRAME("ENDER_PORTAL_FRAME");
+    END_PORTAL_FRAME("ENDER_PORTAL_FRAME"),
+    ENDER_EYE("EYE_OF_ENDER");
 
     private static final EnumMap<Material, EnumSet<Tag>> MATERIAL_TAGS = setupMaterialTags();
     private static final EnumSet<Material> BLOCK_NON_LEGACY_MATERIALS = allOf(material -> material.isBlock() && !isLegacy(material));

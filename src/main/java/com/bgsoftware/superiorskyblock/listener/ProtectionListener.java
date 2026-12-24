@@ -117,6 +117,9 @@ public class ProtectionListener extends AbstractGameEventListener {
         if (handleBedPlace(e)) {
             return;
         }
+        if (handleEnderEyePlace(e)) {
+            return;
+        }
         if (handleBrushUse(e)) {
             return;
         }
@@ -158,6 +161,30 @@ public class ProtectionListener extends AbstractGameEventListener {
         ItemStack usedItem = e.getArgs().usedItem;
 
         if (action != Action.RIGHT_CLICK_BLOCK || usedItem == null || !Materials.isBed(usedItem.getType())) {
+            return false;
+        }
+
+        SuperiorPlayer superiorPlayer = plugin.getPlayers().getSuperiorPlayer(e.getArgs().player);
+        InteractionResult interactionResult = this.regionManagerService.get().handleBlockPlace(superiorPlayer,
+                e.getArgs().clickedBlock);
+
+        if (ProtectionHelper.shouldPreventInteraction(interactionResult, superiorPlayer, true)) {
+            e.setCancelled();
+            return true;
+        }
+
+        return false;
+    }
+
+    // Completing an end portal drops the blocks inside its frame before BlockPlaceEvent is fired. Cancelling that event
+    // restores the blocks but keeps the drops, so the eye must be prevented before it is placed.
+    private boolean handleEnderEyePlace(GameEvent<GameEventArgs.PlayerInteractEvent> e) {
+        Action action = e.getArgs().action;
+        ItemStack usedItem = e.getArgs().usedItem;
+
+        if (action != Action.RIGHT_CLICK_BLOCK || usedItem == null ||
+                usedItem.getType() != Materials.ENDER_EYE.toBukkitType() ||
+                e.getArgs().clickedBlock.getType() != Materials.END_PORTAL_FRAME.toBukkitType()) {
             return false;
         }
 

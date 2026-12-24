@@ -97,7 +97,8 @@ public class UpgradeTypeBlockLimits implements IUpgradeType {
             Material clickedBlockType = e.getClickedBlock().getType();
 
             if ((plugin.getSettings().isCountEntitiesAsBlocks() && onEntityWithBlockPlaceInternal(e, clickedBlockType, handItem))
-                    || onSpawnerChangeInternal(e, clickedBlockType, handItem)) {
+                    || onSpawnerChangeInternal(e, clickedBlockType, handItem)
+                    || onEnderEyePlaceInternal(e, clickedBlockType, handItem)) {
                 e.setCancelled(true);
             }
         }
@@ -117,6 +118,31 @@ public class UpgradeTypeBlockLimits implements IUpgradeType {
                             blockKey.getValue().getGlobalKey()));
                     return true;
                 }
+            }
+
+            return false;
+        }
+
+        // Cancelling BlockPlaceEvent of the eye that completes an end portal duplicates the blocks inside its frame,
+        // so the limit must be checked before the eye is placed.
+        private boolean onEnderEyePlaceInternal(PlayerInteractEvent e, Material clickedBlockType, ItemStack handItem) {
+            if (clickedBlockType != Materials.END_PORTAL_FRAME.toBukkitType() ||
+                    handItem.getType() != Materials.ENDER_EYE.toBukkitType())
+                return false;
+
+            Island island;
+            try (ObjectsPools.Wrapper<Location> wrapper = ObjectsPools.LOCATION.obtain()) {
+                island = plugin.getGrid().getIslandAt(e.getClickedBlock().getLocation(wrapper.getHandle()));
+            }
+
+            if (island == null)
+                return false;
+
+            Key blockKey = Keys.of(e.getClickedBlock());
+
+            if (island.hasReachedBlockLimit(blockKey)) {
+                Message.REACHED_BLOCK_LIMIT.send(e.getPlayer(), Formatters.CAPITALIZED_FORMATTER.format(blockKey.toString()));
+                return true;
             }
 
             return false;
