@@ -218,6 +218,8 @@ public class PlaceholdersServiceImpl implements PlaceholdersService, IService {
                             island.getDiscord())
                     .put("drops_multiplier", (island, superiorPlayer) ->
                             String.valueOf(island.getMobDropsMultiplier()))
+                    .put("experience_multiplier", (island, superiorPlayer) ->
+                            String.valueOf(island.getExperienceDropsMultiplier()))
                     .put("home", (island, superiorPlayer) -> {
                         WorldInfo worldInfo = getDefaultWorldInfo(island);
                         WorldPosition homePosition = island.getIslandHomePosition(worldInfo.getDimension());
@@ -296,6 +298,8 @@ public class PlaceholdersServiceImpl implements PlaceholdersService, IService {
                             String.valueOf(island.getCropGrowthRaw()))
                     .put("raw_drops_multiplier", (island, superiorPlayer) ->
                             String.valueOf(island.getMobDropsRaw()))
+                    .put("raw_experience_multiplier", (island, superiorPlayer) ->
+                            String.valueOf(island.getExperienceDropsRaw()))
                     .put("raw_level", (island, superiorPlayer) ->
                             Formatters.NUMBER_FORMATTER.format(island.getRawLevel()))
                     .put("raw_level_format", (island, superiorPlayer) ->
