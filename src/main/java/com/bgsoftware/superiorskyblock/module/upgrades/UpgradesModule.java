@@ -24,6 +24,7 @@ import com.bgsoftware.superiorskyblock.core.key.Keys;
 import com.bgsoftware.superiorskyblock.core.key.category.KeyCategoryId;
 import com.bgsoftware.superiorskyblock.core.key.map.KeyMaps;
 import com.bgsoftware.superiorskyblock.core.key.set.KeySets;
+import com.bgsoftware.superiorskyblock.core.logging.Log;
 import com.bgsoftware.superiorskyblock.core.value.Value;
 import com.bgsoftware.superiorskyblock.island.upgrade.IslandUpgradeConstants;
 import com.bgsoftware.superiorskyblock.island.upgrade.SUpgrade;
@@ -171,9 +172,9 @@ public class UpgradesModule extends BuiltinModule<UpgradesModule.Configuration> 
     }
 
     @Override
-    protected Configuration createConfigFile(CommentedConfiguration config) {
+    protected Configuration createConfigFile(File configFile, CommentedConfiguration config) {
         this.classToUpgrade.clear();
-        Configuration configuration = new Configuration(config);
+        Configuration configuration = new Configuration(configFile.getName(), config);
         for (IUpgradeType enabledUpgrade : configuration.enabledUpgrades) {
             this.classToUpgrade.put(enabledUpgrade.getClass(), enabledUpgrade);
         }
@@ -205,7 +206,7 @@ public class UpgradesModule extends BuiltinModule<UpgradesModule.Configuration> 
         private final KeySet mobDropsWhitelistedEntities;
         private final KeySet mobDropsBlacklistedEntities;
 
-        Configuration(CommentedConfiguration config) {
+        Configuration(String fileName, CommentedConfiguration config) {
             this.enabled = config.getBoolean("enabled", true);
 
             this.cropGrowthInterval = config.getInt("crop-growth.interval", 5);
@@ -220,7 +221,9 @@ public class UpgradesModule extends BuiltinModule<UpgradesModule.Configuration> 
                 UpgradeTypeExperienceDrops.SpawnReason spawnReason = EnumHelper.getEnum(
                         UpgradeTypeExperienceDrops.SpawnReason.class, spawnReasonName.toUpperCase(Locale.ENGLISH));
 
-                if (spawnReason != null) {
+                if (spawnReason == null) {
+                    Log.warnFromFile(fileName, "Invalid experience-drops spawn reason `" + spawnReasonName + "`, skipping...");
+                } else {
                     this.experienceDropsWhitelistedSpawnReasons.add(spawnReason);
                 }
             }
@@ -230,7 +233,9 @@ public class UpgradesModule extends BuiltinModule<UpgradesModule.Configuration> 
                 UpgradeTypeExperienceDrops.SpawnReason spawnReason = EnumHelper.getEnum(
                         UpgradeTypeExperienceDrops.SpawnReason.class, spawnReasonName.toUpperCase(Locale.ENGLISH));
 
-                if (spawnReason != null) {
+                if (spawnReason == null) {
+                    Log.warnFromFile(fileName, "Invalid experience-drops spawn reason `" + spawnReasonName + "`, skipping...");
+                } else {
                     this.experienceDropsBlacklistedSpawnReasons.add(spawnReason);
                 }
             }

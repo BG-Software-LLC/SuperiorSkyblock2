@@ -109,7 +109,7 @@ public abstract class BuiltinModule<T extends IModuleConfiguration> extends Plug
         }
 
 
-        this.configuration = createConfigFile(config);
+        this.configuration = createConfigFile(configFile, config);
     }
 
     protected ModuleLogger logger() {
@@ -124,7 +124,7 @@ public abstract class BuiltinModule<T extends IModuleConfiguration> extends Plug
         return isInitialized() && this.configuration != null && this.configuration.isEnabled();
     }
 
-    protected abstract T createConfigFile(CommentedConfiguration config);
+    protected abstract T createConfigFile(File configFile, CommentedConfiguration config);
 
     protected String[] getIgnoredSections() {
         return new String[0];

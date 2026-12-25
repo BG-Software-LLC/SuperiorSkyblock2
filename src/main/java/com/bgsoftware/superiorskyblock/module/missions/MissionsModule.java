@@ -114,7 +114,7 @@ public class MissionsModule extends BuiltinModule<MissionsModule.Configuration> 
     }
 
     @Override
-    protected Configuration createConfigFile(CommentedConfiguration config) {
+    protected Configuration createConfigFile(File unused, CommentedConfiguration config) {
         return new Configuration(config);
     }
 
