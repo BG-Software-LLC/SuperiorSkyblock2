@@ -1,8 +1,11 @@
 package com.bgsoftware.superiorskyblock.module.upgrades.type;
 
+import com.bgsoftware.common.annotations.Nullable;
+import com.bgsoftware.common.reflection.ReflectMethod;
 import com.bgsoftware.superiorskyblock.SuperiorSkyblockPlugin;
 import com.bgsoftware.superiorskyblock.api.island.Island;
 import com.bgsoftware.superiorskyblock.commands.ISuperiorCommand;
+import com.bgsoftware.superiorskyblock.core.EnumHelper;
 import com.bgsoftware.superiorskyblock.core.ObjectsPools;
 import com.bgsoftware.superiorskyblock.core.collections.AutoRemovalCollection;
 import com.bgsoftware.superiorskyblock.module.BuiltinModules;
@@ -19,8 +22,10 @@ import org.bukkit.event.EventHandler;
 import org.bukkit.event.EventPriority;
 import org.bukkit.event.Listener;
 import org.bukkit.event.block.BlockBreakEvent;
+import org.bukkit.event.block.BlockExpEvent;
 import org.bukkit.event.entity.EntityBreedEvent;
 import org.bukkit.event.entity.EntityDeathEvent;
+import org.bukkit.event.entity.EntityEvent;
 import org.bukkit.event.entity.EntitySpawnEvent;
 import org.bukkit.event.entity.ExpBottleEvent;
 import org.bukkit.event.inventory.FurnaceExtractEvent;
@@ -36,9 +41,13 @@ import java.util.EnumSet;
 import java.util.LinkedList;
 import java.util.List;
 import java.util.Optional;
+import java.util.UUID;
 import java.util.concurrent.TimeUnit;
 
 public class UpgradeTypeExperienceDrops implements IUpgradeType {
+
+    @Nullable
+    private static final Material GRINDSTONE = EnumHelper.getEnum(Material.class, "GRINDSTONE");
 
     private final SuperiorSkyblockPlugin plugin;
 
@@ -55,6 +64,7 @@ public class UpgradeTypeExperienceDrops implements IUpgradeType {
         }
         if (canMultiplyDrops(SpawnReason.BREED)) {
             checkEntityBreedListener().ifPresent(listeners::add);
+            checkEntityFertilizeEggListener().ifPresent(listeners::add);
         }
         if (canMultiplyDrops(SpawnReason.ENTITY_DEATH)) {
             listeners.add(new EntityDeathListener());
@@ -64,6 +74,7 @@ public class UpgradeTypeExperienceDrops implements IUpgradeType {
         }
         if (canMultiplyDrops(SpawnReason.FURNACE)) {
             listeners.add(new FurnaceExtractListener());
+            listeners.add(new FurnaceBreakListener());
         }
         if (canMultiplyDrops(SpawnReason.FISHING)) {
             listeners.add(new PlayerFishListener());
@@ -84,6 +95,15 @@ public class UpgradeTypeExperienceDrops implements IUpgradeType {
         try {
             Class.forName("org.bukkit.event.entity.EntityBreedEvent");
             return Optional.of(new EntityBreedListener());
+        } catch (ClassNotFoundException error) {
+            return Optional.empty();
+        }
+    }
+
+    private Optional<Listener> checkEntityFertilizeEggListener() {
+        try {
+            Class<?> eventClass = Class.forName("io.papermc.paper.event.entity.EntityFertilizeEggEvent");
+            return Optional.of(new EntityFertilizeEggListener(eventClass.asSubclass(EntityEvent.class)));
         } catch (ClassNotFoundException error) {
             return Optional.empty();
         }
@@ -154,6 +174,35 @@ public class UpgradeTypeExperienceDrops implements IUpgradeType {
 
     }
 
+    // Animals that lay eggs do not call EntityBreedEvent. Paper calls EntityFertilizeEggEvent for them instead.
+    private class EntityFertilizeEggListener implements Listener {
+
+        private final ReflectMethod<Integer> getExperience;
+        private final ReflectMethod<Void> setExperience;
+
+        EntityFertilizeEggListener(Class<? extends EntityEvent> eventClass) {
+            this.getExperience = new ReflectMethod<>(eventClass, "getExperience");
+            this.setExperience = new ReflectMethod<>(eventClass, "setExperience", int.class);
+            plugin.getServer().getPluginManager().registerEvent(eventClass, this, EventPriority.HIGHEST,
+                    (listener, event) -> onEntityFertilizeEgg((EntityEvent) event), plugin, true);
+        }
+
+        private void onEntityFertilizeEgg(EntityEvent e) {
+            int experience = getExperience.invoke(e);
+
+            if (experience == 0) {
+                return;
+            }
+
+            tryMultipleExperience(e, (event, location) -> {
+                return event.getEntity().getLocation(location);
+            }, (event, multiplier) -> {
+                setExperience.invoke(event, (int) Math.floor(experience * multiplier));
+            });
+        }
+
+    }
+
     private class EntityDeathListener implements Listener {
 
         @EventHandler(priority = EventPriority.HIGHEST, ignoreCancelled = true)
@@ -205,6 +254,25 @@ public class UpgradeTypeExperienceDrops implements IUpgradeType {
 
     }
 
+    private class FurnaceBreakListener implements Listener {
+
+        @EventHandler(priority = EventPriority.HIGHEST)
+        public void onFurnaceBreak(BlockExpEvent e) {
+            // BlockBreakEvent and FurnaceExtractEvent extend BlockExpEvent, and are handled by their own listeners.
+            // Paper also calls BlockExpEvent for grindstones, which should not be multiplied.
+            if (e.getClass() != BlockExpEvent.class || e.getExpToDrop() == 0 || e.getBlock().getType() == GRINDSTONE) {
+                return;
+            }
+
+            tryMultipleExperience(e, (event, location) -> {
+                return event.getBlock().getLocation(location);
+            }, (event, multiplier) -> {
+                event.setExpToDrop((int) Math.floor(event.getExpToDrop() * multiplier));
+            });
+        }
+
+    }
+
     private class PlayerFishListener implements Listener {
 
         @EventHandler(priority = EventPriority.HIGHEST, ignoreCancelled = true)
@@ -227,6 +295,9 @@ public class UpgradeTypeExperienceDrops implements IUpgradeType {
 
         private final Collection<Location> pendingVillagerTradeDrops =
                 AutoRemovalCollection.newArrayList(5L * 50, TimeUnit.MILLISECONDS);
+        // Some Paper versions call EntitySpawnEvent twice for the same experience orb.
+        private final Collection<UUID> handledExperienceOrbs =
+                AutoRemovalCollection.newHashSet(5L * 50, TimeUnit.MILLISECONDS);
 
         @EventHandler(priority = EventPriority.HIGHEST, ignoreCancelled = true)
         public void onEntitySpawn(EntitySpawnEvent e) {
@@ -253,7 +324,7 @@ public class UpgradeTypeExperienceDrops implements IUpgradeType {
 
             double experienceDropsMultiplier = island.getExperienceDropsMultiplier();
 
-            if (experienceDropsMultiplier > 1) {
+            if (experienceDropsMultiplier > 1 && handledExperienceOrbs.add(experienceOrb.getUniqueId())) {
                 experienceOrb.setExperience((int) Math.floor(experienceOrb.getExperience() * experienceDropsMultiplier));
             }
         }
