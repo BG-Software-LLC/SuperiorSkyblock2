@@ -20,6 +20,9 @@ public class MissionData {
     private final String missionName;
     private final List<ItemStack> itemRewards = new LinkedList<>();
     private final List<String> commandRewards = new LinkedList<>();
+    private final boolean hasRepeatRewards;
+    private final List<ItemStack> repeatItemRewards = new LinkedList<>();
+    private final List<String> repeatCommandRewards = new LinkedList<>();
     private final boolean autoReward;
     private final boolean islandMission;
     private final boolean disbandReset;
@@ -44,19 +47,13 @@ public class MissionData {
         this.leaveReset = section.getBoolean("leave-reset", false);
         this.resetAmount = section.getInt("reset-amount", 1);
         this.resetAfterFinish = section.getBoolean("reset-after-finish", true);
-
-        if (section.isConfigurationSection("rewards.items")) {
-            for (String key : section.getConfigurationSection("rewards.items").getKeys(false)) {
-                TemplateItem templateItem = MenuParserUtils.getItemStack("config.yml", section.getConfigurationSection("rewards.items." + key));
-                if (templateItem != null) {
-                    ItemStack itemStack = templateItem.build();
-                    itemStack.setAmount(section.getInt("rewards.items." + key + ".amount", 1));
-                    this.itemRewards.add(itemStack);
-                }
-            }
-        }
-
+        loadItemRewards(section, "rewards.items", this.itemRewards);
         this.commandRewards.addAll(section.getStringList("rewards.commands"));
+        this.hasRepeatRewards = section.isConfigurationSection("repeat-rewards");
+        if (this.hasRepeatRewards) {
+            loadItemRewards(section, "repeat-rewards.items", this.repeatItemRewards);
+            this.repeatCommandRewards.addAll(section.getStringList("repeat-rewards.commands"));
+        }
 
         String missionFilePath = "modules/missions/categories/" + missionCategoryName + "/" + this.missionName + ".yml";
 
@@ -64,6 +61,21 @@ public class MissionData {
         this.canComplete = MenuParserUtils.getItemStack(missionFilePath, section.getConfigurationSection("icons.can-complete"));
         this.locked = MenuParserUtils.getItemStack(missionFilePath, section.getConfigurationSection("icons.locked"));
         this.completed = MenuParserUtils.getItemStack(missionFilePath, section.getConfigurationSection("icons.completed"));
+    }
+
+    private void loadItemRewards(ConfigurationSection section, String path, List<ItemStack> list) {
+        if (!section.isConfigurationSection(path)) {
+            return;
+        }
+
+        for (String key : section.getConfigurationSection(path).getKeys(false)) {
+            TemplateItem templateItem = MenuParserUtils.getItemStack("config.yml",
+                    section.getConfigurationSection(path + "." + key));
+
+            if (templateItem != null) {
+                list.add(templateItem.build());
+            }
+        }
     }
 
     public boolean isAutoReward() {
@@ -80,6 +92,14 @@ public class MissionData {
 
     public List<String> getCommandRewards() {
         return Collections.unmodifiableList(commandRewards);
+    }
+
+    public List<ItemStack> getRepeatItemRewards() {
+        return this.hasRepeatRewards ? Collections.unmodifiableList(this.repeatItemRewards) : getItemRewards();
+    }
+
+    public List<String> getRepeatCommandRewards() {
+        return this.hasRepeatRewards ? Collections.unmodifiableList(this.repeatCommandRewards) : getCommandRewards();
     }
 
     public int getIndex() {

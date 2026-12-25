@@ -321,13 +321,20 @@ public class MissionsManagerImpl extends Manager implements MissionsManager {
             }
         }
 
+        int amountMissionCompleted = missionsHolder.getAmountMissionCompleted(mission);
+
         List<ItemStack> itemRewards = new ArrayList<>();
         List<String> commandRewards;
 
         //noinspection SynchronizationOnLocalVariableOrMethodParameter
         synchronized (missionData) {
-            missionData.getItemRewards().forEach(itemStack -> itemRewards.add(itemStack.clone()));
-            commandRewards = new LinkedList<>(missionData.getCommandRewards());
+            if (amountMissionCompleted > 0) {
+                missionData.getRepeatItemRewards().forEach(itemStack -> itemRewards.add(itemStack.clone()));
+                commandRewards = new LinkedList<>(missionData.getRepeatCommandRewards());
+            } else {
+                missionData.getItemRewards().forEach(itemStack -> itemRewards.add(itemStack.clone()));
+                commandRewards = new LinkedList<>(missionData.getCommandRewards());
+            }
         }
 
         PluginEvent<PluginEventArgs.MissionComplete> event = PluginEventsFactory.callMissionCompleteEvent(
