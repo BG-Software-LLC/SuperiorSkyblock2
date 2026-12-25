@@ -25,6 +25,7 @@ import com.bgsoftware.superiorskyblock.core.database.loader.sql.upgrade.v0.deser
 import com.bgsoftware.superiorskyblock.core.database.loader.sql.upgrade.v0.deserializer.JsonDeserializer;
 import com.bgsoftware.superiorskyblock.core.database.loader.sql.upgrade.v0.deserializer.MultipleDeserializer;
 import com.bgsoftware.superiorskyblock.core.database.loader.sql.upgrade.v0.deserializer.RawDeserializer;
+import com.bgsoftware.superiorskyblock.core.database.loader.sql.upgrade.v3.DatabaseUpgrade_V3;
 import com.bgsoftware.superiorskyblock.core.database.sql.DBSession;
 import com.bgsoftware.superiorskyblock.core.database.sql.ResultSetMapBridge;
 import com.bgsoftware.superiorskyblock.core.logging.Log;
@@ -199,7 +200,7 @@ public class DatabaseConverter {
         }
 
         try {
-            DBSession.execute(playersMissionsTransaction, playersSettingsTransaction).get();
+            DBSession.execute(playersTransaction, playersMissionsTransaction, playersSettingsTransaction).get();
         } catch (InterruptedException | ExecutionException error) {
             error.printStackTrace();
         }
@@ -211,7 +212,9 @@ public class DatabaseConverter {
         Log.info("[Database-Converter] Converting islands...");
 
         CustomSQLDatabaseTransaction islandsTransaction = new CustomSQLDatabaseTransaction(
-                "REPLACE INTO {prefix}islands VALUES(?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?)");
+                "REPLACE INTO {prefix}islands (uuid,owner,center,creation_time,island_type,discord,paypal,worth_bonus," +
+                        "levels_bonus,locked,ignored,name,description,generated_schematics,unlocked_worlds," +
+                        "last_time_updated,dirty_chunks,block_counts) VALUES(?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?)");
         CustomSQLDatabaseTransaction islandsBanksTransaction = new CustomSQLDatabaseTransaction(
                 "REPLACE INTO {prefix}islands_banks VALUES(?,?,?)");
         CustomSQLDatabaseTransaction islandsBansTransaction = new CustomSQLDatabaseTransaction(
@@ -243,7 +246,8 @@ public class DatabaseConverter {
         CustomSQLDatabaseTransaction islandsRolePermissionsTransaction = new CustomSQLDatabaseTransaction(
                 "REPLACE INTO {prefix}islands_role_permissions VALUES(?,?,?)");
         CustomSQLDatabaseTransaction islandsSettingsTransaction = new CustomSQLDatabaseTransaction(
-                "REPLACE INTO {prefix}islands_settings VALUES(?,?,?,?,?,?,?,?,?)");
+                "REPLACE INTO {prefix}islands_settings (island,size,bank_limit,coops_limit,members_limit,warps_limit," +
+                        "crop_growth_multiplier,spawner_rates_multiplier,mob_drops_multiplier) VALUES(?,?,?,?,?,?,?,?,?)");
         CustomSQLDatabaseTransaction islandsUpgradesTransaction = new CustomSQLDatabaseTransaction(
                 "REPLACE INTO {prefix}islands_upgrades VALUES(?,?,?)");
         CustomSQLDatabaseTransaction islandsVisitorHomesTransaction = new CustomSQLDatabaseTransaction(
@@ -647,8 +651,8 @@ public class DatabaseConverter {
                 .setValue(IslandAttributes.Field.IGNORED, resultSet.get("ignored", false))
                 .setValue(IslandAttributes.Field.NAME, resultSet.get("name", ""))
                 .setValue(IslandAttributes.Field.DESCRIPTION, resultSet.get("description", ""))
-                .setValue(IslandAttributes.Field.GENERATED_SCHEMATICS, generatedSchematics)
-                .setValue(IslandAttributes.Field.UNLOCKED_WORLDS, unlockedWorlds)
+                .setValue(IslandAttributes.Field.GENERATED_SCHEMATICS, DatabaseUpgrade_V3.convertGeneratedSchematicsMask(generatedSchematics))
+                .setValue(IslandAttributes.Field.UNLOCKED_WORLDS, DatabaseUpgrade_V3.convertUnlockedWorldsMask(unlockedWorlds))
                 .setValue(IslandAttributes.Field.LAST_TIME_UPDATED, resultSet.get("lastTimeUpdate", currentTime / 1000))
                 .setValue(IslandAttributes.Field.DIRTY_CHUNKS, deserializer.deserializeDirtyChunks(resultSet.get("dirtyChunks", "")))
                 .setValue(IslandAttributes.Field.BLOCK_COUNTS, deserializer.deserializeBlockCounts(resultSet.get("blockCounts", "")))

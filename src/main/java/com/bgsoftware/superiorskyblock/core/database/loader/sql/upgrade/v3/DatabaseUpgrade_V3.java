@@ -58,7 +58,7 @@ public class DatabaseUpgrade_V3 implements Runnable {
         updateManyItems(itemsToUpdate, updateTransaction);
     }
 
-    private static String convertGeneratedSchematicsMask(int generatedSchematicsMask) {
+    public static String convertGeneratedSchematicsMask(int generatedSchematicsMask) {
         StringBuilder generatedSchematics = new StringBuilder();
 
         if ((generatedSchematicsMask & 8) == 8)
@@ -73,7 +73,7 @@ public class DatabaseUpgrade_V3 implements Runnable {
         return generatedSchematics.length() == 0 ? generatedSchematics.toString() : generatedSchematics.substring(1);
     }
 
-    private static String convertUnlockedWorldsMask(int unlockedWorldsMask) {
+    public static String convertUnlockedWorldsMask(int unlockedWorldsMask) {
         StringBuilder unlockedWorlds = new StringBuilder();
 
         if ((unlockedWorldsMask & 4) == 4)
