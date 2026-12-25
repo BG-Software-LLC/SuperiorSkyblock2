@@ -8,6 +8,7 @@ import com.bgsoftware.superiorskyblock.commands.ISuperiorCommand;
 import com.bgsoftware.superiorskyblock.core.EnumHelper;
 import com.bgsoftware.superiorskyblock.core.ObjectsPools;
 import com.bgsoftware.superiorskyblock.core.collections.AutoRemovalCollection;
+import com.bgsoftware.superiorskyblock.core.threads.BukkitExecutor;
 import com.bgsoftware.superiorskyblock.module.BuiltinModules;
 import com.bgsoftware.superiorskyblock.module.upgrades.commands.CmdAdminAddExperienceDrops;
 import com.bgsoftware.superiorskyblock.module.upgrades.commands.CmdAdminSetExperienceDrops;
@@ -46,6 +47,8 @@ import java.util.concurrent.TimeUnit;
 
 public class UpgradeTypeExperienceDrops implements IUpgradeType {
 
+    private static final ReflectMethod<Enum<?>> GET_SPAWN_REASON = new ReflectMethod<>(
+            ExperienceOrb.class, "getSpawnReason");
     @Nullable
     private static final Material GRINDSTONE = EnumHelper.getEnum(Material.class, "GRINDSTONE");
 
@@ -293,8 +296,7 @@ public class UpgradeTypeExperienceDrops implements IUpgradeType {
 
     private class VillagerTradeListener implements Listener {
 
-        private final Collection<Location> pendingVillagerTradeDrops =
-                AutoRemovalCollection.newArrayList(5L * 50, TimeUnit.MILLISECONDS);
+        private final Collection<Location> pendingVillagerTradeDrops = new LinkedList<>();
         // Some Paper versions call EntitySpawnEvent twice for the same experience orb.
         private final Collection<UUID> handledExperienceOrbs =
                 AutoRemovalCollection.newHashSet(5L * 50, TimeUnit.MILLISECONDS);
@@ -311,7 +313,7 @@ public class UpgradeTypeExperienceDrops implements IUpgradeType {
             try (ObjectsPools.Wrapper<Location> wrapper = ObjectsPools.LOCATION.obtain()) {
                 Location location = experienceOrb.getLocation(wrapper.getHandle());
 
-                if (!hasNearbyLocation(pendingVillagerTradeDrops, location)) {
+                if (!isVillagerTradeDrop(experienceOrb, location)) {
                     return;
                 }
 
@@ -331,6 +333,10 @@ public class UpgradeTypeExperienceDrops implements IUpgradeType {
 
         @EventHandler(priority = EventPriority.HIGHEST, ignoreCancelled = true)
         public void onInventoryClick(InventoryClickEvent e) {
+            if (GET_SPAWN_REASON.isValid()) {
+                return;
+            }
+
             if (e.getClickedInventory() == null || e.getClickedInventory() != e.getView().getTopInventory()
                     || e.getClickedInventory().getType() != InventoryType.MERCHANT || e.getSlotType() != InventoryType.SlotType.RESULT) {
                 return;
@@ -352,8 +358,22 @@ public class UpgradeTypeExperienceDrops implements IUpgradeType {
                 // The experience orb will spawn 0.5 blocks above the villager.
                 location.add(0, 0.5, 0);
 
+                // The trade is made right after this event, therefore the location is only relevant for the current tick.
+                if (pendingVillagerTradeDrops.isEmpty()) {
+                    BukkitExecutor.sync(pendingVillagerTradeDrops::clear);
+                }
+
                 pendingVillagerTradeDrops.add(location.clone());
             }
+        }
+
+        private boolean isVillagerTradeDrop(ExperienceOrb experienceOrb, Location location) {
+            // Only Paper exposes the spawn reason of experience orbs.
+            if (GET_SPAWN_REASON.isValid()) {
+                return GET_SPAWN_REASON.invoke(experienceOrb).name().equals("VILLAGER_TRADE");
+            }
+
+            return hasNearbyLocation(pendingVillagerTradeDrops, location);
         }
 
         private boolean hasNearbyLocation(Collection<Location> locations, Location location) {
@@ -364,7 +384,7 @@ public class UpgradeTypeExperienceDrops implements IUpgradeType {
                 }
 
 
-                if (candidate.distanceSquared(location) <= 0.01) {
+                if (candidate.distanceSquared(location) <= 1.0E-6) {
                     return true;
                 }
             }
