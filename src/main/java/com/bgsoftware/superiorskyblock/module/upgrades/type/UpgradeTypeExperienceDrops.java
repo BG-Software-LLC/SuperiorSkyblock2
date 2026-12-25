@@ -14,6 +14,7 @@ import org.bukkit.entity.Entity;
 import org.bukkit.entity.ExperienceOrb;
 import org.bukkit.entity.Item;
 import org.bukkit.entity.Player;
+import org.bukkit.event.Event;
 import org.bukkit.event.EventHandler;
 import org.bukkit.event.EventPriority;
 import org.bukkit.event.Listener;
@@ -88,6 +89,37 @@ public class UpgradeTypeExperienceDrops implements IUpgradeType {
         }
     }
 
+    private <E extends Event> void tryMultipleExperience(E event,
+                                                         GetLocationFunction<E> locationFunction,
+                                                         ExperienceMultiplierConsumer<E> experienceConsumer) {
+        Island island;
+        try (ObjectsPools.Wrapper<Location> wrapper = ObjectsPools.LOCATION.obtain()) {
+            island = plugin.getGrid().getIslandAt(locationFunction.apply(event, wrapper.getHandle()));
+        }
+
+        if (island == null) {
+            return;
+        }
+
+        double experienceDropsMultiplier = island.getExperienceDropsMultiplier();
+
+        if (experienceDropsMultiplier > 1) {
+            experienceConsumer.apply(event, experienceDropsMultiplier);
+        }
+    }
+
+    private interface ExperienceMultiplierConsumer<E extends Event> {
+
+        void apply(E event, double multiplier);
+
+    }
+
+    private interface GetLocationFunction<E extends Event> {
+
+        Location apply(E event, Location location);
+
+    }
+
     private class BlockBreakListener implements Listener {
 
         @EventHandler(priority = EventPriority.HIGHEST, ignoreCancelled = true)
@@ -96,20 +128,11 @@ public class UpgradeTypeExperienceDrops implements IUpgradeType {
                 return;
             }
 
-            Island island;
-            try (ObjectsPools.Wrapper<Location> wrapper = ObjectsPools.LOCATION.obtain()) {
-                island = plugin.getGrid().getIslandAt(e.getBlock().getLocation(wrapper.getHandle()));
-            }
-
-            if (island == null) {
-                return;
-            }
-
-            double experienceDropsMultiplier = island.getExperienceDropsMultiplier();
-
-            if (experienceDropsMultiplier > 1) {
-                e.setExpToDrop((int) Math.floor(e.getExpToDrop() * experienceDropsMultiplier));
-            }
+            tryMultipleExperience(e, (event, location) -> {
+                return event.getBlock().getLocation(location);
+            }, (event, multiplier) -> {
+                event.setExpToDrop((int) Math.floor(event.getExpToDrop() * multiplier));
+            });
         }
 
     }
@@ -122,20 +145,11 @@ public class UpgradeTypeExperienceDrops implements IUpgradeType {
                 return;
             }
 
-            Island island;
-            try (ObjectsPools.Wrapper<Location> wrapper = ObjectsPools.LOCATION.obtain()) {
-                island = plugin.getGrid().getIslandAt(e.getEntity().getLocation(wrapper.getHandle()));
-            }
-
-            if (island == null) {
-                return;
-            }
-
-            double experienceDropsMultiplier = island.getExperienceDropsMultiplier();
-
-            if (experienceDropsMultiplier > 1) {
-                e.setExperience((int) Math.floor(e.getExperience() * experienceDropsMultiplier));
-            }
+            tryMultipleExperience(e, (event, location) -> {
+                return event.getEntity().getLocation(location);
+            }, (event, multiplier) -> {
+                event.setExperience((int) Math.floor(event.getExperience() * multiplier));
+            });
         }
 
     }
@@ -148,20 +162,11 @@ public class UpgradeTypeExperienceDrops implements IUpgradeType {
                 return;
             }
 
-            Island island;
-            try (ObjectsPools.Wrapper<Location> wrapper = ObjectsPools.LOCATION.obtain()) {
-                island = plugin.getGrid().getIslandAt(e.getEntity().getLocation(wrapper.getHandle()));
-            }
-
-            if (island == null) {
-                return;
-            }
-
-            double experienceDropsMultiplier = island.getExperienceDropsMultiplier();
-
-            if (experienceDropsMultiplier > 1) {
-                e.setDroppedExp((int) Math.floor(e.getDroppedExp() * experienceDropsMultiplier));
-            }
+            tryMultipleExperience(e, (event, location) -> {
+                return event.getEntity().getLocation(location);
+            }, (event, multiplier) -> {
+                event.setDroppedExp((int) Math.floor(event.getDroppedExp() * multiplier));
+            });
         }
 
     }
@@ -174,20 +179,11 @@ public class UpgradeTypeExperienceDrops implements IUpgradeType {
                 return;
             }
 
-            Island island;
-            try (ObjectsPools.Wrapper<Location> wrapper = ObjectsPools.LOCATION.obtain()) {
-                island = plugin.getGrid().getIslandAt(e.getEntity().getLocation(wrapper.getHandle()));
-            }
-
-            if (island == null) {
-                return;
-            }
-
-            double experienceDropsMultiplier = island.getExperienceDropsMultiplier();
-
-            if (experienceDropsMultiplier > 1) {
-                e.setExperience((int) Math.floor(e.getExperience() * experienceDropsMultiplier));
-            }
+            tryMultipleExperience(e, (event, location) -> {
+                return event.getEntity().getLocation(location);
+            }, (event, multiplier) -> {
+                event.setExperience((int) Math.floor(event.getExperience() * multiplier));
+            });
         }
 
     }
@@ -200,20 +196,11 @@ public class UpgradeTypeExperienceDrops implements IUpgradeType {
                 return;
             }
 
-            Island island;
-            try (ObjectsPools.Wrapper<Location> wrapper = ObjectsPools.LOCATION.obtain()) {
-                island = plugin.getGrid().getIslandAt(e.getBlock().getLocation(wrapper.getHandle()));
-            }
-
-            if (island == null) {
-                return;
-            }
-
-            double experienceDropsMultiplier = island.getExperienceDropsMultiplier();
-
-            if (experienceDropsMultiplier > 1) {
-                e.setExpToDrop((int) Math.floor(e.getExpToDrop() * experienceDropsMultiplier));
-            }
+            tryMultipleExperience(e, (event, location) -> {
+                return event.getBlock().getLocation(location);
+            }, (event, multiplier) -> {
+                event.setExpToDrop((int) Math.floor(event.getExpToDrop() * multiplier));
+            });
         }
 
     }
@@ -222,28 +209,16 @@ public class UpgradeTypeExperienceDrops implements IUpgradeType {
 
         @EventHandler(priority = EventPriority.HIGHEST, ignoreCancelled = true)
         public void onPlayerFish(PlayerFishEvent e) {
-            if (e.getExpToDrop() == 0) {
+            if (e.getExpToDrop() == 0 || !(e.getCaught() instanceof Item) ||
+                    e.getState() != PlayerFishEvent.State.CAUGHT_FISH) {
                 return;
             }
 
-            if (!(e.getCaught() instanceof Item) || e.getState() != PlayerFishEvent.State.CAUGHT_FISH) {
-                return;
-            }
-
-            Island island;
-            try (ObjectsPools.Wrapper<Location> wrapper = ObjectsPools.LOCATION.obtain()) {
-                island = plugin.getGrid().getIslandAt(e.getCaught().getLocation(wrapper.getHandle()));
-            }
-
-            if (island == null) {
-                return;
-            }
-
-            double experienceDropsMultiplier = island.getExperienceDropsMultiplier();
-
-            if (experienceDropsMultiplier > 1) {
-                e.setExpToDrop((int) Math.floor(e.getExpToDrop() * experienceDropsMultiplier));
-            }
+            tryMultipleExperience(e, (event, location) -> {
+                return event.getCaught().getLocation(location);
+            }, (event, multiplier) -> {
+                event.setExpToDrop((int) Math.floor(event.getExpToDrop() * multiplier));
+            });
         }
 
     }
