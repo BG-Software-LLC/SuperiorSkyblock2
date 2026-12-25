@@ -1628,12 +1628,12 @@ public class SpawnIsland implements Island {
 
     @Override
     public double getExperienceDropsMultiplier() {
-        return 0;
+        return 1;
     }
 
     @Override
     public double getExperienceDropsRaw() {
-        return 0;
+        return 1;
     }
 
     @Override
