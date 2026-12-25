@@ -803,7 +803,8 @@ public class IslandsDatabaseBridge {
                         pool.obtain().withNameAndValue("warps_limit", IslandUpgradeConstants.SYNCED_VALUE),
                         pool.obtain().withNameAndValue("crop_growth_multiplier", IslandUpgradeConstants.SYNCED_VALUE),
                         pool.obtain().withNameAndValue("spawner_rates_multiplier", IslandUpgradeConstants.SYNCED_VALUE),
-                        pool.obtain().withNameAndValue("mob_drops_multiplier", IslandUpgradeConstants.SYNCED_VALUE)
+                        pool.obtain().withNameAndValue("mob_drops_multiplier", IslandUpgradeConstants.SYNCED_VALUE),
+                        pool.obtain().withNameAndValue("experience_drops_multiplier", IslandUpgradeConstants.SYNCED_VALUE)
                 );
             }
         });
