@@ -1,9 +1,12 @@
 package com.bgsoftware.superiorskyblock.nms.v1_16_R3;
 
+import com.bgsoftware.common.reflection.ClassInfo;
+import com.bgsoftware.common.reflection.ReflectField;
 import com.bgsoftware.superiorskyblock.SuperiorSkyblockPlugin;
 import com.bgsoftware.superiorskyblock.api.island.Island;
 import com.bgsoftware.superiorskyblock.api.key.Key;
 import com.bgsoftware.superiorskyblock.api.wrappers.SuperiorPlayer;
+import com.bgsoftware.superiorskyblock.commands.CommandsHelper;
 import com.bgsoftware.superiorskyblock.core.ObjectsPools;
 import com.bgsoftware.superiorskyblock.core.Text;
 import com.bgsoftware.superiorskyblock.core.formatting.Formatters;
@@ -23,27 +26,30 @@ import io.papermc.paper.event.player.AsyncChatEvent;
 import net.kyori.adventure.text.Component;
 import net.kyori.adventure.text.serializer.legacy.LegacyComponentSerializer;
 import net.minecraft.server.v1_16_R3.Block;
+import net.minecraft.server.v1_16_R3.BlockLectern;
 import net.minecraft.server.v1_16_R3.BlockPosition;
 import net.minecraft.server.v1_16_R3.EntityFallingBlock;
-import net.minecraft.server.v1_16_R3.EntityMinecartAbstract;
 import net.minecraft.server.v1_16_R3.IBlockData;
 import net.minecraft.server.v1_16_R3.IChatBaseComponent;
 import net.minecraft.server.v1_16_R3.IInventory;
 import net.minecraft.server.v1_16_R3.IRegistry;
 import net.minecraft.server.v1_16_R3.MinecraftServer;
+import net.minecraft.server.v1_16_R3.TagsItem;
 import net.minecraft.server.v1_16_R3.World;
-import org.bukkit.block.Biome;
 import org.bukkit.Bukkit;
 import org.bukkit.Location;
 import org.bukkit.Material;
+import org.bukkit.block.Biome;
 import org.bukkit.block.BlockState;
 import org.bukkit.block.data.Ageable;
 import org.bukkit.block.data.BlockData;
 import org.bukkit.command.defaults.BukkitCommand;
 import org.bukkit.craftbukkit.v1_16_R3.CraftServer;
 import org.bukkit.craftbukkit.v1_16_R3.CraftWorld;
+import org.bukkit.craftbukkit.v1_16_R3.block.CraftBlock;
+import org.bukkit.craftbukkit.v1_16_R3.command.CraftCommandMap;
 import org.bukkit.craftbukkit.v1_16_R3.entity.CraftFallingBlock;
-import org.bukkit.craftbukkit.v1_16_R3.entity.CraftMinecart;
+import org.bukkit.craftbukkit.v1_16_R3.inventory.CraftInventoryCustom;
 import org.bukkit.craftbukkit.v1_16_R3.inventory.CraftItemStack;
 import org.bukkit.craftbukkit.v1_16_R3.util.CraftChatMessage;
 import org.bukkit.craftbukkit.v1_16_R3.util.CraftMagicNumbers;
@@ -51,6 +57,7 @@ import org.bukkit.enchantments.Enchantment;
 import org.bukkit.entity.FallingBlock;
 import org.bukkit.entity.Player;
 import org.bukkit.event.inventory.InventoryType;
+import org.bukkit.inventory.Inventory;
 import org.bukkit.inventory.InventoryHolder;
 import org.bukkit.inventory.ItemStack;
 import org.bukkit.inventory.meta.ItemMeta;
@@ -66,7 +73,18 @@ import java.util.function.BiFunction;
 
 public class NMSAlgorithmsImpl implements NMSAlgorithms {
 
+    private static final ReflectField<Object> MINECRAFT_SERVER_TPS1 = new ReflectField<>(
+            MinecraftServer.class, Object.class, "tps1");
+
     private static final SuperiorSkyblockPlugin plugin = SuperiorSkyblockPlugin.getPlugin();
+
+    private static final ReflectField<Object> ADVENTURE_TITLE_FIELD = new ReflectField<>(
+            new ClassInfo("inventory.CraftInventoryCustom$MinecraftInventory",
+                    ClassInfo.PackageType.CRAFTBUKKIT), Object.class, "adventure$title").removeFinal();
+
+    private static final ReflectField<String> TITLE_FIELD = new ReflectField<String>(
+            new ClassInfo("inventory.CraftInventoryCustom$MinecraftInventory",
+                    ClassInfo.PackageType.CRAFTBUKKIT), String.class, "title").removeFinal();
 
     private static final Enchantment GLOW_ENCHANT = initializeGlowEnchantment();
 
@@ -90,8 +108,33 @@ public class NMSAlgorithmsImpl implements NMSAlgorithms {
     };
 
     @Override
+    public void setTitle(Inventory inventory, String title) {
+        if (!(inventory instanceof CraftInventoryCustom)) {
+            return;
+        }
+
+        CraftInventoryCustom craftInventoryCustom = (CraftInventoryCustom) inventory;
+        IInventory iInventory = craftInventoryCustom.getInventory();
+
+        if (ADVENTURE_TITLE_FIELD.isValid()) {
+            net.kyori.adventure.text.Component component = net.kyori.adventure.text.serializer.legacy.LegacyComponentSerializer.legacySection().deserialize(title);
+            ADVENTURE_TITLE_FIELD.set(iInventory, component);
+        }
+
+        if (TITLE_FIELD.isValid()) {
+            TITLE_FIELD.set(iInventory, title);
+        }
+    }
+
+    @Override
     public void registerCommand(BukkitCommand command) {
         ((CraftServer) plugin.getServer()).getCommandMap().register("superiorskyblock2", command);
+    }
+
+    @Override
+    public void unregisterCommand(BukkitCommand command) {
+        CraftCommandMap commandMap = (CraftCommandMap) ((CraftServer) plugin.getServer()).getCommandMap();
+        CommandsHelper.unregisterCommand(commandMap, commandMap.getKnownCommands(), command);
     }
 
     @Override
@@ -173,17 +216,21 @@ public class NMSAlgorithmsImpl implements NMSAlgorithms {
     }
 
     @Override
-    public Key getMinecartBlock(org.bukkit.entity.Minecart bukkitMinecart) {
-        EntityMinecartAbstract minecart = ((CraftMinecart) bukkitMinecart).getHandle();
-        Block block = minecart.getDisplayBlock().getBlock();
-        return KeyBlocksCache.getBlockKey(block);
-    }
-
-    @Override
     public Key getFallingBlockType(FallingBlock bukkitFallingBlock) {
         EntityFallingBlock fallingBlock = ((CraftFallingBlock) bukkitFallingBlock).getHandle();
         Block block = fallingBlock.getBlock().getBlock();
         return KeyBlocksCache.getBlockKey(block);
+    }
+
+    @Override
+    public boolean canPlaceBookIntoLectern(org.bukkit.block.Block lectern, ItemStack book) {
+        // Check book is actually a book a lectern can take
+        if (!CraftItemStack.asNMSCopy(book).getItem().a(TagsItem.LECTERN_BOOKS))
+            return false;
+
+        // Check lectern has no book inside it already
+        IBlockData blockData = ((CraftBlock) lectern).getNMS();
+        return !blockData.get(BlockLectern.c);
     }
 
     @Override
@@ -235,12 +282,11 @@ public class NMSAlgorithmsImpl implements NMSAlgorithms {
 
     @Override
     public double getCurrentTps() {
-        try {
+        if (MINECRAFT_SERVER_TPS1.isValid())
             return MinecraftServer.getServer().tps1.getAverage();
-        } catch (Throwable error) {
-            //noinspection removal
-            return MinecraftServer.getServer().recentTps[0];
-        }
+
+        //noinspection removal
+        return MinecraftServer.getServer().recentTps[0];
     }
 
     @Override

@@ -5,6 +5,8 @@ import com.bgsoftware.superiorskyblock.SuperiorSkyblockPlugin;
 import com.bgsoftware.superiorskyblock.api.island.Island;
 import com.bgsoftware.superiorskyblock.api.world.Dimension;
 import com.bgsoftware.superiorskyblock.api.wrappers.SuperiorPlayer;
+import com.bgsoftware.superiorskyblock.commands.BulkChange;
+import com.bgsoftware.superiorskyblock.commands.ChangeResult;
 import com.bgsoftware.superiorskyblock.commands.CommandTabCompletes;
 import com.bgsoftware.superiorskyblock.commands.IAdminIslandCommand;
 import com.bgsoftware.superiorskyblock.commands.arguments.CommandArguments;
@@ -67,29 +69,20 @@ public class CmdAdminClearGenerator implements IAdminIslandCommand {
         Dimension dimension = args.length == 3 ? plugin.getSettings().getWorlds().getDefaultWorldDimension() :
                 CommandArguments.getDimension(sender, args[3]);
 
-        if (dimension == null)
+        if (dimension == null) {
             return;
-
-        int islandsChangedCount = 0;
-
-        for (Island island : islands) {
-            if (!PluginEventsFactory.callIslandClearGeneratorRatesEvent(island, sender, dimension))
-                continue;
-
-            ++islandsChangedCount;
-
-            island.clearGeneratorAmounts(dimension);
         }
 
-        if (islandsChangedCount <= 0)
-            return;
+        BulkChange<Island> change = BulkChange.ofIslands(islands, island -> {
+            if (island.getCustomGeneratorAmounts(dimension).isEmpty()) {
+                return ChangeResult.APPLIED;
+            }
 
-        if (islands.size() != 1)
-            Message.GENERATOR_CLEARED_ALL.send(sender);
-        else if (targetPlayer == null)
-            Message.GENERATOR_CLEARED_NAME.send(sender, islands.get(0).getName());
-        else
-            Message.GENERATOR_CLEARED.send(sender, targetPlayer.getName());
+            return ChangeResult.ifAllowed(PluginEventsFactory.callIslandClearGeneratorRatesEvent(island, sender, dimension),
+                    island, dimension, Island::clearGeneratorAmounts);
+        });
+
+        change.sendSummary(sender, args);
     }
 
     @Override

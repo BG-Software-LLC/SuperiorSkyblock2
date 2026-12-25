@@ -13,6 +13,7 @@ import com.bgsoftware.superiorskyblock.api.island.cache.IslandCache;
 import com.bgsoftware.superiorskyblock.api.island.warps.IslandWarp;
 import com.bgsoftware.superiorskyblock.api.island.warps.WarpCategory;
 import com.bgsoftware.superiorskyblock.api.key.Key;
+import com.bgsoftware.superiorskyblock.api.key.KeyCategory;
 import com.bgsoftware.superiorskyblock.api.missions.Mission;
 import com.bgsoftware.superiorskyblock.api.objects.Pair;
 import com.bgsoftware.superiorskyblock.api.persistence.PersistentDataContainer;
@@ -41,6 +42,7 @@ import java.util.Map;
 import java.util.UUID;
 import java.util.concurrent.CompletableFuture;
 import java.util.function.Consumer;
+import java.util.function.Predicate;
 
 public class DelegateIsland implements Island {
 
@@ -108,6 +110,16 @@ public class DelegateIsland implements Island {
     @Override
     public List<SuperiorPlayer> getAllPlayersInside() {
         return this.handle.getAllPlayersInside();
+    }
+
+    @Override
+    public boolean anyPlayerInsideMatches(Predicate<SuperiorPlayer> predicate) {
+        return this.handle.anyPlayerInsideMatches(predicate);
+    }
+
+    @Override
+    public int countPlayersInside(Predicate<SuperiorPlayer> predicate) {
+        return this.handle.countPlayersInside(predicate);
     }
 
     @Override
@@ -838,6 +850,11 @@ public class DelegateIsland implements Island {
     }
 
     @Override
+    public int getEffectiveIslandSize() {
+        return this.handle.getEffectiveIslandSize();
+    }
+
+    @Override
     public String getDiscord() {
         return this.handle.getDiscord();
     }
@@ -1483,8 +1500,18 @@ public class DelegateIsland implements Island {
     }
 
     @Override
+    public int getBlockLimitRaw(Key key) {
+        return this.handle.getBlockLimitRaw(key);
+    }
+
+    @Override
     public int getExactBlockLimit(Key key) {
         return this.handle.getExactBlockLimit(key);
+    }
+
+    @Override
+    public int getExactBlockLimitRaw(Key key) {
+        return this.handle.getExactBlockLimitRaw(key);
     }
 
     @Override
@@ -1528,6 +1555,76 @@ public class DelegateIsland implements Island {
     }
 
     @Override
+    public int getBlockCategoryLimit(KeyCategory blockCategory) {
+        return this.handle.getBlockCategoryLimit(blockCategory);
+    }
+
+    @Override
+    public int getBlockCategoryLimitRaw(KeyCategory blockCategory) {
+        return this.handle.getBlockCategoryLimitRaw(blockCategory);
+    }
+
+    @Override
+    public Map<KeyCategory, Integer> getBlockCategoryLimits() {
+        return this.handle.getBlockCategoryLimits();
+    }
+
+    @Override
+    public Map<KeyCategory, Integer> getCustomBlockCategoryLimits() {
+        return this.handle.getCustomBlockCategoryLimits();
+    }
+
+    @Override
+    public void clearBlockCategoryLimits() {
+        this.handle.clearBlockCategoryLimits();
+    }
+
+    @Override
+    public void setBlockCategoryLimit(KeyCategory blockCategory, int limit) {
+        this.handle.setBlockCategoryLimit(blockCategory, limit);
+    }
+
+    @Override
+    public void removeBlockCategoryLimit(KeyCategory blockCategory) {
+        this.handle.removeBlockCategoryLimit(blockCategory);
+    }
+
+    @Override
+    public int getEntityCategoryLimit(KeyCategory entityCategory) {
+        return this.handle.getEntityCategoryLimit(entityCategory);
+    }
+
+    @Override
+    public int getEntityCategoryLimitRaw(KeyCategory entityCategory) {
+        return this.handle.getEntityCategoryLimitRaw(entityCategory);
+    }
+
+    @Override
+    public Map<KeyCategory, Integer> getEntityCategoryLimits() {
+        return this.handle.getEntityCategoryLimits();
+    }
+
+    @Override
+    public Map<KeyCategory, Integer> getCustomEntityCategoryLimits() {
+        return this.handle.getCustomEntityCategoryLimits();
+    }
+
+    @Override
+    public void clearEntityCategoryLimits() {
+        this.handle.clearEntityCategoryLimits();
+    }
+
+    @Override
+    public void setEntityCategoryLimit(KeyCategory entityCategory, int limit) {
+        this.handle.setEntityCategoryLimit(entityCategory, limit);
+    }
+
+    @Override
+    public void removeEntityCategoryLimit(KeyCategory entityCategory) {
+        this.handle.removeEntityCategoryLimit(entityCategory);
+    }
+
+    @Override
     public int getEntityLimit(EntityType entityType) {
         return this.handle.getEntityLimit(entityType);
     }
@@ -1535,6 +1632,16 @@ public class DelegateIsland implements Island {
     @Override
     public int getEntityLimit(Key key) {
         return this.handle.getEntityLimit(key);
+    }
+
+    @Override
+    public int getEntityLimitRaw(Key key) {
+        return this.handle.getEntityLimitRaw(key);
+    }
+
+    @Override
+    public int getExactEntityLimitRaw(Key key) {
+        return this.handle.getExactEntityLimitRaw(key);
     }
 
     @Override
@@ -1638,6 +1745,11 @@ public class DelegateIsland implements Island {
     }
 
     @Override
+    public int getPotionEffectLevelRaw(PotionEffectType type) {
+        return this.handle.getPotionEffectLevelRaw(type);
+    }
+
+    @Override
     public Map<PotionEffectType, Integer> getPotionEffects() {
         return this.handle.getPotionEffects();
     }
@@ -1680,6 +1792,11 @@ public class DelegateIsland implements Island {
     @Override
     public void removeRoleLimit(PlayerRole playerRole) {
         this.handle.removeRoleLimit(playerRole);
+    }
+
+    @Override
+    public void clearRoleLimits() {
+        this.handle.clearRoleLimits();
     }
 
     @Override
@@ -1740,19 +1857,40 @@ public class DelegateIsland implements Island {
     }
 
     @Override
-    public IslandWarp createWarp(String name, WorldInfo worldInfo, WorldPosition position, WarpCategory warpCategory) {
+    public IslandWarp createWarp(String name, WorldInfo worldInfo, WorldPosition position, @Nullable WarpCategory warpCategory) {
         return this.handle.createWarp(name, worldInfo, position, warpCategory);
     }
 
     @Override
-    public void renameWarp(IslandWarp islandWarp, String newName) {
-        this.handle.renameWarp(islandWarp, newName);
+    public void relocateWarp(IslandWarp islandWarp, Location location) {
+        this.handle.relocateWarp(islandWarp, location);
+    }
+
+    @Override
+    public void renameWarp(IslandWarp islandWarp, String name) {
+        this.handle.renameWarp(islandWarp, name);
     }
 
     @Nullable
     @Override
+    @Deprecated
     public IslandWarp getWarp(Location location) {
         return this.handle.getWarp(location);
+    }
+
+    @Override
+    public List<IslandWarp> getWarps(Location location) {
+        return this.handle.getWarps(location);
+    }
+
+    @Override
+    public List<IslandWarp> getWarps(Dimension dimension, WorldPosition worldPosition) {
+        return this.handle.getWarps(dimension, worldPosition);
+    }
+
+    @Override
+    public List<IslandWarp> getWarps(Dimension dimension, BlockPosition blockPosition) {
+        return this.handle.getWarps(dimension, blockPosition);
     }
 
     @Nullable
@@ -1772,8 +1910,24 @@ public class DelegateIsland implements Island {
     }
 
     @Override
+    @Deprecated
     public void deleteWarp(@Nullable SuperiorPlayer superiorPlayer, Location location) {
         this.handle.deleteWarp(superiorPlayer, location);
+    }
+
+    @Override
+    public void deleteWarps(@Nullable SuperiorPlayer superiorPlayer, Location location) {
+        this.handle.deleteWarps(superiorPlayer, location);
+    }
+
+    @Override
+    public void deleteWarps(@Nullable SuperiorPlayer superiorPlayer, Dimension dimension, WorldPosition worldPosition) {
+        this.handle.deleteWarps(superiorPlayer, dimension, worldPosition);
+    }
+
+    @Override
+    public void deleteWarps(@Nullable SuperiorPlayer superiorPlayer, Dimension dimension, BlockPosition blockPosition) {
+        this.handle.deleteWarps(superiorPlayer, dimension, blockPosition);
     }
 
     @Override
@@ -1863,8 +2017,19 @@ public class DelegateIsland implements Island {
     }
 
     @Override
+    public int getExactGeneratorPercentage(Key key, Dimension dimension) {
+        return this.handle.getExactGeneratorPercentage(key, dimension);
+    }
+
+    @Override
+    @Deprecated
     public Map<String, Integer> getGeneratorPercentages(Dimension dimension) {
         return this.handle.getGeneratorPercentages(dimension);
+    }
+
+    @Override
+    public Map<Key, Integer> getGeneratorPercentagesAsKeys(Dimension dimension) {
+        return this.handle.getGeneratorPercentagesAsKeys(dimension);
     }
 
     @Override
@@ -1883,13 +2048,34 @@ public class DelegateIsland implements Island {
     }
 
     @Override
+    public int getGeneratorAmountRaw(Key key, Dimension dimension) {
+        return this.handle.getGeneratorAmountRaw(key, dimension);
+    }
+
+    @Override
+    public int getExactGeneratorAmount(Key key, Dimension dimension) {
+        return this.handle.getExactGeneratorAmount(key, dimension);
+    }
+
+    @Override
+    public int getExactGeneratorAmountRaw(Key key, Dimension dimension) {
+        return this.handle.getExactGeneratorAmountRaw(key, dimension);
+    }
+
+    @Override
     public int getGeneratorTotalAmount(Dimension dimension) {
         return this.handle.getGeneratorTotalAmount(dimension);
     }
 
     @Override
+    @Deprecated
     public Map<String, Integer> getGeneratorAmounts(Dimension dimension) {
         return this.handle.getGeneratorAmounts(dimension);
+    }
+
+    @Override
+    public Map<Key, Integer> getGeneratorAmountsAsKeys(Dimension dimension) {
+        return this.handle.getGeneratorAmountsAsKeys(dimension);
     }
 
     @Override
@@ -1956,6 +2142,11 @@ public class DelegateIsland implements Island {
     @Override
     public void setChestRows(int index, int rows) {
         this.handle.setChestRows(index, rows);
+    }
+
+    @Override
+    public void updateChests() {
+        this.handle.updateChests();
     }
 
     @Override

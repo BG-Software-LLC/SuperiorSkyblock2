@@ -6,14 +6,15 @@ import com.bgsoftware.superiorskyblock.api.config.SettingsManager;
 import com.bgsoftware.superiorskyblock.api.enums.TopIslandMembersSorting;
 import com.bgsoftware.superiorskyblock.api.island.SortingType;
 import com.bgsoftware.superiorskyblock.api.key.Key;
+import com.bgsoftware.superiorskyblock.api.key.KeyCategory;
 import com.bgsoftware.superiorskyblock.api.key.KeyMap;
 import com.bgsoftware.superiorskyblock.api.key.KeySet;
 import com.bgsoftware.superiorskyblock.api.objects.Pair;
 import com.bgsoftware.superiorskyblock.api.player.inventory.ClearAction;
 import com.bgsoftware.superiorskyblock.api.player.respawn.RespawnAction;
 import com.bgsoftware.superiorskyblock.api.world.Dimension;
+import com.bgsoftware.superiorskyblock.config.section.BlockCategoriesSection;
 import com.bgsoftware.superiorskyblock.config.section.EntityCategoriesSection;
-import com.bgsoftware.superiorskyblock.config.section.InteractablesSection;
 import com.bgsoftware.superiorskyblock.config.section.WorldsSection;
 import com.bgsoftware.superiorskyblock.core.EnumHelper;
 import com.bgsoftware.superiorskyblock.core.collections.ArrayMap;
@@ -27,6 +28,7 @@ import com.bgsoftware.superiorskyblock.core.formatting.impl.NumberFormatter;
 import com.bgsoftware.superiorskyblock.core.io.Resources;
 import com.bgsoftware.superiorskyblock.core.key.KeyIndicator;
 import com.bgsoftware.superiorskyblock.core.key.Keys;
+import com.bgsoftware.superiorskyblock.core.key.category.KeyCategoryId;
 import com.bgsoftware.superiorskyblock.core.key.map.KeyMaps;
 import com.bgsoftware.superiorskyblock.core.key.set.KeySets;
 import com.bgsoftware.superiorskyblock.core.logging.Log;
@@ -56,7 +58,7 @@ import java.util.Arrays;
 import java.util.Collections;
 import java.util.EnumMap;
 import java.util.HashMap;
-import java.util.HashSet;
+import java.util.LinkedHashMap;
 import java.util.LinkedHashSet;
 import java.util.LinkedList;
 import java.util.List;
@@ -84,7 +86,11 @@ public class SettingsContainer {
     public final String islandCommand;
     public final int defaultIslandSize;
     public final KeyMap<Integer> defaultBlockLimits;
+    public final Map<KeyCategory, Integer> defaultBlockCategoryLimits;
+    public final EnumerateMap<KeyCategoryId, Integer> defaultBlockCategoryLimitsById;
     public final KeyMap<Integer> defaultEntityLimits;
+    public final Map<KeyCategory, Integer> defaultEntityCategoryLimits;
+    public final EnumerateMap<KeyCategoryId, Integer> defaultEntityCategoryLimitsById;
     public final EnumerateMap<Dimension, Map<Key, Integer>> defaultGenerator;
     public final int defaultWarpsLimit;
     public final int defaultTeamLimit;
@@ -138,7 +144,6 @@ public class SettingsContainer {
     public final Set<String> worldPermissions;
     public final boolean voidTeleportMembers;
     public final boolean voidTeleportVisitors;
-    public final SettingsManager.Interactables interactables;
     public final KeySet safeBlocks;
     public final boolean visitorsDamage;
     public final boolean coopDamage;
@@ -191,8 +196,6 @@ public class SettingsContainer {
     public final List<String> pvpWorlds;
     public final boolean stopLeaving;
     public final boolean valuesMenu;
-    public final List<String> cropsToGrow;
-    public final int cropsInterval;
     public final boolean onlyBackButton;
     public final boolean buildOutsideIsland;
     public final int defaultDisbandCount;
@@ -219,13 +222,11 @@ public class SettingsContainer {
     public final int islandChestsDefaultPage;
     public final int islandChestsDefaultSize;
     public final Map<String, List<String>> commandAliases;
-    public final KeySet valuableBlocks;
     public final GameMode islandPreviewsGameMode;
     public final int islandPreviewsMaxDistance;
     public final List<String> islandPreviewsBlockedCommands;
     public final Map<String, Location> islandPreviewsLocations;
     public final boolean tabCompleteHideVanished;
-    public final boolean dropsUpgradePlayersMultiply;
     public final Map<String, Long> messageDelays;
     public final boolean warpCategories;
     public final boolean physicsListener;
@@ -240,12 +241,15 @@ public class SettingsContainer {
     public final boolean deleteUnsafeWarps;
     public final List<RespawnAction> playerRespawnActions;
     public final BigInteger blockCountsSaveThreshold;
+    public final boolean countEntitiesAsBlocks;
     public final boolean chatSigningSupport;
     public final int commandsPerPage;
-    public final boolean helpOnNoPermission;
     public final boolean helpOnInvalidCommand;
+    public final boolean helpOnNoPermission;
+    public final boolean patchBackportModule;
     public final boolean cacheSchematics;
-    public final SettingsManager.EntityCategories entityCategories;
+    public final BlockCategoriesSection blockCategories;
+    public final EntityCategoriesSection entityCategories;
 
     public SettingsContainer(SuperiorSkyblockPlugin plugin, YamlConfiguration config) throws ManagerLoadException {
         databaseType = config.getString("database.type").toUpperCase(Locale.ENGLISH);
@@ -394,7 +398,6 @@ public class SettingsContainer {
                 .stream().map(str -> str.toUpperCase(Locale.ENGLISH)).collect(Collectors.toSet())));
         voidTeleportMembers = config.getBoolean("void-teleport.members", true);
         voidTeleportVisitors = config.getBoolean("void-teleport.visitors", true);
-        interactables = loadInteractables(plugin);
         safeBlocks = loadSafeBlocks(plugin);
         visitorsDamage = config.getBoolean("visitors-damage", false);
         coopDamage = config.getBoolean("coop-damage", true);
@@ -530,8 +533,6 @@ public class SettingsContainer {
         pvpWorlds = Collections.unmodifiableList(config.getStringList("pvp-worlds"));
         stopLeaving = config.getBoolean("stop-leaving", false);
         valuesMenu = config.getBoolean("values-menu", true);
-        cropsToGrow = Collections.unmodifiableList(config.getStringList("crops-to-grow"));
-        cropsInterval = config.getInt("crops-interval", 5);
         onlyBackButton = config.getBoolean("only-back-button", false);
         buildOutsideIsland = config.getBoolean("build-outside-island", false);
         defaultDisbandCount = config.getInt("default-disband-count", 5);
@@ -568,8 +569,6 @@ public class SettingsContainer {
             }
         }
         this.commandAliases = Collections.unmodifiableMap(commandAliases);
-        valuableBlocks = KeySets.unmodifiableKeySet(
-                KeySets.createHashSet(KeyIndicator.MATERIAL, config.getStringList("valuable-blocks")));
         GameMode islandPreviewsGameMode;
         String islandPreviewsGameModeName = config.getString("island-previews.game-mode", "SPECTATOR").toUpperCase(Locale.ENGLISH);
         try {
@@ -594,7 +593,6 @@ public class SettingsContainer {
         }
         this.islandPreviewsLocations = Collections.unmodifiableMap(islandPreviewsLocations);
         tabCompleteHideVanished = config.getBoolean("tab-complete-hide-vanished", true);
-        dropsUpgradePlayersMultiply = config.getBoolean("drops-upgrade-players-multiply", false);
         Map<String, Long> messageDelays = new HashMap<>();
         if (config.isConfigurationSection("message-delays")) {
             for (String message : config.getConfigurationSection("message-delays").getKeys(false)) {
@@ -617,20 +615,55 @@ public class SettingsContainer {
         deleteUnsafeWarps = config.getBoolean("delete-unsafe-warps", true);
         List<RespawnAction> playerRespawnActions = new LinkedList<>();
         config.getStringList("player-respawn").forEach(respawnAction -> {
-            try {
-                playerRespawnActions.add(RespawnAction.getByName(respawnAction));
-            } catch (NullPointerException error) {
+            RespawnAction playerRespawnAction = RespawnAction.getByNameOrNull(respawnAction);
+            if (playerRespawnAction == null) {
                 Log.warnFromFile("config.yml", "Invalid respawn action ", respawnAction + ", skipping...");
+            } else {
+                playerRespawnActions.add(playerRespawnAction);
             }
         });
         this.playerRespawnActions = Collections.unmodifiableList(playerRespawnActions);
         blockCountsSaveThreshold = BigInteger.valueOf(config.getInt("block-counts-save-threshold", 100));
+        countEntitiesAsBlocks = config.getBoolean("count-entities-as-blocks", true);
         chatSigningSupport = config.getBoolean("chat-signing-support", true);
         commandsPerPage = config.getInt("commands-per-page", 7);
         helpOnInvalidCommand = config.getBoolean("help-on-invalid-command", true);
         helpOnNoPermission = config.getBoolean("help-on-no-permission", false);
+        patchBackportModule = config.getBoolean("patch-backport-module", true);
         cacheSchematics = config.getBoolean("cache-schematics", true);
+        blockCategories = loadBlockCategories(plugin);
         entityCategories = loadEntityCategories(plugin);
+        // Categories are known only now, after their files were loaded.
+        defaultBlockCategoryLimits = loadDefaultCategoryLimits(config, "block-category-limits", blockCategories);
+        defaultBlockCategoryLimitsById = toCategoryIdsMap(defaultBlockCategoryLimits);
+        defaultEntityCategoryLimits = loadDefaultCategoryLimits(config, "entity-category-limits", entityCategories);
+        defaultEntityCategoryLimitsById = toCategoryIdsMap(defaultEntityCategoryLimits);
+    }
+
+    private static Map<KeyCategory, Integer> loadDefaultCategoryLimits(YamlConfiguration config, String sectionName,
+                                                                       SettingsManager.CategoriesMapper categoriesMapper) {
+        Map<KeyCategory, Integer> limits = new LinkedHashMap<>();
+        ConfigurationSection section = config.getConfigurationSection("default-values." + sectionName);
+        if (section != null) {
+            for (String categoryName : section.getKeys(false)) {
+                int limit = section.getInt(categoryName);
+                if (limit < 0)
+                    continue;
+                KeyCategory category = categoriesMapper.getCategoryByName(categoryName);
+                if (category == null || KeyCategoryId.of(category) == null) {
+                    Log.warnFromFile("config.yml", "Invalid category ", categoryName, " in default-values.", sectionName, ", skipping...");
+                    continue;
+                }
+                limits.put(category, limit);
+            }
+        }
+        return limits.isEmpty() ? Collections.emptyMap() : Collections.unmodifiableMap(limits);
+    }
+
+    private static EnumerateMap<KeyCategoryId, Integer> toCategoryIdsMap(Map<KeyCategory, Integer> limits) {
+        EnumerateMap<KeyCategoryId, Integer> limitsById = new EnumerateMap<>(KeyCategoryId.values());
+        limits.forEach((category, limit) -> limitsById.put(KeyCategoryId.of(category), limit));
+        return limitsById;
     }
 
     private void loadDimensions(ConfigurationSection dimensionsSection) throws ManagerLoadException {
@@ -650,10 +683,9 @@ public class SettingsContainer {
                 continue;
             }
 
-            try {
+            // Dimensions are already registered when the plugin is reloaded.
+            if (Dimension.getByNameOrNull(dimensionName) == null)
                 Dimension.register(dimensionName, environment);
-            } catch (IllegalStateException ignored) {
-            }
         }
     }
 
@@ -695,79 +727,84 @@ public class SettingsContainer {
 
     private List<ClearAction> loadClearActions(List<String> clearActionsNames) {
         List<ClearAction> clearActions = new LinkedList<>();
-        clearActionsNames.forEach(clearAction -> {
-            try {
-                clearActions.add(ClearAction.getByName(clearAction));
-            } catch (NullPointerException error) {
+        for (String clearAction : clearActionsNames) {
+            ClearAction loadedClearAction = ClearAction.getByNameOrNull(clearAction);
+            if (loadedClearAction == null) {
                 Log.warnFromFile("config.yml", "Invalid clear action ", clearAction + ", skipping...");
+            } else {
+                clearActions.add(loadedClearAction);
             }
-        });
-        return Collections.unmodifiableList(clearActions);
+        }
+        return clearActions.isEmpty() ? Collections.emptyList() : Collections.unmodifiableList(clearActions);
     }
 
-    private SettingsManager.Interactables loadInteractables(SuperiorSkyblockPlugin plugin) {
-        File file = new File(plugin.getDataFolder(), "interactables.yml");
+    private BlockCategoriesSection loadBlockCategories(SuperiorSkyblockPlugin plugin) {
+        File file = new File(plugin.getDataFolder(), "block-categories.yml");
 
-        if (!file.exists())
-            plugin.saveResource("interactables.yml", false);
+        boolean removeInvalidBlocks = false;
 
-        YamlConfiguration cfg = YamlConfiguration.loadConfiguration(file);
-
-        InteractablesSection interactables = new InteractablesSection(plugin, cfg);
-
-        // Warn about interactables that the default file contains but the current
-        // file does not.
-        Set<String> localInteractables = new HashSet<>();
-        for (Key key : interactables.getInteractables()) {
-            localInteractables.add(key.toString());
+        if (!file.exists()) {
+            plugin.saveResource("block-categories.yml", false);
+            removeInvalidBlocks = true;
         }
 
-        YamlConfiguration defaultInteractablesConfig = CommentedConfiguration.loadConfiguration(plugin.getResource("interactables.yml"));
-        for (String block : defaultInteractablesConfig.getStringList("interactables")) {
-            if (!localInteractables.contains(block)) {
-                Log.warn("Potentially missing interactable block ", block);
-            }
+        CommentedConfiguration config = CommentedConfiguration.loadConfiguration(file);
+
+        if (removeInvalidBlocks) {
+            BlockCategoriesSection.removeInvalidBlocks(config, file);
         }
 
-        if (interactables.isLegacy()) {
-            try {
-                interactables.saveToFile(file);
-            } catch (IOException error) {
-                Log.errorFromFile(error, "interactables.yml", "Failed to save interactables:");
-            }
+        try {
+            config.syncWithConfig(file, plugin.getResource("block-categories.yml"),
+                    BlockCategoriesSection.IGNORED_SECTIONS);
+        } catch (Exception error) {
+            Log.error(error, file, "An unexpected error occurred while loading file:");
         }
 
-        return interactables;
+        BlockCategoriesSection.warnMissingBlocks(config,
+                CommentedConfiguration.loadConfiguration(plugin.getResource("block-categories.yml")));
+
+        return new BlockCategoriesSection(config);
     }
 
-    private SettingsManager.EntityCategories loadEntityCategories(SuperiorSkyblockPlugin plugin) {
+    private EntityCategoriesSection loadEntityCategories(SuperiorSkyblockPlugin plugin) {
         File file = new File(plugin.getDataFolder(), "entity-categories.yml");
 
-        boolean removeInvalidEntityKeys = false;
+        boolean removeInvalidEntities = false;
 
         if (!file.exists()) {
             plugin.saveResource("entity-categories.yml", false);
-            removeInvalidEntityKeys = true;
+            removeInvalidEntities = true;
         }
 
-        YamlConfiguration cfg = YamlConfiguration.loadConfiguration(file);
+        CommentedConfiguration config = CommentedConfiguration.loadConfiguration(file);
 
-        if (removeInvalidEntityKeys) {
-            EntityCategoriesSection.removeInvalidEntityKeys(cfg, file);
+        EntityCategoriesSection.convertToSections(config, file);
+
+        if (removeInvalidEntities) {
+            EntityCategoriesSection.removeInvalidEntities(config, file);
         }
 
-        return new EntityCategoriesSection(cfg);
+        try {
+            config.syncWithConfig(file, plugin.getResource("entity-categories.yml"),
+                    EntityCategoriesSection.IGNORED_SECTIONS);
+        } catch (Exception error) {
+            Log.error(error, file, "An unexpected error occurred while loading file:");
+        }
+
+        return new EntityCategoriesSection(config);
     }
 
     private KeySet loadSafeBlocks(SuperiorSkyblockPlugin plugin) {
         File file = new File(plugin.getDataFolder(), "safe_blocks.yml");
 
-        if (!file.exists())
+        if (!file.exists()) {
             Resources.saveResource("safe_blocks.yml");
+        }
 
-        CommentedConfiguration cfg = CommentedConfiguration.loadConfiguration(file);
+        CommentedConfiguration config = CommentedConfiguration.loadConfiguration(file);
 
-        List<String> safeBlocks = cfg.getStringList("safe-blocks");
+        List<String> safeBlocks = config.getStringList("safe-blocks");
 
         if (safeBlocks.isEmpty()) {
             Log.warnFromFile(file.getName(), "There are no valid safe blocks! Generating default ones...");
@@ -778,8 +815,8 @@ public class SettingsContainer {
                     .collect(Collectors.toList()));
 
             try {
-                cfg.set("safe-blocks", safeBlocks);
-                cfg.save(file);
+                config.set("safe-blocks", safeBlocks);
+                config.save(file);
             } catch (IOException error) {
                 Log.errorFromFile(error, "config.yml", "An unexpected error occurred while saving safe blocks into file:");
             }

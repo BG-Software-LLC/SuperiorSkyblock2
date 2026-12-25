@@ -45,6 +45,10 @@ public class MenuWarpManage extends AbstractMenu<MenuWarpManage.View, MenuWarpMa
         refreshViews(view -> view.islandWarp.equals(islandWarp));
     }
 
+    public void closeViews(IslandWarp islandWarp) {
+        filterViews(view -> view.islandWarp.equals(islandWarp), AbstractMenuView::forceCloseView);
+    }
+
     @Nullable
     public static MenuWarpManage createInstance() {
         MenuParseResult<View> menuParseResult = MenuParserImpl.getInstance().loadMenu("warp-manage.yml",

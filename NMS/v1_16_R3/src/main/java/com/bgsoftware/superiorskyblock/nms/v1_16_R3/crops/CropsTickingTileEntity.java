@@ -1,9 +1,11 @@
 package com.bgsoftware.superiorskyblock.nms.v1_16_R3.crops;
 
+import com.bgsoftware.common.reflection.ReflectMethod;
 import com.bgsoftware.superiorskyblock.SuperiorSkyblockPlugin;
 import com.bgsoftware.superiorskyblock.api.island.Island;
 import com.bgsoftware.superiorskyblock.core.ChunkPosition;
 import com.bgsoftware.superiorskyblock.core.collections.Chunk2ObjectMap;
+import com.bgsoftware.superiorskyblock.module.BuiltinModules;
 import net.minecraft.server.v1_16_R3.BlockPosition;
 import net.minecraft.server.v1_16_R3.Chunk;
 import net.minecraft.server.v1_16_R3.ChunkCoordIntPair;
@@ -17,6 +19,9 @@ import java.util.List;
 import java.util.function.Consumer;
 
 public class CropsTickingTileEntity extends TileEntity implements ITickable {
+
+    private static final ReflectMethod<Void> TILE_ENTITY_SET_CURRENT_CHUNK = new ReflectMethod<>(
+            TileEntity.class, "setCurrentChunk", Chunk.class);
 
     private static final SuperiorSkyblockPlugin plugin = SuperiorSkyblockPlugin.getPlugin();
 
@@ -36,10 +41,8 @@ public class CropsTickingTileEntity extends TileEntity implements ITickable {
         ChunkCoordIntPair chunkCoord = chunk.getPos();
         setLocation(chunk.getWorld(), new BlockPosition(chunkCoord.x << 4, 1, chunkCoord.z << 4));
 
-        try {
-            // Not a method of Spigot - fixes https://github.com/OmerBenGera/SuperiorSkyblock2/issues/5
+        if (TILE_ENTITY_SET_CURRENT_CHUNK.isValid()) {
             setCurrentChunk(chunk);
-        } catch (Throwable ignored) {
         }
 
         assert world != null;
@@ -73,7 +76,7 @@ public class CropsTickingTileEntity extends TileEntity implements ITickable {
     public void tick() {
         assert world != null;
 
-        if (++currentTick <= plugin.getSettings().getCropsInterval())
+        if (++currentTick <= BuiltinModules.UPGRADES.getConfiguration().getCropGrowthInterval())
             return;
 
         Chunk chunk = this.chunk.get();
@@ -87,7 +90,7 @@ public class CropsTickingTileEntity extends TileEntity implements ITickable {
         currentTick = 0;
 
         int worldRandomTick = world.getGameRules().getInt(GameRules.RANDOM_TICK_SPEED);
-        int chunkRandomTickSpeed = (int) (worldRandomTick * this.cachedCropGrowthMultiplier * plugin.getSettings().getCropsInterval());
+        int chunkRandomTickSpeed = (int) (worldRandomTick * this.cachedCropGrowthMultiplier * BuiltinModules.UPGRADES.getConfiguration().getCropGrowthInterval());
         if (chunkRandomTickSpeed > 0)
             CropsTickingMethod.tick(chunk, chunkRandomTickSpeed);
     }

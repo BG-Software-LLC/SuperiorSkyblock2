@@ -2,8 +2,10 @@ package com.bgsoftware.superiorskyblock.island.upgrade;
 
 import com.bgsoftware.common.annotations.Nullable;
 import com.bgsoftware.superiorskyblock.SuperiorSkyblockPlugin;
+import com.bgsoftware.superiorskyblock.api.config.SettingsManager;
 import com.bgsoftware.superiorskyblock.api.island.PlayerRole;
 import com.bgsoftware.superiorskyblock.api.key.Key;
+import com.bgsoftware.superiorskyblock.api.key.KeyCategory;
 import com.bgsoftware.superiorskyblock.api.key.KeyMap;
 import com.bgsoftware.superiorskyblock.api.service.placeholders.PlaceholdersService;
 import com.bgsoftware.superiorskyblock.api.upgrades.UpgradeLevel;
@@ -15,6 +17,7 @@ import com.bgsoftware.superiorskyblock.core.LazyReference;
 import com.bgsoftware.superiorskyblock.core.collections.EnumerateMap;
 import com.bgsoftware.superiorskyblock.core.collections.view.Int2IntMapView;
 import com.bgsoftware.superiorskyblock.core.key.Keys;
+import com.bgsoftware.superiorskyblock.core.key.category.KeyCategoryId;
 import com.bgsoftware.superiorskyblock.core.logging.Log;
 import com.bgsoftware.superiorskyblock.core.menu.TemplateItem;
 import com.bgsoftware.superiorskyblock.core.value.DoubleValue;
@@ -62,11 +65,18 @@ public class SUpgradeLevel implements UpgradeLevel {
     private final Value<OptionalInt> coopLimit;
     private final Value<OptionalInt> borderSize;
     private final Value<KeyMap<Integer>> blockLimits;
+    private final Value<EnumerateMap<KeyCategoryId, Integer>> blockCategoryLimits;
+    private final Value<EnumerateMap<KeyCategoryId, Integer>> entityCategoryLimits;
     private final Value<KeyMap<Integer>> entityLimits;
     private final Value<EnumerateMap<Dimension, Map<Key, Integer>>> generatorRates;
     private final Value<Map<PotionEffectType, Integer>> islandEffects;
     private final Value<Optional<BigDecimal>> bankLimit;
     private final Value<Int2IntMapView> roleLimits;
+
+    @Nullable
+    private volatile CategoryLimitsCache blockCategoryLimitsCache;
+    @Nullable
+    private volatile CategoryLimitsCache entityCategoryLimitsCache;
 
     @Nullable
     private ItemData itemData;
@@ -75,7 +85,9 @@ public class SUpgradeLevel implements UpgradeLevel {
                          Value<OptionalDouble> cropGrowth, Value<OptionalDouble> spawnerRates, Value<OptionalDouble> mobDrops,
                          Value<OptionalInt> teamLimit, Value<OptionalInt> warpsLimit, Value<OptionalInt> coopLimit,
                          Value<OptionalInt> borderSize, Value<KeyMap<Integer>> blockLimits,
-                         Value<KeyMap<Integer>> entityLimits, Value<EnumerateMap<Dimension, Map<Key, Integer>>> generatorRates,
+                         Value<EnumerateMap<KeyCategoryId, Integer>> blockCategoryLimits, Value<KeyMap<Integer>> entityLimits,
+                         Value<EnumerateMap<KeyCategoryId, Integer>> entityCategoryLimits,
+                         Value<EnumerateMap<Dimension, Map<Key, Integer>>> generatorRates,
                          Value<Map<PotionEffectType, Integer>> islandEffects, Value<Optional<BigDecimal>> bankLimit,
                          Value<Int2IntMapView> roleLimits) {
         this.level = level;
@@ -91,6 +103,8 @@ public class SUpgradeLevel implements UpgradeLevel {
         this.coopLimit = coopLimit;
         this.borderSize = borderSize;
         this.blockLimits = blockLimits;
+        this.blockCategoryLimits = blockCategoryLimits;
+        this.entityCategoryLimits = entityCategoryLimits;
         this.entityLimits = entityLimits;
         this.generatorRates = generatorRates;
         this.islandEffects = islandEffects;
@@ -191,6 +205,48 @@ public class SUpgradeLevel implements UpgradeLevel {
     @Override
     public Map<Key, Integer> getBlockLimits() {
         return Collections.unmodifiableMap(blockLimits.get());
+    }
+
+    @Override
+    public int getBlockCategoryLimit(KeyCategory blockCategory) {
+        Preconditions.checkNotNull(blockCategory, "blockCategory parameter cannot be null.");
+        return getCategoryLimit(this.blockCategoryLimits.get(), blockCategory);
+    }
+
+    @Override
+    public Map<KeyCategory, Integer> getBlockCategoryLimits() {
+        EnumerateMap<KeyCategoryId, Integer> limits = this.blockCategoryLimits.get();
+        SettingsManager.CategoriesMapper mapper = plugin.getSettings().getBlockCategoriesMapping();
+
+        CategoryLimitsCache cache = this.blockCategoryLimitsCache;
+        if (cache == null || !cache.isValid(limits, mapper))
+            this.blockCategoryLimitsCache = cache = new CategoryLimitsCache(limits, mapper);
+
+        return cache.categoryLimits;
+    }
+
+    @Override
+    public int getEntityCategoryLimit(KeyCategory entityCategory) {
+        Preconditions.checkNotNull(entityCategory, "entityCategory parameter cannot be null.");
+        return getCategoryLimit(this.entityCategoryLimits.get(), entityCategory);
+    }
+
+    @Override
+    public Map<KeyCategory, Integer> getEntityCategoryLimits() {
+        EnumerateMap<KeyCategoryId, Integer> limits = this.entityCategoryLimits.get();
+        SettingsManager.CategoriesMapper mapper = plugin.getSettings().getEntityCategoriesMapping();
+
+        CategoryLimitsCache cache = this.entityCategoryLimitsCache;
+        if (cache == null || !cache.isValid(limits, mapper))
+            this.entityCategoryLimitsCache = cache = new CategoryLimitsCache(limits, mapper);
+
+        return cache.categoryLimits;
+    }
+
+    private static int getCategoryLimit(EnumerateMap<KeyCategoryId, Integer> limits, KeyCategory category) {
+        KeyCategoryId id = KeyCategoryId.of(category);
+        return id == null ? IslandUpgradeConstants.NO_LIMIT_VALUE :
+                limits.getOrDefault(id, IslandUpgradeConstants.NO_LIMIT_VALUE);
     }
 
     @Override
@@ -333,6 +389,32 @@ public class SUpgradeLevel implements UpgradeLevel {
         );
     }
 
+    public Map<KeyCategoryId, IntValue> getBlockCategoryLimitsUpgradeValue() {
+        return convertCategoryLimitsToUpgradeValues(this.blockCategoryLimits.get());
+    }
+
+    public Map<KeyCategoryId, IntValue> getEntityCategoryLimitsUpgradeValue() {
+        return convertCategoryLimitsToUpgradeValues(this.entityCategoryLimits.get());
+    }
+
+    public int getBlockCategoryLimitUpgradeValue(KeyCategoryId id) {
+        return getCategoryLimitUpgradeValue(this.blockCategoryLimits.get(), id);
+    }
+
+    public int getEntityCategoryLimitUpgradeValue(KeyCategoryId id) {
+        return getCategoryLimitUpgradeValue(this.entityCategoryLimits.get(), id);
+    }
+
+    private static int getCategoryLimitUpgradeValue(EnumerateMap<KeyCategoryId, Integer> limits, KeyCategoryId id) {
+        Integer limit = limits.get(id);
+        // Every negative limit means no limit; clamp them so none is read as SYNCED_VALUE.
+        return limit == null ? IslandUpgradeConstants.SYNCED_VALUE : Math.max(limit, IslandUpgradeConstants.NO_LIMIT_VALUE);
+    }
+
+    private static Map<KeyCategoryId, IntValue> convertCategoryLimitsToUpgradeValues(EnumerateMap<KeyCategoryId, Integer> limits) {
+        return limits.isEmpty() ? Collections.emptyMap() : limits.collect(KeyCategoryId.values(), IntValue::syncedFixed);
+    }
+
     public Map<Key, IntValue> getEntityLimitsUpgradeValue() {
         return entityLimits.get().entrySet().stream().collect(Collectors.toMap(
                 Map.Entry::getKey,
@@ -433,6 +515,41 @@ public class SUpgradeLevel implements UpgradeLevel {
             this.noNextLevelSound = noNextLevelSound;
             this.hasNextLevelCommands = hasNextLevelCommands;
             this.noNextLevelCommands = noNextLevelCommands;
+        }
+
+    }
+
+    private static class CategoryLimitsCache {
+
+        private final EnumerateMap<KeyCategoryId, Integer> limits;
+        private final SettingsManager.CategoriesMapper mapper;
+        private final Map<KeyCategory, Integer> categoryLimits;
+
+        CategoryLimitsCache(EnumerateMap<KeyCategoryId, Integer> limits, SettingsManager.CategoriesMapper mapper) {
+            this.limits = limits;
+            this.mapper = mapper;
+            this.categoryLimits = convertCategoryLimits(limits, mapper);
+        }
+
+        boolean isValid(EnumerateMap<KeyCategoryId, Integer> limits, SettingsManager.CategoriesMapper mapper) {
+            // The mapper is recreated when the settings are reloaded, and its categories with it.
+            return this.limits == limits && this.mapper == mapper;
+        }
+
+        private static Map<KeyCategory, Integer> convertCategoryLimits(EnumerateMap<KeyCategoryId, Integer> limits,
+                                                                       SettingsManager.CategoriesMapper mapper) {
+            if (limits.isEmpty())
+                return Collections.emptyMap();
+
+            Map<KeyCategory, Integer> converted = new LinkedHashMap<>();
+            for (KeyCategory category : mapper.getCategories()) {
+                KeyCategoryId id = KeyCategoryId.of(category);
+                Integer limit = id == null ? null : limits.get(id);
+                if (limit != null)
+                    converted.put(category, limit);
+            }
+
+            return converted.isEmpty() ? Collections.emptyMap() : Collections.unmodifiableMap(converted);
         }
 
     }

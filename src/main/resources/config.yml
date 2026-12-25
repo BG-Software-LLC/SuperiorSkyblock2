@@ -55,6 +55,13 @@ default-values:
   block-limits:
     HOPPER: 8
 
+  # Set the default block category limits of all islands.
+  # The following example will set a limit of 100 Valuable Blocks in islands:
+  #   block-category-limits:
+  #     VALUABLE_BLOCKS: 100
+  # You can manage block categories in the block-categories.yml file.
+  block-category-limits: { }
+
   # Set the default entity limits of all islands.
   # The following example will set a limit of 4 Minecarts in islands:
   #   entity-limits:
@@ -62,6 +69,13 @@ default-values:
   # You can find a list of entities here: https://bg-software.com/entities/
   entity-limits:
     MINECART: 4
+
+  # Set the default entity category limits of all islands.
+  # The following example will set a limit of 10 Monsters in islands:
+  #   entity-category-limits:
+  #     MONSTER: 10
+  # You can manage entity categories in the entity-categories.yml file.
+  entity-category-limits: { }
 
   # Set the default warps limit of all islands.
   warps-limit: 3
@@ -231,10 +245,11 @@ island-roles:
       - PICKUP_AXOLOTL
       - PICKUP_DROPS
       - PICKUP_FISH
-      - PICKUP_LECTERN_BOOK
+      - READ_LECTERN_BOOK
       - SADDLE_ENTITY
       - SIGN_INTERACT
       - SCULK_SENSOR
+      - SULFUR_CUBE_INTERACT
       - TURTLE_EGG_TRAMPING
       - USE
       - VILLAGER_TRADING
@@ -708,55 +723,6 @@ stop-leaving: false
 # Should the values menu be enabled?
 values-menu: true
 
-# A list of crops that will be affected by the crop growth multiplier.
-# You can find a list of materials here: https://bg-software.com/materials/
-crops-to-grow:
-  - 'SAPLING'
-  - 'OAK_SAPLING'
-  - 'SPRUCE_SAPLING'
-  - 'BIRCH_SAPLING'
-  - 'JUNGLE_SAPLING'
-  - 'ACACIA_SAPLING'
-  - 'DARK_OAK_SAPLING'
-  - 'MANGROVE_PROPAGULE'
-  - 'CHERRY_SAPLING'
-  - 'PALE_OAK_SAPLING'
-  - 'BROWN_MUSHROOM'
-  - 'RED_MUSHROOM'
-  - 'BAMBOO'
-  - 'BAMBOO_SAPLING'
-  - 'SUGAR_CANE_BLOCK'
-  - 'SUGAR_CANE'
-  - 'CACTUS'
-  - 'WEEPING_VINES'
-  - 'TWISTING_VINES'
-  - 'VINE'
-  - 'CHORUS_FLOWER'
-  - 'WHEAT'
-  - 'COCOA'
-  - 'PUMPKIN_STEM'
-  - 'ATTACHED_PUMPKIN_STEM'
-  - 'MELON_STEM'
-  - 'ATTACHED_MELON_STEM'
-  - 'BEETROOTS'
-  - 'TORCHFLOWER_CROP'
-  - 'PITCHER_CROP'
-  - 'CAVE_VINES'
-  - 'SWEET_BERRY_BUSH'
-  - 'NETHER_WART'
-  - 'NETHER_WARTS'
-  - 'KELP'
-  - 'CARROT'
-  - 'CARROTS'
-  - 'POTATO'
-  - 'POTATOES'
-  - 'CROPS'
-
-# How frequency should the crops task run? (in ticks)
-# You can disable this feature by setting it to 0.
-# Warning: When disabled, crops-growth multiplier will not function!
-crops-interval: 5
-
 # Should only the back button work for closing menus?
 only-back-button: false
 
@@ -861,10 +827,6 @@ command-aliases:
     - 'Aliase1'
     - 'Aliase2'
 
-# A list of valuable blocks.
-# These blocks require the "VALUABLE_BREAK" permission in order to break them.
-valuable-blocks: [ ]
-
 # Settings related to the island previews.
 island-previews:
   # The game mode that will be set for the player when they enter preview mode.
@@ -887,9 +849,6 @@ island-previews:
 
 # Should vanished players be hidden in tab completes?
 tab-complete-hide-vanished: true
-
-# When enabled, the drops multiplier will only multiply drops of entities that were killed by players.
-drops-upgrade-players-multiply: false
 
 # List of messages that should have a delay. (in milliseconds)
 message-delays:
@@ -965,6 +924,10 @@ player-respawn:
 # will be saved to the database despite the threshold.
 block-counts-save-threshold: 100
 
+# Should some entities also be counted as blocks?
+# This applies to entities that include a block component, such as minecarts and chest boats.
+count-entities-as-blocks: true
+
 # Support for chat-signing in 1.19 or above.
 # When set to true, the plugin will properly handle messages to not interface
 # with the signing of chat messages. However, this may cause issues with other
@@ -983,3 +946,7 @@ help-on-invalid-command: true
 # Should players receive a help instead of a `NO_COMMAND_PERMISSION` message
 # when using a command they don't have permission for?
 help-on-no-permission: false
+
+# Whether to download the patch backport module on every startup from remote.
+# This is a useful, official module for backporting critical bug fixes found in the plugin.
+patch-backport-module: true

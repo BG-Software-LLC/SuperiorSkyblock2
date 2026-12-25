@@ -11,9 +11,9 @@ import org.bukkit.block.Block;
 import org.bukkit.block.BlockState;
 import org.bukkit.command.defaults.BukkitCommand;
 import org.bukkit.entity.FallingBlock;
-import org.bukkit.entity.Minecart;
 import org.bukkit.event.entity.EntityExplodeEvent;
 import org.bukkit.event.inventory.InventoryType;
+import org.bukkit.inventory.Inventory;
 import org.bukkit.inventory.InventoryHolder;
 import org.bukkit.inventory.ItemStack;
 import org.bukkit.inventory.meta.ItemMeta;
@@ -36,7 +36,11 @@ public interface NMSAlgorithms {
         }
     };
 
+    void setTitle(Inventory inventory, String title);
+
     void registerCommand(BukkitCommand command);
+
+    void unregisterCommand(BukkitCommand command);
 
     String parseSignLine(String original);
 
@@ -56,9 +60,9 @@ public interface NMSAlgorithms {
 
     Key getBlockKey(int combinedId);
 
-    Key getMinecartBlock(Minecart minecart);
-
     Key getFallingBlockType(FallingBlock fallingBlock);
+
+    boolean canPlaceBookIntoLectern(Block lectern, ItemStack book);
 
     void setCustomModel(ItemMeta itemMeta, int customModel);
 

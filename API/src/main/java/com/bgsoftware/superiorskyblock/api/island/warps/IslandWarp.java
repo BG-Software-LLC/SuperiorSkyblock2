@@ -22,9 +22,11 @@ public interface IslandWarp {
 
     /**
      * Set the name of the warp.
-     * Do not call this method - use Island#renameWarp instead!
+     * <p>
+     * Do not call this method directly unless you know what you're doing.
+     * Instead, use {@link Island#renameWarp(IslandWarp, String)}.
      *
-     * @param name The new name to set.
+     * @param name The name to set.
      */
     void setName(String name);
 
@@ -43,8 +45,11 @@ public interface IslandWarp {
 
     /**
      * Set the location of the warp.
+     * <p>
+     * Do not call this method directly unless you know what you're doing.
+     * Instead, use {@link Island#relocateWarp(IslandWarp, Location)}.
      *
-     * @param location The new location to set.
+     * @param location The location to set.
      */
     void setLocation(Location location);
 
@@ -59,7 +64,15 @@ public interface IslandWarp {
     Dimension getPositionDimension();
 
     /**
+     * Get the name of the world the warp is in.
+     */
+    String getWorldName();
+
+    /**
      * Set the position of the warp.
+     * <p>
+     * Do not call this method directly unless you know what you're doing.
+     * Instead, use {@link Island#relocateWarp(IslandWarp, Location)}.
      *
      * @param dimension     The dimension of the new position to set.
      * @param worldPosition The new position to set.

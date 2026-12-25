@@ -18,7 +18,6 @@ import com.bgsoftware.superiorskyblock.core.logging.Debug;
 import com.bgsoftware.superiorskyblock.core.logging.Log;
 import com.bgsoftware.superiorskyblock.island.IslandUtils;
 import com.google.common.base.Preconditions;
-import org.bukkit.Bukkit;
 import org.bukkit.Location;
 import org.bukkit.World;
 import org.bukkit.inventory.ItemStack;
@@ -33,14 +32,16 @@ public class SIslandWarp implements IslandWarp {
 
     private String name;
     private WorldPosition worldPosition;
-    private WorldInfo worldInfo;
+    private String worldName;
+    private Dimension worldDimension;
     private boolean isPrivate;
     private ItemStack icon;
 
-    public SIslandWarp(String name, WorldInfo worldInfo, WorldPosition worldPosition, WarpCategory warpCategory, boolean isPrivate, @Nullable ItemStack icon) {
+    public SIslandWarp(String name, String worldName, WorldPosition worldPosition, WarpCategory warpCategory, boolean isPrivate, @Nullable ItemStack icon) {
         this.name = name;
         this.worldPosition = worldPosition;
-        this.worldInfo = worldInfo;
+        this.worldName = worldName;
+        this.worldDimension = null;
         this.warpCategory = warpCategory;
         this.isPrivate = isPrivate;
         this.icon = icon;
@@ -70,17 +71,16 @@ public class SIslandWarp implements IslandWarp {
 
     @Override
     public Location getLocation() {
-        return IslandWorlds.setWorldToLocation(this.worldInfo, this.worldPosition);
+        return IslandWorlds.setWorldToLocation(this.worldName, this.worldPosition);
     }
 
     @Override
     public Location getLocation(Location location) {
         if (location != null) {
             if (location instanceof LazyWorldLocation) {
-                ((LazyWorldLocation) location).setWorldName(this.worldInfo.getName());
+                ((LazyWorldLocation) location).setWorldName(this.worldName);
             } else {
-                IslandWorlds.ensureWorldLoaded(this.worldInfo);
-                World world = Bukkit.getWorld(this.worldInfo.getName());
+                World world = IslandWorlds.ensureWorldLoaded(this.worldName);
                 location.setWorld(world);
             }
 
@@ -97,10 +97,13 @@ public class SIslandWarp implements IslandWarp {
     @Override
     public void setLocation(Location location) {
         Preconditions.checkNotNull(location, "location parameter cannot be null.");
+        if (!(location instanceof LazyWorldLocation))
+            Preconditions.checkNotNull(location.getWorld(), "location's world cannot be null.");
 
         Log.debug(Debug.SET_WARP_LOCATION, getOwnerName(), this.name, location);
 
-        this.worldInfo = plugin.getGrid().getIslandsWorldInfo(getIsland(), LazyWorldLocation.getWorldName(location));
+        this.worldName = LazyWorldLocation.getWorldName(location);
+        this.worldDimension = null;
         this.worldPosition = SWorldPosition.of(location);
 
         IslandsDatabaseBridge.updateWarpLocation(getIsland(), this);
@@ -113,7 +116,18 @@ public class SIslandWarp implements IslandWarp {
 
     @Override
     public Dimension getPositionDimension() {
-        return this.worldInfo.getDimension();
+        if (this.worldDimension == null) {
+            WorldInfo worldInfo = plugin.getGrid().getIslandsWorldInfo(getIsland(), this.worldName);
+            if (worldInfo != null)
+                this.worldDimension = worldInfo.getDimension();
+        }
+
+        return this.worldDimension;
+    }
+
+    @Override
+    public String getWorldName() {
+        return this.worldName;
     }
 
     @Override
@@ -123,7 +137,8 @@ public class SIslandWarp implements IslandWarp {
 
         Log.debug(Debug.SET_WARP_LOCATION, getOwnerName(), this.name, dimension, worldPosition);
 
-        this.worldInfo = plugin.getGrid().getIslandsWorldInfo(getIsland(), dimension);
+        this.worldName = plugin.getGrid().getIslandsWorldInfo(getIsland(), dimension).getName();
+        this.worldDimension = dimension;
         this.worldPosition = worldPosition;
 
         IslandsDatabaseBridge.updateWarpLocation(getIsland(), this);
@@ -187,7 +202,7 @@ public class SIslandWarp implements IslandWarp {
         if (this == o) return true;
         if (o == null || getClass() != o.getClass()) return false;
         SIslandWarp that = (SIslandWarp) o;
-        return name.equals(that.name);
+        return that.getIsland() == getIsland() && this.name.equals(that.name);
     }
 
     private String getOwnerName() {

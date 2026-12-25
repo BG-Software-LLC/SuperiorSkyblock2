@@ -22,31 +22,41 @@ public enum Materials {
     BLACK_STAINED_GLASS_PANE("STAINED_GLASS_PANE", 15),
     BONE_MEAL("INK_SACK", 15),
     NETHER_PORTAL("PORTAL"),
-    END_PORTAL_FRAME("ENDER_PORTAL_FRAME");
+    GRASS_BLOCK("GRASS"),
+    END_PORTAL_FRAME("ENDER_PORTAL_FRAME"),
+    ENDER_EYE("EYE_OF_ENDER");
 
     private static final EnumMap<Material, EnumSet<Tag>> MATERIAL_TAGS = setupMaterialTags();
     private static final EnumSet<Material> BLOCK_NON_LEGACY_MATERIALS = allOf(material -> material.isBlock() && !isLegacy(material));
     private static final EnumSet<Material> SOLID_MATERIALS = allOf(Material::isSolid);
     private static final Map<String, String> PATCHED_MATERIAL_NAMES = setupPatchedMaterialNames();
 
-    private final String bukkitType;
+    private final Material material;
     private final short bukkitData;
+
+    private final LazyReference<ItemStack> itemStack = new LazyReference<ItemStack>() {
+        @Override
+        protected ItemStack create() {
+            return ServerVersion.isLegacy() ? new ItemStack(material, 1, bukkitData) :
+                    new ItemStack(toBukkitType(), 1);
+        }
+    };
 
     Materials(String bukkitType) {
         this(bukkitType, 0);
     }
 
     Materials(String bukkitType, int bukkitData) {
-        this.bukkitType = bukkitType;
+        try {
+            this.material = Material.valueOf(ServerVersion.isLegacy() ? bukkitType : name());
+        } catch (Exception ex) {
+            throw new IllegalArgumentException("Couldn't cast " + name() + " into a Bukkit enum. Contact Ome_R!");
+        }
         this.bukkitData = (short) bukkitData;
     }
 
     public Material toBukkitType() {
-        try {
-            return Material.valueOf(ServerVersion.isLegacy() ? bukkitType : name());
-        } catch (Exception ex) {
-            throw new IllegalArgumentException("Couldn't cast " + name() + " into a bukkit enum. Contact Ome_R!");
-        }
+        return this.material;
     }
 
     public ItemStack toBukkitItem() {
@@ -54,7 +64,9 @@ public enum Materials {
     }
 
     public ItemStack toBukkitItem(int amount) {
-        return ServerVersion.isLegacy() ? new ItemStack(toBukkitType(), amount, bukkitData) : new ItemStack(toBukkitType(), amount);
+        ItemStack itemStack = this.itemStack.get().clone();
+        itemStack.setAmount(amount);
+        return itemStack;
     }
 
     public static boolean hasTag(Material material, Tag tag) {
@@ -86,12 +98,20 @@ public enum Materials {
         return hasTag(material, Tag.BOAT);
     }
 
+    public static boolean isChestBoat(Material material) {
+        return hasTag(material, Tag.CHEST_BOAT);
+    }
+
     public static boolean isLava(Material material) {
         return hasTag(material, Tag.LAVA);
     }
 
     public static boolean isSign(Material material) {
         return hasTag(material, Tag.SIGN);
+    }
+
+    public static boolean isCauldron(Material material) {
+        return hasTag(material, Tag.CAULDRON);
     }
 
     public static boolean isDye(Material material) {
@@ -130,6 +150,10 @@ public enum Materials {
         return hasTag(material, Tag.CUSHION);
     }
 
+    public static boolean isDirt(Material material) {
+        return hasTag(material, Tag.DIRT);
+    }
+
     public static Set<Material> getBlocksNonLegacy() {
         return Collections.unmodifiableSet(BLOCK_NON_LEGACY_MATERIALS);
     }
@@ -157,9 +181,7 @@ public enum Materials {
             String materialName = material.name();
             if (materialName.startsWith("LEGACY_"))
                 materialTags.add(Tag.LEGACY);
-            if (materialName.contains("SLAB"))
-                materialTags.add(Tag.SLAB);
-            if (materialName.contains("WATER"))
+            if (materialName.equals("WATER") || (ServerVersion.isLegacy() && materialName.equals("STATIONARY_WATER")))
                 materialTags.add(Tag.WATER);
             if (materialName.contains("RAIL"))
                 materialTags.add(Tag.RAIL);
@@ -170,6 +192,8 @@ public enum Materials {
                 materialTags.add(Tag.CHEST);
             if (materialName.contains("BOAT") || materialName.contains("_RAFT"))
                 materialTags.add(Tag.BOAT);
+            if (materialName.contains("CHEST_BOAT") || materialName.contains("CHEST_RAFT"))
+                materialTags.add(Tag.CHEST_BOAT);
             if (materialName.contains("LAVA"))
                 materialTags.add(Tag.LAVA);
             if (materialName.contains("SIGN"))
@@ -196,6 +220,10 @@ public enum Materials {
                 materialTags.add(Tag.COPPER_GOLEM);
             if (materialName.contains("CUSHION"))
                 materialTags.add(Tag.CUSHION);
+            if (materialName.contains("DIRT"))
+                materialTags.add(Tag.DIRT);
+            if (material == Material.CAULDRON || (!materialName.startsWith("LEGACY_") && materialName.endsWith("_CAULDRON")))
+                materialTags.add(Tag.CAULDRON);
 
             if (!materialTags.isEmpty())
                 enumMap.put(material, materialTags);
@@ -216,13 +244,13 @@ public enum Materials {
 
     public enum Tag {
 
-        SLAB,
         WATER,
         LEGACY,
         RAIL,
         MINECART,
         CHEST,
         BOAT,
+        CHEST_BOAT,
         LAVA,
         SIGN,
         DYE,
@@ -233,7 +261,9 @@ public enum Materials {
         HOE,
         SHELF,
         COPPER_GOLEM,
-        CUSHION
+        CUSHION,
+        DIRT,
+        CAULDRON
 
     }
 

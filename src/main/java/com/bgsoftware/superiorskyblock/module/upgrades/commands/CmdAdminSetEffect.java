@@ -4,14 +4,13 @@ import com.bgsoftware.common.annotations.Nullable;
 import com.bgsoftware.superiorskyblock.SuperiorSkyblockPlugin;
 import com.bgsoftware.superiorskyblock.api.island.Island;
 import com.bgsoftware.superiorskyblock.api.wrappers.SuperiorPlayer;
+import com.bgsoftware.superiorskyblock.commands.BulkChange;
+import com.bgsoftware.superiorskyblock.commands.ChangeResult;
 import com.bgsoftware.superiorskyblock.commands.CommandTabCompletes;
 import com.bgsoftware.superiorskyblock.commands.IAdminIslandCommand;
 import com.bgsoftware.superiorskyblock.commands.arguments.CommandArguments;
 import com.bgsoftware.superiorskyblock.commands.arguments.NumberArgument;
-import com.bgsoftware.superiorskyblock.core.events.args.PluginEventArgs;
-import com.bgsoftware.superiorskyblock.core.events.plugin.PluginEvent;
 import com.bgsoftware.superiorskyblock.core.events.plugin.PluginEventsFactory;
-import com.bgsoftware.superiorskyblock.core.formatting.Formatters;
 import com.bgsoftware.superiorskyblock.core.messages.Message;
 import org.bukkit.command.CommandSender;
 import org.bukkit.potion.PotionEffectType;
@@ -75,38 +74,22 @@ public class CmdAdminSetEffect implements IAdminIslandCommand {
 
         NumberArgument<Integer> arguments = CommandArguments.getLevel(sender, args[4]);
 
-        if (!arguments.isSucceed())
+        if (!arguments.isSucceed()) {
             return;
+        }
 
         int level = arguments.getNumber();
 
-        int islandsChangedCount = 0;
-
-        for (Island island : islands) {
-            if (level <= 0) {
-                if (PluginEventsFactory.callIslandRemoveEffectEvent(island, sender, effectType)) {
-                    ++islandsChangedCount;
-                    island.removePotionEffect(effectType);
-                }
-            } else {
-                PluginEvent<PluginEventArgs.IslandChangeEffectLevel> event = PluginEventsFactory.callIslandChangeEffectLevelEvent(
-                        island, sender, effectType, level);
-                if (!event.isCancelled()) {
-                    island.setPotionEffect(effectType, event.getArgs().effectLevel);
-                    ++islandsChangedCount;
-                }
-            }
+        if (level < 0) {
+            Message.INVALID_LEVEL.send(sender, level);
+            return;
         }
 
-        if (islandsChangedCount <= 0)
-            return;
+        BulkChange<Island> change = BulkChange.ofIslands(islands, island -> ChangeResult.ifAllowed(
+                PluginEventsFactory.callIslandChangeEffectLevelEvent(island, sender, effectType, level),
+                eventArgs -> eventArgs.island.setPotionEffect(eventArgs.effectType, eventArgs.effectLevel)));
 
-        if (islandsChangedCount > 1)
-            Message.CHANGED_ISLAND_EFFECT_LEVEL_ALL.send(sender, Formatters.CAPITALIZED_FORMATTER.format(effectType.getName()));
-        else if (targetPlayer == null)
-            Message.CHANGED_ISLAND_EFFECT_LEVEL_NAME.send(sender, Formatters.CAPITALIZED_FORMATTER.format(effectType.getName()), islands.get(0).getName());
-        else
-            Message.CHANGED_ISLAND_EFFECT_LEVEL.send(sender, Formatters.CAPITALIZED_FORMATTER.format(effectType.getName()), targetPlayer.getName());
+        change.sendSummary(sender, args);
     }
 
     @Override

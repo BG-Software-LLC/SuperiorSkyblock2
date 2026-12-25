@@ -21,6 +21,7 @@ import com.bgsoftware.superiorskyblock.config.SettingsManagerImpl;
 import com.bgsoftware.superiorskyblock.core.ObjectsPools;
 import com.bgsoftware.superiorskyblock.core.PluginLoadingStage;
 import com.bgsoftware.superiorskyblock.core.PluginReloadReason;
+import com.bgsoftware.superiorskyblock.core.backport.PatchBackportDownloader;
 import com.bgsoftware.superiorskyblock.core.database.DataManager;
 import com.bgsoftware.superiorskyblock.core.engine.EnginesFactory;
 import com.bgsoftware.superiorskyblock.core.engine.NashornEngineDownloader;
@@ -260,6 +261,10 @@ public class SuperiorSkyblockPlugin extends JavaPlugin implements SuperiorSkyblo
 
             modulesHandler.runModuleLifecycle(ModuleLoadTime.NORMAL, false);
 
+            // The settings and the configs of the modules are loaded now. Caches that depend on them
+            // (such as the interact privileges of lecterns) must be ready before the listeners are registered.
+            PluginEventsFactory.callSettingsUpdateEvent();
+
             try {
                 reloadPlugin(PluginReloadReason.STARTUP);
             } catch (ManagerLoadException error) {
@@ -318,6 +323,10 @@ public class SuperiorSkyblockPlugin extends JavaPlugin implements SuperiorSkyblo
                     }
                 }
             }, 1L);
+
+            if (settingsHandler.isPatchBackportModule()) {
+                PatchBackportDownloader.downloadBackport(this);
+            }
 
             PluginEventsFactory.callPluginInitializedEvent();
 
@@ -468,6 +477,10 @@ public class SuperiorSkyblockPlugin extends JavaPlugin implements SuperiorSkyblo
             modulesHandler.runModuleLifecycle(ModuleLoadTime.PLUGIN_INITIALIZE, true);
             modulesHandler.runModuleLifecycle(ModuleLoadTime.BEFORE_WORLD_CREATION, true);
             modulesHandler.runModuleLifecycle(ModuleLoadTime.NORMAL, true);
+
+            // The configs of the modules were only reloaded now, after the settings update event was called.
+            // We call it again so caches that depend on module settings (such as crops to grow) are updated.
+            PluginEventsFactory.callSettingsUpdateEvent();
         }
 
         if (!checkScriptEngine()) {
@@ -487,6 +500,7 @@ public class SuperiorSkyblockPlugin extends JavaPlugin implements SuperiorSkyblo
         } else {
             BukkitExecutor.sync(gridHandler::updateSpawn, 1L);
             gridHandler.syncUpgrades();
+            gridHandler.syncChests();
             schematicsHandler.loadSchematics();
         }
 

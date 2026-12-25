@@ -20,6 +20,7 @@ import com.bgsoftware.superiorskyblock.core.menu.button.impl.IconEditTypeButton;
 import com.bgsoftware.superiorskyblock.core.menu.button.impl.IconRenameButton;
 import com.bgsoftware.superiorskyblock.core.menu.button.impl.WarpIconEditConfirmButton;
 import com.bgsoftware.superiorskyblock.core.menu.view.AbstractIconProviderMenu;
+import com.bgsoftware.superiorskyblock.core.menu.view.AbstractMenuView;
 import com.bgsoftware.superiorskyblock.core.messages.Message;
 import com.bgsoftware.superiorskyblock.island.warp.WarpIcons;
 import org.bukkit.configuration.file.YamlConfiguration;
@@ -34,6 +35,10 @@ public class MenuWarpIconEdit extends AbstractMenu<AbstractIconProviderMenu.View
     protected View createViewInternal(SuperiorPlayer superiorPlayer, AbstractIconProviderMenu.Args<IslandWarp> args,
                                       @Nullable MenuView<?, ?> previousMenuView) {
         return new View(superiorPlayer, previousMenuView, this, args);
+    }
+
+    public void closeViews(IslandWarp islandWarp) {
+        filterViews(view -> view.getIconProvider().equals(islandWarp), AbstractMenuView::forceCloseView);
     }
 
     @Nullable

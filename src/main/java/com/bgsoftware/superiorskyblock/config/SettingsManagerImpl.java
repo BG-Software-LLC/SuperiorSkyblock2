@@ -1,5 +1,6 @@
 package com.bgsoftware.superiorskyblock.config;
 
+import com.bgsoftware.common.annotations.Nullable;
 import com.bgsoftware.common.config.CommentedConfiguration;
 import com.bgsoftware.superiorskyblock.SuperiorSkyblockPlugin;
 import com.bgsoftware.superiorskyblock.api.config.SettingsManager;
@@ -7,19 +8,24 @@ import com.bgsoftware.superiorskyblock.api.entity.EntityCategory;
 import com.bgsoftware.superiorskyblock.api.enums.TopIslandMembersSorting;
 import com.bgsoftware.superiorskyblock.api.handlers.BlockValuesManager;
 import com.bgsoftware.superiorskyblock.api.key.Key;
+import com.bgsoftware.superiorskyblock.api.key.KeyCategory;
 import com.bgsoftware.superiorskyblock.api.key.KeySet;
 import com.bgsoftware.superiorskyblock.api.objects.Pair;
 import com.bgsoftware.superiorskyblock.api.player.inventory.ClearAction;
 import com.bgsoftware.superiorskyblock.api.player.respawn.RespawnAction;
 import com.bgsoftware.superiorskyblock.config.section.AFKIntegrationsSection;
+import com.bgsoftware.superiorskyblock.config.section.BlockCategoriesSection;
 import com.bgsoftware.superiorskyblock.config.section.DatabaseSection;
 import com.bgsoftware.superiorskyblock.config.section.DefaultContainersSection;
 import com.bgsoftware.superiorskyblock.config.section.DefaultValuesSection;
+import com.bgsoftware.superiorskyblock.config.section.EntityCategoriesSection;
 import com.bgsoftware.superiorskyblock.config.section.GlobalSection;
+import com.bgsoftware.superiorskyblock.config.section.InteractablesSection;
 import com.bgsoftware.superiorskyblock.config.section.IslandChestsSection;
 import com.bgsoftware.superiorskyblock.config.section.IslandNamesSection;
 import com.bgsoftware.superiorskyblock.config.section.IslandPreviewsSection;
 import com.bgsoftware.superiorskyblock.config.section.IslandRolesSection;
+import com.bgsoftware.superiorskyblock.config.section.LegacyEntityCategoriesSection;
 import com.bgsoftware.superiorskyblock.config.section.SpawnSection;
 import com.bgsoftware.superiorskyblock.config.section.StackedBlocksSection;
 import com.bgsoftware.superiorskyblock.config.section.VisitorsSignSection;
@@ -27,10 +33,13 @@ import com.bgsoftware.superiorskyblock.config.section.VoidTeleportSection;
 import com.bgsoftware.superiorskyblock.config.section.WorldsSection;
 import com.bgsoftware.superiorskyblock.core.Manager;
 import com.bgsoftware.superiorskyblock.core.errors.ManagerLoadException;
-import com.bgsoftware.superiorskyblock.core.events.plugin.PluginEventsFactory;
+import com.bgsoftware.superiorskyblock.core.key.category.FixedKeyCategory;
 import com.bgsoftware.superiorskyblock.core.logging.Log;
+import com.bgsoftware.superiorskyblock.module.BuiltinModules;
+import com.bgsoftware.superiorskyblock.module.upgrades.UpgradesModule;
 import com.bgsoftware.superiorskyblock.player.inventory.ClearActions;
 import org.bukkit.Location;
+import org.bukkit.configuration.ConfigurationSection;
 import org.bukkit.configuration.file.YamlConfiguration;
 
 import java.io.File;
@@ -51,9 +60,9 @@ import java.util.Set;
 public class SettingsManagerImpl extends Manager implements SettingsManager {
 
     private static final String[] IGNORED_SECTIONS = new String[]{
-            "config.yml", "default-values.block-limits", "default-values.entity-limits", "default-values.generator",
-            "default-values.role-limits", "default-values.island-effects", "stacked-blocks.limits", "island-roles.ladder",
-            "worlds.dimensions", "default-placeholders", "commands-cooldown", "default-containers.containers",
+            "config.yml", "default-values.block-limits", "default-values.entity-limits", "default-values.block-category-limits", "default-values.entity-category-limits",
+            "default-values.generator", "default-values.role-limits", "default-values.island-effects", "stacked-blocks.limits",
+            "island-roles.ladder", "worlds.dimensions", "default-placeholders", "commands-cooldown", "default-containers.containers",
             "event-commands", "command-aliases", "island-previews.locations", "message-delays"
     };
 
@@ -71,6 +80,8 @@ public class SettingsManagerImpl extends Manager implements SettingsManager {
     private final DefaultContainersSection defaultContainers = new DefaultContainersSection();
     private final IslandChestsSection islandChests = new IslandChestsSection();
     private final IslandPreviewsSection islandPreviews = new IslandPreviewsSection();
+    @SuppressWarnings("deprecation")
+    private final InteractablesSection interactables = new InteractablesSection();
 
     public SettingsManagerImpl(SuperiorSkyblockPlugin plugin) {
         super(plugin);
@@ -80,31 +91,48 @@ public class SettingsManagerImpl extends Manager implements SettingsManager {
     public void loadData() throws ManagerLoadException {
         File file = new File(plugin.getDataFolder(), "config.yml");
 
-        if (!file.exists())
+        if (!file.exists()) {
             plugin.saveResource("config.yml", false);
+        }
 
-        CommentedConfiguration cfg = CommentedConfiguration.loadConfiguration(file);
+        CommentedConfiguration config = CommentedConfiguration.loadConfiguration(file);
 
-        if (convertData(cfg)) {
+        boolean forceSave = convertData(config);
+
+        if (convertEntityCategories(plugin, config)) {
+            forceSave = true;
+        }
+
+        convertInteractablesData(plugin);
+
+        if (convertBlockCategories(plugin, config)) {
+            forceSave = true;
+        }
+        if (convertBankModule(plugin, config)) {
+            forceSave = true;
+        }
+        if (convertGeneratorsModule(plugin, config)) {
+            forceSave = true;
+        }
+        if (convertUpgradesModule(plugin, config)) {
+            forceSave = true;
+        }
+
+        if (forceSave) {
             try {
-                cfg.save(file);
+                config.save(file);
             } catch (Exception error) {
-                Log.error(error, file, "An unexpected error occurred while loading config file:");
+                Log.errorFromFile(error, file, "An unexpected error occurred while saving config file:");
             }
         }
 
-        convertInteractables(plugin, cfg);
-        convertEntityCategories(plugin, cfg);
-
         try {
-            cfg.syncWithConfig(file, plugin.getResource("config.yml"), IGNORED_SECTIONS);
+            config.syncWithConfig(file, plugin.getResource("config.yml"), IGNORED_SECTIONS);
         } catch (Exception error) {
-            Log.error(error, file, "An unexpected error occurred while loading config file:");
+            Log.errorFromFile(error, file, "An unexpected error occurred while loading config file:");
         }
 
-        loadContainerFromConfig(cfg);
-
-        PluginEventsFactory.callSettingsUpdateEvent();
+        loadContainerFromConfig(config);
     }
 
     @Override
@@ -228,20 +256,6 @@ public class SettingsManagerImpl extends Manager implements SettingsManager {
     }
 
     @Override
-    public List<String> getInteractables() {
-        List<String> interactables = new LinkedList<>();
-        for (Key key : getInteractablesMap().getInteractables()) {
-            interactables.add(key.toString());
-        }
-        return interactables.isEmpty() ? Collections.emptyList() : interactables;
-    }
-
-    @Override
-    public Interactables getInteractablesMap() {
-        return this.global.getInteractablesMap();
-    }
-
-    @Override
     public Collection<Key> getSafeBlocks() {
         return this.global.getSafeBlocks();
     }
@@ -297,8 +311,10 @@ public class SettingsManagerImpl extends Manager implements SettingsManager {
     }
 
     @Override
+    @Deprecated
     public boolean isDisbandInventoryClear() {
         List<ClearAction> clearActions = this.global.getClearActionsOnDisband();
+
         return clearActions.contains(ClearActions.ENDER_CHEST) && clearActions.contains(ClearActions.INVENTORY);
     }
 
@@ -328,8 +344,10 @@ public class SettingsManagerImpl extends Manager implements SettingsManager {
     }
 
     @Override
+    @Deprecated
     public boolean isClearOnJoin() {
         List<ClearAction> clearActions = this.global.getClearActionsOnJoin();
+
         return clearActions.contains(ClearActions.ENDER_CHEST) && clearActions.contains(ClearActions.INVENTORY);
     }
 
@@ -474,13 +492,18 @@ public class SettingsManagerImpl extends Manager implements SettingsManager {
     }
 
     @Override
+    @Deprecated
     public List<String> getCropsToGrow() {
-        return this.global.getCropsToGrow();
+        UpgradesModule.Configuration upgradesConfiguration = getUpgradesConfiguration();
+        return upgradesConfiguration == null ? Collections.emptyList() :
+                upgradesConfiguration.getCropGrowthWhitelistedCropsNames();
     }
 
     @Override
+    @Deprecated
     public int getCropsInterval() {
-        return this.global.getCropsInterval();
+        UpgradesModule.Configuration upgradesConfiguration = getUpgradesConfiguration();
+        return upgradesConfiguration == null ? 5 : upgradesConfiguration.getCropGrowthInterval();
     }
 
     @Override
@@ -599,8 +622,11 @@ public class SettingsManagerImpl extends Manager implements SettingsManager {
     }
 
     @Override
+    @Deprecated
     public Set<Key> getValuableBlocks() {
-        return this.global.getValuableBlocks();
+        KeyCategory blockCategory = this.getBlockCategoriesMapping().getCategoryByName("VALUABLE_BLOCKS");
+        return blockCategory instanceof FixedKeyCategory ?
+                ((FixedKeyCategory) blockCategory).getKeys() : Collections.emptySet();
     }
 
     @Override
@@ -620,8 +646,10 @@ public class SettingsManagerImpl extends Manager implements SettingsManager {
     }
 
     @Override
+    @Deprecated
     public boolean isDropsUpgradePlayersMultiply() {
-        return this.global.isDropsUpgradePlayersMultiply();
+        UpgradesModule.Configuration upgradesConfiguration = getUpgradesConfiguration();
+        return upgradesConfiguration != null && upgradesConfiguration.isMobDropsOnlyPlayerKills();
     }
 
     @Override
@@ -701,6 +729,11 @@ public class SettingsManagerImpl extends Manager implements SettingsManager {
     }
 
     @Override
+    public boolean isCountEntitiesAsBlocks() {
+        return this.global.isCountEntitiesAsBlocks();
+    }
+
+    @Override
     public boolean getChatSigningSupport() {
         return this.global.getChatSigningSupport();
     }
@@ -721,46 +754,89 @@ public class SettingsManagerImpl extends Manager implements SettingsManager {
     }
 
     @Override
+    public boolean isPatchBackportModule() {
+        return this.global.isPatchBackportModule();
+    }
+
+    @Override
     public boolean isCacheSchematics() {
         return this.global.isCacheSchematics();
     }
 
     @Override
+    @Deprecated
+    public List<String> getInteractables() {
+        List<String> interactables = new LinkedList<>();
+
+        for (KeyCategory blockCategory : getBlockCategoriesMapping().getCategories()) {
+            if (blockCategory instanceof FixedKeyCategory &&
+                    blockCategory.getRequiredPrivilege(KeyCategory.Action.INTERACT) != null) {
+                for (Key key : ((FixedKeyCategory) blockCategory).getKeys()) {
+                    interactables.add(key.toString());
+                }
+            }
+        }
+
+        return interactables.isEmpty() ? Collections.emptyList() : interactables;
+    }
+
+    @Override
+    @Deprecated
+    public Interactables getInteractablesMap() {
+        return this.interactables;
+    }
+
+    @Override
+    @Deprecated
     public Map<String, KeySet> getEntityCategories() {
         Map<String, KeySet> categories = new HashMap<>();
+
         for (EntityCategory entityCategory : getEntityCategoriesMap().getCategories()) {
             categories.put(entityCategory.getName(), entityCategory.getEntities());
         }
+
         return categories.isEmpty() ? Collections.emptyMap() : Collections.unmodifiableMap(categories);
     }
 
     @Override
+    @Deprecated
     public EntityCategories getEntityCategoriesMap() {
-        return this.global.getEntityCategoriesMap();
+        return new LegacyEntityCategoriesSection(getEntityCategoriesMapping());
+    }
+
+    @Override
+    public EntityCategoriesSection getEntityCategoriesMapping() {
+        return this.global.getEntityCategoriesMapping();
+    }
+
+    @Override
+    public BlockCategoriesSection getBlockCategoriesMapping() {
+        return this.global.getBlockCategoriesMapping();
     }
 
     public void updateValue(String path, Object value) throws IOException {
         File file = new File(plugin.getDataFolder(), "config.yml");
 
-        if (!file.exists())
+        if (!file.exists()) {
             plugin.saveResource("config.yml", false);
+        }
 
-        CommentedConfiguration cfg = CommentedConfiguration.loadConfiguration(file);
-        cfg.syncWithConfig(file, plugin.getResource("config.yml"), IGNORED_SECTIONS);
+        CommentedConfiguration config = CommentedConfiguration.loadConfiguration(file);
+        config.syncWithConfig(file, plugin.getResource("config.yml"), IGNORED_SECTIONS);
 
-        cfg.set(path, value);
+        config.set(path, value);
 
-        cfg.save(file);
+        config.save(file);
 
         try {
-            loadContainerFromConfig(cfg);
+            loadContainerFromConfig(config);
         } catch (ManagerLoadException ex) {
             ManagerLoadException.handle(ex);
         }
     }
 
-    private void loadContainerFromConfig(YamlConfiguration cfg) throws ManagerLoadException {
-        SettingsContainer container = new SettingsContainer(plugin, cfg);
+    private void loadContainerFromConfig(YamlConfiguration config) throws ManagerLoadException {
+        SettingsContainer container = new SettingsContainer(plugin, config);
         this.global.setContainer(container);
         this.database.setContainer(container);
         this.defaultValues.setContainer(container);
@@ -775,306 +851,548 @@ public class SettingsManagerImpl extends Manager implements SettingsManager {
         this.defaultContainers.setContainer(container);
         this.islandChests.setContainer(container);
         this.islandPreviews.setContainer(container);
+        this.interactables.setContainer(container);
     }
 
-    private boolean convertData(YamlConfiguration cfg) {
+    private boolean convertData(YamlConfiguration config) {
         boolean forceSave = false;
 
-        if (cfg.isInt("default-hoppers-limit")) {
-            cfg.set("default-limits", Collections.singletonList("HOPPER:" + cfg.getInt("default-hoppers-limit")));
-            cfg.set("default-hoppers-limit", null);
+        if (config.isInt("default-hoppers-limit")) {
+            config.set("default-limits", Collections.singletonList("HOPPER:" + config.getInt("default-hoppers-limit")));
+            config.set("default-hoppers-limit", null);
         }
-        if (cfg.isConfigurationSection("default-permissions")) {
-            cfg.set("island-roles.guest.name", "Guest");
-            cfg.set("island-roles.guest.permissions", cfg.getStringList("default-permissions.guest"));
-            cfg.set("island-roles.ladder.member.name", "Member");
-            cfg.set("island-roles.ladder.member.weight", 0);
-            cfg.set("island-roles.ladder.member.permissions", cfg.getStringList("default-permissions.member"));
-            cfg.set("island-roles.ladder.mod.name", "Moderator");
-            cfg.set("island-roles.ladder.mod.weight", 1);
-            cfg.set("island-roles.ladder.mod.permissions", cfg.getStringList("default-permissions.mod"));
-            cfg.set("island-roles.ladder.admin.name", "Admin");
-            cfg.set("island-roles.ladder.admin.weight", 2);
-            cfg.set("island-roles.ladder.admin.permissions", cfg.getStringList("default-permissions.admin"));
-            cfg.set("island-roles.ladder.leader.name", "Leader");
-            cfg.set("island-roles.ladder.leader.weight", 3);
-            cfg.set("island-roles.ladder.leader.permissions", cfg.getStringList("default-permissions.leader"));
+        if (config.isConfigurationSection("default-permissions")) {
+            config.set("island-roles.guest.name", "Guest");
+            config.set("island-roles.guest.permissions", config.getStringList("default-permissions.guest"));
+            config.set("island-roles.ladder.member.name", "Member");
+            config.set("island-roles.ladder.member.weight", 0);
+            config.set("island-roles.ladder.member.permissions", config.getStringList("default-permissions.member"));
+            config.set("island-roles.ladder.mod.name", "Moderator");
+            config.set("island-roles.ladder.mod.weight", 1);
+            config.set("island-roles.ladder.mod.permissions", config.getStringList("default-permissions.mod"));
+            config.set("island-roles.ladder.admin.name", "Admin");
+            config.set("island-roles.ladder.admin.weight", 2);
+            config.set("island-roles.ladder.admin.permissions", config.getStringList("default-permissions.admin"));
+            config.set("island-roles.ladder.leader.name", "Leader");
+            config.set("island-roles.ladder.leader.weight", 3);
+            config.set("island-roles.ladder.leader.permissions", config.getStringList("default-permissions.leader"));
             forceSave = true;
         }
-        if (cfg.isString("spawn-location")) {
-            cfg.set("spawn.location", cfg.getString("spawn-location"));
+        if (config.isString("spawn-location")) {
+            config.set("spawn.location", config.getString("spawn-location"));
         }
-        if (cfg.isBoolean("spawn-protection")) {
-            cfg.set("spawn.protection", cfg.getBoolean("spawn-protection"));
+        if (config.isBoolean("spawn-protection")) {
+            config.set("spawn.protection", config.getBoolean("spawn-protection"));
         }
-        if (cfg.getBoolean("spawn-pvp", false)) {
-            cfg.set("spawn.settings", Collections.singletonList("PVP"));
+        if (config.getBoolean("spawn-pvp", false)) {
+            config.set("spawn.settings", Collections.singletonList("PVP"));
         }
-        if (cfg.isString("island-world")) {
-            cfg.set("worlds.normal-world", cfg.getString("island-world"));
+        if (config.isString("island-world")) {
+            config.set("worlds.normal-world", config.getString("island-world"));
         }
-        if (cfg.isString("welcome-sign-line")) {
-            cfg.set("visitors-sign.line", cfg.getString("welcome-sign-line"));
+        if (config.isString("welcome-sign-line")) {
+            config.set("visitors-sign.line", config.getString("welcome-sign-line"));
         }
-        if (cfg.isConfigurationSection("island-roles.ladder")) {
-            for (String name : cfg.getConfigurationSection("island-roles.ladder").getKeys(false)) {
-                if (!cfg.isInt("island-roles.ladder." + name + ".id")) {
-                    cfg.set("island-roles.ladder." + name + ".id", cfg.getInt("island-roles.ladder." + name + ".weight"));
+        if (config.isConfigurationSection("island-roles.ladder")) {
+            for (String name : config.getConfigurationSection("island-roles.ladder").getKeys(false)) {
+                if (!config.isInt("island-roles.ladder." + name + ".id")) {
+                    config.set("island-roles.ladder." + name + ".id", config.getInt("island-roles.ladder." + name + ".weight"));
                     forceSave = true;
                 }
             }
         }
-        if (cfg.isInt("default-island-size")) {
-            cfg.set("default-values.island-size", cfg.getInt("default-island-size"));
+        if (config.isInt("default-island-size")) {
+            config.set("default-values.island-size", config.getInt("default-island-size"));
         }
-        if (cfg.isList("default-limits")) {
-            cfg.set("default-values.block-limits", cfg.getStringList("default-limits"));
+        if (config.isList("default-limits")) {
+            config.set("default-values.block-limits", config.getStringList("default-limits"));
         }
-        if (cfg.isList("default-entity-limits")) {
-            cfg.set("default-values.entity-limits", cfg.getStringList("default-entity-limits"));
+        if (config.isList("default-entity-limits")) {
+            config.set("default-values.entity-limits", config.getStringList("default-entity-limits"));
         }
-        if (cfg.isInt("default-warps-limit")) {
-            cfg.set("default-values.warps-limit", cfg.getInt("default-warps-limit"));
+        if (config.isInt("default-warps-limit")) {
+            config.set("default-values.warps-limit", config.getInt("default-warps-limit"));
         }
-        if (cfg.isInt("default-team-limit")) {
-            cfg.set("default-values.team-limit", cfg.getInt("default-team-limit"));
+        if (config.isInt("default-team-limit")) {
+            config.set("default-values.team-limit", config.getInt("default-team-limit"));
         }
-        if (cfg.isInt("default-crop-growth")) {
-            cfg.set("default-values.crop-growth", cfg.getInt("default-crop-growth"));
+        if (config.isInt("default-crop-growth")) {
+            config.set("default-values.crop-growth", config.getInt("default-crop-growth"));
         }
-        if (cfg.isInt("default-spawner-rates")) {
-            cfg.set("default-values.spawner-rates", cfg.getInt("default-spawner-rates"));
+        if (config.isInt("default-spawner-rates")) {
+            config.set("default-values.spawner-rates", config.getInt("default-spawner-rates"));
         }
-        if (cfg.isInt("default-mob-drops")) {
-            cfg.set("default-values.mob-drops", cfg.getInt("default-mob-drops"));
+        if (config.isInt("default-mob-drops")) {
+            config.set("default-values.mob-drops", config.getInt("default-mob-drops"));
         }
-        if (cfg.isInt("default-island-height")) {
-            cfg.set("islands-height", cfg.getInt("default-island-height"));
+        if (config.isInt("default-island-height")) {
+            config.set("islands-height", config.getInt("default-island-height"));
         }
-        if (cfg.isConfigurationSection("starter-chest")) {
-            cfg.set("default-containers.enabled", cfg.getBoolean("starter-chest.enabled"));
-            cfg.set("default-containers.containers.chest", cfg.getConfigurationSection("starter-chest.contents"));
+        if (config.isConfigurationSection("starter-chest")) {
+            config.set("default-containers.enabled", config.getBoolean("starter-chest.enabled"));
+            config.set("default-containers.containers.chest", config.getConfigurationSection("starter-chest.contents"));
             forceSave = true;
         }
-        if (cfg.isList("default-generator")) {
-            cfg.set("default-values.generator", cfg.getStringList("default-generator"));
+        if (config.isList("default-generator")) {
+            config.set("default-values.generator", config.getStringList("default-generator"));
         }
-        if (cfg.isBoolean("void-teleport")) {
-            boolean voidTeleport = cfg.getBoolean("void-teleport");
-            cfg.set("void-teleport.members", voidTeleport);
-            cfg.set("void-teleport.visitors", voidTeleport);
+        if (config.isBoolean("void-teleport")) {
+            boolean voidTeleport = config.getBoolean("void-teleport");
+            config.set("void-teleport.members", voidTeleport);
+            config.set("void-teleport.visitors", voidTeleport);
         }
-        if (cfg.isBoolean("sync-worth")) {
-            cfg.set("sync-worth", cfg.getBoolean("sync-worth") ? "BUY" : "NONE");
+        if (config.isBoolean("sync-worth")) {
+            config.set("sync-worth", config.getBoolean("sync-worth") ? "BUY" : "NONE");
         }
-        if (cfg.isBoolean("worlds.nether-world")) {
-            cfg.set("worlds.nether.enabled", cfg.getBoolean("worlds.nether-world"));
-            cfg.set("worlds.nether-world", null);
+        if (config.isBoolean("worlds.nether-world")) {
+            config.set("worlds.nether.enabled", config.getBoolean("worlds.nether-world"));
+            config.set("worlds.nether-world", null);
         }
-        if (cfg.isBoolean("worlds.nether-unlock")) {
-            cfg.set("worlds.nether.unlock", cfg.getBoolean("worlds.nether-unlock"));
-            cfg.set("worlds.nether-unlock", null);
+        if (config.isBoolean("worlds.nether-unlock")) {
+            config.set("worlds.nether.unlock", config.getBoolean("worlds.nether-unlock"));
+            config.set("worlds.nether-unlock", null);
         }
-        if (cfg.isBoolean("worlds.end-world")) {
-            cfg.set("worlds.end.enabled", cfg.getBoolean("worlds.end-world"));
-            cfg.set("worlds.end-world", null);
+        if (config.isBoolean("worlds.end-world")) {
+            config.set("worlds.end.enabled", config.getBoolean("worlds.end-world"));
+            config.set("worlds.end-world", null);
         }
-        if (cfg.isBoolean("worlds.end-unlock")) {
-            cfg.set("worlds.end.unlock", cfg.getBoolean("worlds.end-unlock"));
-            cfg.set("worlds.end-unlock", null);
+        if (config.isBoolean("worlds.end-unlock")) {
+            config.set("worlds.end.unlock", config.getBoolean("worlds.end-unlock"));
+            config.set("worlds.end-unlock", null);
         }
-        if (cfg.isString("worlds.normal-world")) {
-            cfg.set("worlds.world-name", cfg.getString("worlds.normal-world"));
-            cfg.set("worlds.normal-world", null);
+        if (config.isString("worlds.normal-world")) {
+            config.set("worlds.world-name", config.getString("worlds.normal-world"));
+            config.set("worlds.normal-world", null);
         }
-        if (cfg.isBoolean("worlds.end.dragon-fight")) {
-            cfg.set("worlds.end.dragon-fight.enabled", cfg.getBoolean("worlds.end.dragon-fight"));
+        if (config.isBoolean("worlds.end.dragon-fight")) {
+            config.set("worlds.end.dragon-fight.enabled", config.getBoolean("worlds.end.dragon-fight"));
         }
-        if (!cfg.isConfigurationSection("default-values.island-effects") && !cfg.isList("default-values.island-effects")) {
-            cfg.createSection("default-values.island-effects");
+        if (!config.isConfigurationSection("default-values.island-effects") && !config.isList("default-values.island-effects")) {
+            config.createSection("default-values.island-effects");
         }
-        if (cfg.isInt("disband-count")) {
-            cfg.set("default-disband-count", cfg.getInt("disband-count") == 0 ? -1 : cfg.getInt("disband-count"));
-            cfg.set("disband-count", null);
+        if (config.isInt("disband-count")) {
+            config.set("default-disband-count", config.getInt("disband-count") == 0 ? -1 : config.getInt("disband-count"));
+            config.set("disband-count", null);
         }
-        if (cfg.isBoolean("clear-on-join")) {
-            if (cfg.getBoolean("clear-on-join")) {
-                cfg.set("clear-on-join", Arrays.asList("ENDER_CHEST", "INVENTORY"));
+        if (config.isBoolean("clear-on-join")) {
+            if (config.getBoolean("clear-on-join")) {
+                config.set("clear-on-join", Arrays.asList("ENDER_CHEST", "INVENTORY"));
             } else {
-                cfg.set("clear-on-join", Collections.emptyList());
+                config.set("clear-on-join", Collections.emptyList());
             }
         }
-        if (cfg.isBoolean("disband-inventory-clear")) {
-            if (cfg.getBoolean("disband-inventory-clear")) {
-                cfg.set("clear-on-disband", Arrays.asList("ENDER_CHEST", "INVENTORY"));
+        if (config.isBoolean("disband-inventory-clear")) {
+            if (config.getBoolean("disband-inventory-clear")) {
+                config.set("clear-on-disband", Arrays.asList("ENDER_CHEST", "INVENTORY"));
             } else {
-                cfg.set("clear-on-disband", Collections.emptyList());
+                config.set("clear-on-disband", Collections.emptyList());
             }
-            cfg.set("disband-inventory-clear", null);
+            config.set("disband-inventory-clear", null);
         }
-        if (cfg.isConfigurationSection("preview-islands")) {
-            cfg.set("island-previews.locations", cfg.getConfigurationSection("preview-islands"));
-            cfg.set("preview-islands", null);
+        if (config.isConfigurationSection("preview-islands")) {
+            config.set("island-previews.locations", config.getConfigurationSection("preview-islands"));
+            config.set("preview-islands", null);
             forceSave = true;
         }
-        if (cfg.get("protected-message-delay") instanceof Number) {
-            long delay = cfg.getLong("protected-message-delay") * 50;
-            cfg.set("message-delays.ISLAND_PROTECTED", delay);
-            cfg.set("message-delays.ISLAND_PROTECTED_OPPED", delay);
-            cfg.set("message-delays.SPAWN_PROTECTED", delay);
-            cfg.set("message-delays.SPAWN_PROTECTED_OPPED", delay);
-            cfg.set("protected-message-delay", null);
+        if (config.get("protected-message-delay") instanceof Number) {
+            long delay = config.getLong("protected-message-delay") * 50;
+            config.set("message-delays.ISLAND_PROTECTED", delay);
+            config.set("message-delays.ISLAND_PROTECTED_OPPED", delay);
+            config.set("message-delays.SPAWN_PROTECTED", delay);
+            config.set("message-delays.SPAWN_PROTECTED_OPPED", delay);
+            config.set("protected-message-delay", null);
             forceSave = true;
         }
-        if (cfg.get("island-level-formula") != null) {
-            cfg.set("block-level-formula", cfg.getString("island-level-formula"));
-            cfg.set("island-level-formula", null);
+        if (config.get("island-level-formula") != null) {
+            config.set("block-level-formula", config.getString("island-level-formula"));
+            config.set("island-level-formula", null);
         }
-        if (!cfg.isConfigurationSection("worlds.dimensions")) {
-            cfg.set("worlds.dimensions.normal", cfg.getConfigurationSection("worlds.normal"));
-            cfg.set("worlds.dimensions.normal.environment", "NORMAL");
-            cfg.set("worlds.dimensions.normal.portals.NETHER", "nether");
-            cfg.set("worlds.dimensions.normal.portals.ENDER", "the_end");
-            cfg.set("worlds.normal", null);
-            cfg.set("worlds.dimensions.nether", cfg.getConfigurationSection("worlds.nether"));
-            cfg.set("worlds.dimensions.nether.environment", "NETHER");
-            cfg.set("worlds.dimensions.nether.portals.NETHER", "normal");
-            cfg.set("worlds.dimensions.nether.portals.ENDER", "the_end");
-            cfg.set("worlds.nether", null);
-            cfg.set("worlds.dimensions.the_end", cfg.getConfigurationSection("worlds.end"));
-            cfg.set("worlds.dimensions.the_end.environment", "THE_END");
-            cfg.set("worlds.dimensions.the_end.portals.NETHER", "nether");
-            cfg.set("worlds.dimensions.the_end.portals.ENDER", "normal");
-            cfg.set("worlds.end", null);
+        if (!config.isConfigurationSection("worlds.dimensions")) {
+            config.set("worlds.dimensions.normal", config.getConfigurationSection("worlds.normal"));
+            config.set("worlds.dimensions.normal.environment", "NORMAL");
+            config.set("worlds.dimensions.normal.portals.NETHER", "nether");
+            config.set("worlds.dimensions.normal.portals.ENDER", "the_end");
+            config.set("worlds.normal", null);
+            config.set("worlds.dimensions.nether", config.getConfigurationSection("worlds.nether"));
+            config.set("worlds.dimensions.nether.environment", "NETHER");
+            config.set("worlds.dimensions.nether.portals.NETHER", "normal");
+            config.set("worlds.dimensions.nether.portals.ENDER", "the_end");
+            config.set("worlds.nether", null);
+            config.set("worlds.dimensions.the_end", config.getConfigurationSection("worlds.end"));
+            config.set("worlds.dimensions.the_end.environment", "THE_END");
+            config.set("worlds.dimensions.the_end.portals.NETHER", "nether");
+            config.set("worlds.dimensions.the_end.portals.ENDER", "normal");
+            config.set("worlds.end", null);
             forceSave = true;
         }
-        if (convertListToSection(cfg, "default-values.block-limits")) {
+        if (convertListToSection(config, "default-values.block-limits")) {
             forceSave = true;
         }
-        if (convertListToSection(cfg, "default-values.entity-limits")) {
+        if (convertListToSection(config, "default-values.entity-limits")) {
             forceSave = true;
         }
-        if (convertListToSection(cfg, "default-values.island-effects")) {
+        if (convertListToSection(config, "default-values.island-effects")) {
             forceSave = true;
         }
-        if (convertListToSection(cfg, "default-values.role-limits")) {
+        if (convertListToSection(config, "default-values.role-limits")) {
             forceSave = true;
         }
-        if (convertListToSection(cfg, "stacked-blocks.limits")) {
+        if (convertListToSection(config, "stacked-blocks.limits")) {
             forceSave = true;
         }
-        if (convertListToSection(cfg, "default-placeholders")) {
+        if (convertListToSection(config, "default-placeholders")) {
             forceSave = true;
         }
-        if (cfg.isList("default-values.generator")) {
-            String defaultDimension = cfg.getString("worlds.default-world");
+        if (config.isList("default-values.generator")) {
+            String defaultDimension = config.getString("worlds.default-world");
 
-            cfg.set("default-values.generator." + defaultDimension, cfg.get("default-values.generator"));
+            config.set("default-values.generator." + defaultDimension, config.get("default-values.generator"));
 
-            if (convertListToSection(cfg, "default-values.generator." + defaultDimension)) {
+            if (convertListToSection(config, "default-values.generator." + defaultDimension)) {
                 forceSave = true;
             }
         }
-        if (cfg.isConfigurationSection("default-values.generator")) {
-            for (String dimension : cfg.getConfigurationSection("default-values.generator").getKeys(false)) {
-                if (convertListToSection(cfg, "default-values.generator." + dimension)) {
+        if (config.isConfigurationSection("default-values.generator")) {
+            for (String dimension : config.getConfigurationSection("default-values.generator").getKeys(false)) {
+                if (convertListToSection(config, "default-values.generator." + dimension)) {
                     forceSave = true;
                 }
             }
         }
-        if (!cfg.getString("sync-worth", "NONE").equalsIgnoreCase("NONE") && !cfg.isString("prices-provider")) {
-            cfg.set("prices-provider", "ShopGUIPlus");
+        if (!config.getString("sync-worth", "NONE").equalsIgnoreCase("NONE") && !config.isString("prices-provider")) {
+            config.set("prices-provider", "ShopGUIPlus");
         }
 
         return forceSave;
     }
 
-    private boolean convertListToSection(YamlConfiguration cfg, String path) {
-        if (cfg.isList(path)) {
-            List<String> list = cfg.getStringList(path);
+    private boolean convertListToSection(YamlConfiguration config, String path) {
+        if (!config.isList(path)) {
+            return false;
+        }
 
-            cfg.createSection(path);
+        List<String> list = config.getStringList(path);
+        config.createSection(path);
 
-            for (String line : list) {
-                String[] sections = line.split(":");
+        for (String line : list) {
+            String[] sections = line.split(":");
 
-                String key;
-                String value;
-                if (sections.length == 2) {
-                    key = sections[0];
-                    value = sections[1];
-                } else if (sections.length == 3) {
-                    key = sections[0] + ":" + sections[1];
-                    value = sections[2];
-                } else {
-                    Log.warnFromFile("config.yml", "Cannot convert line '", line, "' into key and value, skipping...");
-                    continue;
-                }
-
-                try {
-                    cfg.set(path + "." + key, Integer.parseInt(value));
-                } catch (NumberFormatException e) {
-                    cfg.set(path + "." + key, value);
-                }
+            String key;
+            String value;
+            if (sections.length == 2) {
+                key = sections[0];
+                value = sections[1];
+            } else if (sections.length == 3) {
+                key = sections[0] + ":" + sections[1];
+                value = sections[2];
+            } else {
+                Log.warnFromFile("config.yml", "Cannot convert line '", line, "' into key and value, skipping...");
+                continue;
             }
 
-            return true;
+            try {
+                config.set(path + "." + key, Integer.parseInt(value));
+            } catch (NumberFormatException e) {
+                config.set(path + "." + key, value);
+            }
         }
 
-        return false;
+        return true;
     }
 
-    private void convertInteractables(SuperiorSkyblockPlugin plugin, YamlConfiguration cfg) {
-        if (!cfg.isList("interactables"))
-            return;
-
-        File file = new File(plugin.getDataFolder(), "interactables.yml");
-
-        if (!file.exists())
-            plugin.saveResource("interactables.yml", false);
-
-        CommentedConfiguration commentedConfig = CommentedConfiguration.loadConfiguration(file);
-
-        commentedConfig.set("interactables", cfg.getStringList("interactables"));
-
-        try {
-            commentedConfig.save(file);
-            cfg.set("interactables", null);
-        } catch (Exception error) {
-            Log.errorFromFile(error, file.getName(), "An unexpected error occurred while saving file:");
+    private boolean convertEntityCategories(SuperiorSkyblockPlugin plugin, YamlConfiguration config) {
+        if (!config.isConfigurationSection("entity-categories")) {
+            return false;
         }
 
-    }
+        File entityCategoriesFile = new File(plugin.getDataFolder(), "entity-categories.yml");
 
-    private void convertEntityCategories(SuperiorSkyblockPlugin plugin, YamlConfiguration cfg) {
-        if (!cfg.isConfigurationSection("entity-categories"))
-            return;
-
-        File file = new File(plugin.getDataFolder(), "entity-categories.yml");
-
-        if (!file.exists())
+        if (!entityCategoriesFile.exists()) {
             plugin.saveResource("entity-categories.yml", false);
+        }
 
-        CommentedConfiguration commentedConfig = CommentedConfiguration.loadConfiguration(file);
+        CommentedConfiguration entityCategoriesConfig = CommentedConfiguration.loadConfiguration(entityCategoriesFile);
 
-        for (String categoryName : cfg.getConfigurationSection("entity-categories").getKeys(false)) {
-            List<String> entities = cfg.getStringList("entity-categories." + categoryName);
+        for (String categoryName : config.getConfigurationSection("entity-categories").getKeys(false)) {
+            List<String> entities = config.getStringList("entity-categories." + categoryName);
+
             if (!entities.isEmpty()) {
                 categoryName = categoryName.toUpperCase(Locale.ENGLISH);
-                commentedConfig.set(categoryName + ".entities", entities);
-                commentedConfig.set(categoryName + ".actions.SPAWN", categoryName + "_SPAWN");
-                commentedConfig.set(categoryName + ".actions.DAMAGE", categoryName + "_DAMAGE");
-                commentedConfig.set(categoryName + ".actions.SPAWNER_SPAWN", "SPAWNER_" + categoryName + "_SPAWN");
-                commentedConfig.set(categoryName + ".actions.NATURAL_SPAWN", "NATURAL_" + categoryName + "_SPAWN");
+                entityCategoriesConfig.set("custom-categories." + categoryName + ".entities", entities);
+                entityCategoriesConfig.set("custom-categories." + categoryName + ".actions.SPAWN", categoryName + "_SPAWN");
+                entityCategoriesConfig.set("custom-categories." + categoryName + ".actions.DAMAGE", categoryName + "_DAMAGE");
+                entityCategoriesConfig.set("custom-categories." + categoryName + ".actions.SPAWNER_SPAWN", "SPAWNER_" + categoryName + "_SPAWN");
+                entityCategoriesConfig.set("custom-categories." + categoryName + ".actions.NATURAL_SPAWN", "NATURAL_" + categoryName + "_SPAWN");
             }
         }
 
         try {
-            commentedConfig.save(file);
-            cfg.set("entity-categories", null);
+            entityCategoriesConfig.save(entityCategoriesFile);
+            config.set("entity-categories", null);
         } catch (Exception error) {
-            Log.errorFromFile(error, file.getName(), "An unexpected error occurred while saving file:");
+            Log.errorFromFile(error, entityCategoriesFile.getName(), "An unexpected error occurred while saving file:");
         }
+
+        return true;
+    }
+
+    private void convertInteractablesData(SuperiorSkyblockPlugin plugin) {
+        File interactablesFile = new File(plugin.getDataFolder(), "interactables.yml");
+
+        if (!interactablesFile.exists()) {
+            return;
+        }
+
+        CommentedConfiguration interactablesConfig = CommentedConfiguration.loadConfiguration(interactablesFile);
+
+        if (interactablesConfig.getKeys(false).size() != 1 || !interactablesConfig.isList("interactables")) {
+            return;
+        }
+
+        // noinspection deprecation
+        InteractablesSection.convertInteractables(interactablesConfig);
+
+        try {
+            interactablesConfig.save(interactablesFile);
+        } catch (Exception error) {
+            Log.errorFromFile(error, interactablesFile.getName(), "An unexpected error occurred while saving file:");
+        }
+    }
+
+    private boolean convertBankModule(SuperiorSkyblockPlugin plugin, YamlConfiguration mainConfig) {
+        File file = new File(plugin.getDataFolder(), "modules/bank/config.yml");
+
+        if (!file.exists()) {
+            plugin.saveResource("modules/bank/config.yml", false);
+        }
+
+        CommentedConfiguration bankConfig = CommentedConfiguration.loadConfiguration(file);
+
+        // Do not overwrite a module config that failed to load (e.g. a YAML syntax error).
+        // The old values stay in config.yml, so they are moved once the file is fixed.
+        if (bankConfig.hasFailed()) {
+            return false;
+        }
+
+        boolean forceSave = false;
+
+        // The value might have been entered as an integer, so we cannot use isDouble().
+        if (mainConfig.get("bank-worth-rate") != null) {
+            bankConfig.set("bank-worth-rate", mainConfig.getDouble("bank-worth-rate"));
+            mainConfig.set("bank-worth-rate", null);
+            forceSave = true;
+        }
+
+        // The value might have been entered as an integer, so we cannot use isDouble().
+        if (mainConfig.get("disband-refund") != null) {
+            bankConfig.set("disband-refund", mainConfig.getDouble("disband-refund"));
+            mainConfig.set("disband-refund", null);
+            forceSave = true;
+        }
+
+        if (mainConfig.isBoolean("bank-logs")) {
+            bankConfig.set("bank-logs", mainConfig.getBoolean("bank-logs"));
+            mainConfig.set("bank-logs", null);
+            forceSave = true;
+        }
+
+        if (mainConfig.isBoolean("cache-logs")) {
+            bankConfig.set("cache-logs", mainConfig.getBoolean("cache-logs"));
+            mainConfig.set("cache-logs", null);
+            forceSave = true;
+        }
+
+        if (mainConfig.isConfigurationSection("bank-interest")) {
+            bankConfig.set("bank-interest", mainConfig.getConfigurationSection("bank-interest"));
+            mainConfig.set("bank-interest", null);
+            forceSave = true;
+        }
+
+        if (forceSave) {
+            try {
+                bankConfig.save(file);
+            } catch (Exception error) {
+                Log.errorFromFile(error, file, "An unexpected error occurred while saving file:");
+            }
+        }
+
+        return forceSave;
+    }
+
+    private boolean convertGeneratorsModule(SuperiorSkyblockPlugin plugin, YamlConfiguration mainConfig) {
+        File file = new File(plugin.getDataFolder(), "modules/generators/config.yml");
+
+        if (!file.exists()) {
+            plugin.saveResource("modules/generators/config.yml", false);
+        }
+
+        CommentedConfiguration generatorsConfig = CommentedConfiguration.loadConfiguration(file);
+
+        // Do not overwrite a module config that failed to load (e.g. a YAML syntax error).
+        // The old values stay in config.yml, so they are moved once the file is fixed.
+        if (generatorsConfig.hasFailed()) {
+            return false;
+        }
+
+        boolean forceSave = false;
+
+        if (mainConfig.isBoolean("generators")) {
+            generatorsConfig.set("enabled", mainConfig.getBoolean("generators"));
+            mainConfig.set("generators", null);
+            forceSave = true;
+        }
+
+        if (forceSave) {
+            try {
+                generatorsConfig.save(file);
+            } catch (Exception error) {
+                Log.errorFromFile(error, file, "An unexpected error occurred while saving file:");
+            }
+        }
+
+        return forceSave;
+    }
+
+    private boolean convertUpgradesModule(SuperiorSkyblockPlugin plugin, YamlConfiguration mainConfig) {
+        File file = new File(plugin.getDataFolder(), "modules/upgrades/config.yml");
+
+        if (!file.exists()) {
+            plugin.saveResource("modules/upgrades/config.yml", false);
+        }
+
+        CommentedConfiguration upgradesConfig = CommentedConfiguration.loadConfiguration(file);
+
+        // Do not overwrite a module config that failed to load (e.g. a YAML syntax error).
+        // The old values stay in config.yml, so they are moved once the file is fixed.
+        if (upgradesConfig.hasFailed()) {
+            return false;
+        }
+
+        boolean forceSave = false;
+
+        if (!upgradesConfig.isConfigurationSection("crop-growth")) {
+            upgradesConfig.set("crop-growth.enabled", upgradesConfig.getBoolean("crop-growth", true));
+            forceSave = true;
+        }
+
+        if (mainConfig.isList("crops-to-grow")) {
+            List<?> cropsToGrow = mainConfig.getList("crops-to-grow");
+            // An empty crops-to-grow list used to mean no crops are affected.
+            // An empty whitelist now means all crops, so keep the old behaviour by disabling the upgrade.
+            if (cropsToGrow.isEmpty())
+                upgradesConfig.set("crop-growth.enabled", false);
+            upgradesConfig.set("crop-growth.whitelisted-crops", cropsToGrow);
+            mainConfig.set("crops-to-grow", null);
+            forceSave = true;
+        }
+
+        if (mainConfig.get("crops-interval") != null) {
+            upgradesConfig.set("crop-growth.interval", mainConfig.getInt("crops-interval", 5));
+            mainConfig.set("crops-interval", null);
+            forceSave = true;
+        }
+
+        if (!upgradesConfig.isConfigurationSection("mob-drops")) {
+            upgradesConfig.set("mob-drops.enabled", upgradesConfig.getBoolean("mob-drops", true));
+            forceSave = true;
+        }
+
+        if (mainConfig.get("drops-upgrade-players-multiply") != null) {
+            upgradesConfig.set("mob-drops.only-player-kills", mainConfig.getBoolean("drops-upgrade-players-multiply", false));
+            mainConfig.set("drops-upgrade-players-multiply", null);
+            forceSave = true;
+        }
+
+        if (forceSave) {
+            try {
+                upgradesConfig.save(file);
+            } catch (Exception error) {
+                Log.errorFromFile(error, file, "An unexpected error occurred while saving file:");
+            }
+        }
+
+        return forceSave;
+    }
+
+    private boolean convertBlockCategories(SuperiorSkyblockPlugin plugin, YamlConfiguration config) {
+        File interactablesFile = new File(plugin.getDataFolder(), "interactables.yml");
+        File blockCategoriesFile = new File(plugin.getDataFolder(), "block-categories.yml");
+
+        if (blockCategoriesFile.exists()) {
+            return false;
+        }
+
+        YamlConfiguration interactablesConfig;
+
+        if (interactablesFile.exists()) {
+            interactablesConfig = CommentedConfiguration.loadConfiguration(interactablesFile);
+        } else if (config.isList("interactables")) {
+            interactablesConfig = new YamlConfiguration();
+            interactablesConfig.set("interactables", config.getStringList("interactables"));
+            // noinspection deprecation
+            InteractablesSection.convertInteractables(interactablesConfig);
+        } else if (config.isList("valuable-blocks")) {
+            interactablesConfig = new YamlConfiguration();
+        } else {
+            return false;
+        }
+
+        CommentedConfiguration blockCategoriesConfig = CommentedConfiguration.loadConfiguration(plugin.getResource("block-categories.yml"));
+
+        ConfigurationSection customCategories = blockCategoriesConfig.getConfigurationSection("custom-categories");
+
+        if (customCategories == null) {
+            customCategories = blockCategoriesConfig.createSection("custom-categories");
+        }
+
+        if (!interactablesConfig.getKeys(false).isEmpty()) {
+            for (String categoryName : customCategories.getKeys(false)) {
+                if (customCategories.isList(categoryName + ".blocks")) {
+                    customCategories.set(categoryName + ".blocks", null);
+                }
+            }
+        }
+
+        if (config.isList("valuable-blocks")) {
+            customCategories.set("VALUABLE_BLOCKS.blocks", config.getStringList("valuable-blocks"));
+            customCategories.set("VALUABLE_BLOCKS.actions.BREAK", "VALUABLE_BREAK");
+        }
+
+        for (String islandPrivilegeName : interactablesConfig.getKeys(false)) {
+            customCategories.set(islandPrivilegeName + ".blocks", interactablesConfig.getStringList(islandPrivilegeName));
+            customCategories.set(islandPrivilegeName + ".actions.INTERACT", islandPrivilegeName);
+
+            if (islandPrivilegeName.equalsIgnoreCase("SPAWNER_BREAK")) {
+                customCategories.set(islandPrivilegeName + ".actions.BREAK", islandPrivilegeName);
+            }
+        }
+
+        for (String categoryName : customCategories.getKeys(false)) {
+            if (!customCategories.isList(categoryName + ".blocks")) {
+                blockCategoriesConfig.set("custom-categories." + categoryName, null);
+            }
+        }
+
+        try {
+            blockCategoriesConfig.save(blockCategoriesFile);
+
+            if (interactablesFile.exists() && !interactablesFile.renameTo(new File(plugin.getDataFolder(), "interactables.yml.old"))) {
+                Log.warnFromFile(interactablesFile.getName(), "Could not rename the file to interactables.yml.old");
+            }
+
+            config.set("interactables", null);
+            config.set("valuable-blocks", null);
+        } catch (Exception error) {
+            Log.errorFromFile(error, blockCategoriesFile.getName(), "An unexpected error occurred while saving file:");
+        }
+
+        return true;
+    }
+
+    @Nullable
+    private UpgradesModule.Configuration getUpgradesConfiguration() {
+        // The upgrades module is not initialized before it is registered, or if its initialization failed.
+        return BuiltinModules.UPGRADES.isInitialized() ? BuiltinModules.UPGRADES.getConfiguration() : null;
     }
 
 }

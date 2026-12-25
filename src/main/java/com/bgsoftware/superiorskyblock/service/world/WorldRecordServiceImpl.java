@@ -9,11 +9,14 @@ import com.bgsoftware.superiorskyblock.api.key.KeyMap;
 import com.bgsoftware.superiorskyblock.api.service.world.RecordResult;
 import com.bgsoftware.superiorskyblock.api.service.world.WorldRecordFlags;
 import com.bgsoftware.superiorskyblock.api.service.world.WorldRecordService;
+import com.bgsoftware.superiorskyblock.core.EnumHelper;
 import com.bgsoftware.superiorskyblock.core.Materials;
 import com.bgsoftware.superiorskyblock.core.ObjectsPools;
 import com.bgsoftware.superiorskyblock.core.database.bridge.IslandsDatabaseBridge;
 import com.bgsoftware.superiorskyblock.core.key.ConstantKeys;
+import com.bgsoftware.superiorskyblock.core.key.EntityBlockMapper;
 import com.bgsoftware.superiorskyblock.core.key.Keys;
+import com.bgsoftware.superiorskyblock.core.key.types.EntityTypeKey;
 import com.bgsoftware.superiorskyblock.core.key.types.SpawnerKey;
 import com.bgsoftware.superiorskyblock.core.threads.BukkitExecutor;
 import com.bgsoftware.superiorskyblock.module.BuiltinModules;
@@ -29,7 +32,6 @@ import org.bukkit.block.BlockFace;
 import org.bukkit.block.BlockState;
 import org.bukkit.entity.Entity;
 import org.bukkit.entity.EntityType;
-import org.bukkit.entity.Minecart;
 
 import java.util.EnumMap;
 
@@ -215,7 +217,7 @@ public class WorldRecordServiceImpl implements WorldRecordService, IService {
             island.handleBlockBreak(blockKey, blockCount, handleBlockBreakFlag);
 
         if (handleNearbyBlocks || dirtyChunks) {
-            EnumMap<BlockFace, Key> nearbyBlocks = new EnumMap<>(BlockFace.class);
+            EnumMap<BlockFace, Key> nearbyBlocks = handleNearbyBlocks ? new EnumMap<>(BlockFace.class) : null;
             Block block = blockLocation.getBlock();
 
             if (handleNearbyBlocks) {
@@ -256,40 +258,56 @@ public class WorldRecordServiceImpl implements WorldRecordService, IService {
     public RecordResult recordEntitySpawn(Entity entity) {
         Preconditions.checkNotNull(entity, "entity parameter cannot be null");
 
-        if (entity.isDead())
+        if (entity.isDead()) {
             return RecordResult.ENTITY_CANNOT_BE_TRACKED;
+        }
 
-        if (BukkitEntities.canBypassEntityLimit(entity))
+        if (BukkitEntities.canBypassEntityLimit(entity) || !canEntityBeTracked(entity.getType())) {
             return RecordResult.ENTITY_CANNOT_BE_TRACKED;
+        }
 
         try (ObjectsPools.Wrapper<Location> wrapper = ObjectsPools.LOCATION.obtain()) {
-            return recordEntitySpawnInternal(entity.getType(), entity.getLocation(wrapper.getHandle()));
+            return recordEntitySpawnInternal(Keys.of(entity), entity.getLocation(wrapper.getHandle()));
         }
     }
 
+    @Deprecated
     @Override
     public RecordResult recordEntitySpawn(EntityType entityType, Location location) {
         Preconditions.checkNotNull(entityType, "entityType parameter cannot be null");
         Preconditions.checkNotNull(location, "location parameter cannot be null");
         Preconditions.checkArgument(location.getWorld() != null, "location's world parameter cannot be null");
 
-        return recordEntitySpawnInternal(entityType, location);
+        if (!canEntityBeTracked(entityType)) {
+            return RecordResult.ENTITY_CANNOT_BE_TRACKED;
+        }
+
+        return recordEntitySpawnInternal(Keys.of(entityType), location);
     }
 
-    private RecordResult recordEntitySpawnInternal(EntityType entityType, Location location) {
-        if (!BuiltinModules.UPGRADES.isUpgradeTypeEnabled(UpgradeTypeEntityLimits.class) ||
-                !BukkitEntities.canHaveLimit(entityType))
-            return RecordResult.ENTITY_CANNOT_BE_TRACKED;
+    @Override
+    public RecordResult recordEntitySpawn(Key entityKey, Location location) {
+        Preconditions.checkNotNull(entityKey, "entityKey parameter cannot be null");
+        Preconditions.checkNotNull(location, "location parameter cannot be null");
+        Preconditions.checkArgument(location.getWorld() != null, "location's world parameter cannot be null");
 
+        if (!canEntityBeTracked(getEntityType(entityKey))) {
+            return RecordResult.ENTITY_CANNOT_BE_TRACKED;
+        }
+
+        return recordEntitySpawnInternal(entityKey, location);
+    }
+
+    private RecordResult recordEntitySpawnInternal(Key entityKey, Location location) {
         Island island = plugin.getGrid().getIslandAt(location);
 
-        if (island == null)
+        if (island == null) {
             return RecordResult.NOT_IN_ISLAND;
+        }
 
-        island.getEntitiesTracker().trackEntity(Keys.of(entityType), 1);
-        // TODO: elsewhere
+        island.getEntitiesTracker().trackEntity(entityKey, 1);
+        // TODO: Create method for Island, similar to handleBlockPlace?
         IslandsDatabaseBridge.saveEntityCounts(island);
-
 
         return RecordResult.SUCCESS;
     }
@@ -298,50 +316,97 @@ public class WorldRecordServiceImpl implements WorldRecordService, IService {
     public RecordResult recordEntityDespawn(Entity entity) {
         Preconditions.checkNotNull(entity, "entity parameter cannot be null");
 
-        if (BukkitEntities.canBypassEntityLimit(entity))
+        if (BukkitEntities.canBypassEntityLimit(entity) || !canEntityBeTracked(entity.getType())) {
             return RecordResult.ENTITY_CANNOT_BE_TRACKED;
+        }
+
+        Key entityKey = Keys.of(entity);
 
         RecordResult recordResult;
         try (ObjectsPools.Wrapper<Location> wrapper = ObjectsPools.LOCATION.obtain()) {
-            recordResult = recordEntityDespawnInternal(entity.getType(), entity.getLocation(wrapper.getHandle()));
+            recordResult = recordEntityDespawnInternal(entityKey, entity.getLocation(wrapper.getHandle()));
         }
-        if (recordResult != RecordResult.SUCCESS)
-            return recordResult;
 
-        if (entity instanceof Minecart) {
-            Key blockKey = plugin.getNMSAlgorithms().getMinecartBlock((Minecart) entity);
-            try (ObjectsPools.Wrapper<Location> wrapper = ObjectsPools.LOCATION.obtain()) {
-                recordBlockBreak(blockKey, entity.getLocation(wrapper.getHandle()), 1, REGULAR_RECORD_FLAGS);
+        if (recordResult != RecordResult.SUCCESS) {
+            return recordResult;
+        }
+
+        if (plugin.getSettings().isCountEntitiesAsBlocks() && BukkitEntities.canHaveBlock(entity.getType())) {
+            Key blockKey = EntityBlockMapper.getBlockFromEntity(entityKey);
+
+            if (blockKey != null) {
+                try (ObjectsPools.Wrapper<Location> wrapper = ObjectsPools.LOCATION.obtain()) {
+                    recordBlockBreak(blockKey, entity.getLocation(wrapper.getHandle()), 1, REGULAR_RECORD_FLAGS);
+                }
             }
         }
 
-        return RecordResult.SUCCESS;
+        return recordResult;
     }
 
+    @Deprecated
     @Override
     public RecordResult recordEntityDespawn(EntityType entityType, Location location) {
         Preconditions.checkNotNull(entityType, "entityType parameter cannot be null");
         Preconditions.checkNotNull(location, "location parameter cannot be null");
         Preconditions.checkArgument(location.getWorld() != null, "location's world parameter cannot be null");
 
-        return recordEntityDespawnInternal(entityType, location);
+        if (!canEntityBeTracked(entityType)) {
+            return RecordResult.ENTITY_CANNOT_BE_TRACKED;
+        }
+
+        return recordEntityDespawnInternal(Keys.of(entityType), location);
     }
 
-    private RecordResult recordEntityDespawnInternal(EntityType entityType, Location location) {
-        if (!BuiltinModules.UPGRADES.isUpgradeTypeEnabled(UpgradeTypeEntityLimits.class) ||
-                !BukkitEntities.canHaveLimit(entityType))
-            return RecordResult.ENTITY_CANNOT_BE_TRACKED;
+    @Override
+    public RecordResult recordEntityDespawn(Key entityKey, Location location) {
+        Preconditions.checkNotNull(entityKey, "entityKey parameter cannot be null");
+        Preconditions.checkNotNull(location, "location parameter cannot be null");
+        Preconditions.checkArgument(location.getWorld() != null, "location's world parameter cannot be null");
 
+        if (!canEntityBeTracked(getEntityType(entityKey))) {
+            return RecordResult.ENTITY_CANNOT_BE_TRACKED;
+        }
+
+        return recordEntityDespawnInternal(entityKey, location);
+    }
+
+    private RecordResult recordEntityDespawnInternal(Key entityKey, Location location) {
         Island island = plugin.getGrid().getIslandAt(location);
 
-        if (island == null)
+        if (island == null) {
             return RecordResult.NOT_IN_ISLAND;
+        }
 
-        island.getEntitiesTracker().untrackEntity(Keys.of(entityType), 1);
-        // TODO: not here
+        island.getEntitiesTracker().untrackEntity(entityKey, 1);
+        // TODO: Create method for Island, similar to handleBlockBreak?
         IslandsDatabaseBridge.saveEntityCounts(island);
 
         return RecordResult.SUCCESS;
+    }
+
+    private boolean canEntityBeTracked(@Nullable EntityType entityType) {
+        boolean isEntityLimits = BuiltinModules.UPGRADES.isUpgradeTypeEnabled(UpgradeTypeEntityLimits.class);
+        boolean isCountEntitiesAsBlocks = plugin.getSettings().isCountEntitiesAsBlocks();
+
+        // Custom entities (null type) can only be tracked for their limits.
+        if (isEntityLimits && (entityType == null || BukkitEntities.canHaveLimit(entityType)))
+            return true;
+
+        return isCountEntitiesAsBlocks && entityType != null && BukkitEntities.canHaveBlock(entityType);
+    }
+
+    @Nullable
+    private EntityType getEntityType(Key entityKey) {
+        EntityType entityType;
+
+        if (entityKey instanceof EntityTypeKey) {
+            entityType = ((EntityTypeKey) entityKey).getEntityType();
+        } else {
+            entityType = EnumHelper.getEnum(EntityType.class, entityKey.toString(), entityKey.getGlobalKey());
+        }
+
+        return entityType;
     }
 
 }

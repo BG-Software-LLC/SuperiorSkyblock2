@@ -6,6 +6,7 @@ import com.bgsoftware.superiorskyblock.api.enums.TopIslandMembersSorting;
 import com.bgsoftware.superiorskyblock.api.handlers.BlockValuesManager;
 import com.bgsoftware.superiorskyblock.api.island.IslandPrivilege;
 import com.bgsoftware.superiorskyblock.api.key.Key;
+import com.bgsoftware.superiorskyblock.api.key.KeyCategory;
 import com.bgsoftware.superiorskyblock.api.key.KeySet;
 import com.bgsoftware.superiorskyblock.api.objects.Pair;
 import com.bgsoftware.superiorskyblock.api.player.inventory.ClearAction;
@@ -175,19 +176,6 @@ public interface SettingsManager {
      * Config path: void-teleport
      */
     VoidTeleport getVoidTeleport();
-
-    /**
-     * Get all the interactable blocks.
-     *
-     * @deprecated See {@link #getInteractablesMap}
-     */
-    @Deprecated
-    List<String> getInteractables();
-
-    /**
-     * Get all the interactable blocks and their interact privilege.
-     */
-    Interactables getInteractablesMap();
 
     /**
      * Get all the safe blocks.
@@ -484,14 +472,19 @@ public interface SettingsManager {
 
     /**
      * List of crops that can get affected by the crops-growth multiplier.
-     * Config-path: crops-to-grow
+     * An empty list means all randomly ticking blocks are affected.
+     *
+     * @deprecated Moved to the upgrades module configuration.
      */
+    @Deprecated
     List<String> getCropsToGrow();
 
     /**
      * Time between each iteration of the crops task.
-     * Config-path: crops-interval
+     *
+     * @deprecated Moved to the upgrades module configuration.
      */
+    @Deprecated
     int getCropsInterval();
 
     /**
@@ -643,8 +636,10 @@ public interface SettingsManager {
 
     /**
      * List of valuable-blocks.
-     * Config-path: valuable-blocks
+     *
+     * @deprecated See {@link #getBlockCategoriesMapping()}
      */
+    @Deprecated
     Set<Key> getValuableBlocks();
 
     /**
@@ -671,8 +666,10 @@ public interface SettingsManager {
 
     /**
      * Whether drops multiplier should only affect entities that are killed by players or not.
-     * Config-path: drops-upgrade-players-multiply
+     *
+     * @deprecated Moved to the upgrades module configuration.
      */
+    @Deprecated
     boolean isDropsUpgradePlayersMultiply();
 
     /**
@@ -771,6 +768,12 @@ public interface SettingsManager {
     BigInteger getBlockCountsSaveThreshold();
 
     /**
+     * Whether to also count certain entities as blocks.
+     * Config-path: count-entities-as-blocks
+     */
+    boolean isCountEntitiesAsBlocks();
+
+    /**
      * Support for chat-signing in 1.19+.
      * Config-path: chat-signing-support
      */
@@ -797,22 +800,58 @@ public interface SettingsManager {
     boolean isHelpOnNoPermission();
 
     /**
+     * Whether to download the patch backport module on every startup from remote.
+     * Config-path: patch-backport-module
+     */
+    boolean isPatchBackportModule();
+
+    /**
      * Whether the plugin should cache schematics for faster placement of schematics.
      * Config-path: cache-schematics
      */
     boolean isCacheSchematics();
 
     /**
+     * Get all the interactable blocks.
+     *
+     * @deprecated See {@link #getBlockCategoriesMapping}
+     */
+    @Deprecated
+    List<String> getInteractables();
+
+    /**
+     * Get all the interactable blocks and their interact privilege.
+     *
+     * @deprecated See {@link #getBlockCategoriesMapping()}
+     */
+    @Deprecated
+    Interactables getInteractablesMap();
+
+    /**
      * Custom entity categories to be used by the plugin.
-     * Config-path: entity-categories
+     *
+     * @deprecated See {@link #getEntityCategoriesMapping()}
      */
     @Deprecated
     Map<String, KeySet> getEntityCategories();
 
     /**
      * Custom entity categories to be used by the plugin.
+     *
+     * @deprecated See {@link #getEntityCategoriesMapping()}
      */
+    @Deprecated
     EntityCategories getEntityCategoriesMap();
+
+    /**
+     * Custom block categories to be used by the plugin.
+     */
+    CategoriesMapper getBlockCategoriesMapping();
+
+    /**
+     * Custom entity categories to be used by the plugin.
+     */
+    CategoriesMapper getEntityCategoriesMapping();
 
     interface Database {
 
@@ -916,11 +955,23 @@ public interface SettingsManager {
         Map<Key, Integer> getBlockLimits();
 
         /**
+         * The default block category limits for new islands.
+         * Config-path: default-values.block-category-limits
+         */
+        Map<KeyCategory, Integer> getBlockCategoryLimits();
+
+        /**
          * The default entity limits for new islands.
          * Represented by a map with keys as the entity types, and values as the limits.
          * Config-path: default-values.entity-limits
          */
         Map<Key, Integer> getEntityLimits();
+
+        /**
+         * The default entity category limits for new islands.
+         * Config-path: default-values.entity-category-limits
+         */
+        Map<KeyCategory, Integer> getEntityCategoryLimits();
 
         /**
          * The default warps limit for new islands.
@@ -1441,6 +1492,7 @@ public interface SettingsManager {
 
     }
 
+    @Deprecated
     interface Interactables {
 
         /**
@@ -1462,6 +1514,31 @@ public interface SettingsManager {
 
     }
 
+    interface CategoriesMapper {
+
+        /**
+         * Get all the categories from the categories file.
+         */
+        List<KeyCategory> getCategories();
+
+        /**
+         * Get the categories for a specific key.
+         *
+         * @param key The key.
+         */
+        List<KeyCategory> getCategories(Key key);
+
+        /**
+         * Get a category by its name.
+         *
+         * @param name The name of the category.
+         */
+        @Nullable
+        KeyCategory getCategoryByName(String name);
+
+    }
+
+    @Deprecated
     interface EntityCategories {
 
         /**
@@ -1472,12 +1549,12 @@ public interface SettingsManager {
         /**
          * Get the entity categories for a specific entity key.
          *
-         * @param key The entity's key
+         * @param key The entity's key.
          */
         List<EntityCategory> getCategories(Key key);
 
         /**
-         * Get an entity category by its name
+         * Get an entity category by its name.
          *
          * @param name The name of the category.
          */

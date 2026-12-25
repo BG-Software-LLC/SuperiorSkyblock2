@@ -4,11 +4,11 @@ import com.bgsoftware.common.annotations.Nullable;
 import com.bgsoftware.superiorskyblock.SuperiorSkyblockPlugin;
 import com.bgsoftware.superiorskyblock.api.island.Island;
 import com.bgsoftware.superiorskyblock.api.wrappers.SuperiorPlayer;
+import com.bgsoftware.superiorskyblock.commands.BulkChange;
+import com.bgsoftware.superiorskyblock.commands.ChangeResult;
 import com.bgsoftware.superiorskyblock.commands.IAdminIslandCommand;
 import com.bgsoftware.superiorskyblock.commands.arguments.CommandArguments;
 import com.bgsoftware.superiorskyblock.commands.arguments.NumberArgument;
-import com.bgsoftware.superiorskyblock.core.events.args.PluginEventArgs;
-import com.bgsoftware.superiorskyblock.core.events.plugin.PluginEvent;
 import com.bgsoftware.superiorskyblock.core.events.plugin.PluginEventsFactory;
 import com.bgsoftware.superiorskyblock.core.messages.Message;
 import org.bukkit.command.CommandSender;
@@ -66,30 +66,17 @@ public class CmdAdminSetTeamLimit implements IAdminIslandCommand {
     public void execute(SuperiorSkyblockPlugin plugin, CommandSender sender, @Nullable SuperiorPlayer targetPlayer, List<Island> islands, String[] args) {
         NumberArgument<Integer> arguments = CommandArguments.getLimit(sender, args[3]);
 
-        if (!arguments.isSucceed())
+        if (!arguments.isSucceed()) {
             return;
+        }
 
         int limit = arguments.getNumber();
 
-        int islandsChangedCount = 0;
+        BulkChange<Island> change = BulkChange.ofIslands(islands, island -> ChangeResult.ifAllowed(
+                PluginEventsFactory.callIslandChangeMembersLimitEvent(island, sender, limit),
+                eventArgs -> eventArgs.island.setTeamLimit(eventArgs.membersLimit)));
 
-        for (Island island : islands) {
-            PluginEvent<PluginEventArgs.IslandChangeMembersLimit> event = PluginEventsFactory.callIslandChangeMembersLimitEvent(island, sender, limit);
-            if (!event.isCancelled()) {
-                island.setTeamLimit(event.getArgs().membersLimit);
-                ++islandsChangedCount;
-            }
-        }
-
-        if (islandsChangedCount <= 0)
-            return;
-
-        if (islandsChangedCount > 1)
-            Message.CHANGED_TEAM_LIMIT_ALL.send(sender);
-        else if (targetPlayer == null)
-            Message.CHANGED_TEAM_LIMIT_NAME.send(sender, islands.get(0).getName());
-        else
-            Message.CHANGED_TEAM_LIMIT.send(sender, targetPlayer.getName());
+        change.sendSummary(sender, args);
     }
 
 }

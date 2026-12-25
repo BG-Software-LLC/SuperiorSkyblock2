@@ -1,6 +1,5 @@
 package com.bgsoftware.superiorskyblock.config.section;
 
-import com.bgsoftware.superiorskyblock.api.config.SettingsManager;
 import com.bgsoftware.superiorskyblock.api.enums.TopIslandMembersSorting;
 import com.bgsoftware.superiorskyblock.api.handlers.BlockValuesManager;
 import com.bgsoftware.superiorskyblock.api.island.SortingType;
@@ -15,7 +14,6 @@ import java.math.RoundingMode;
 import java.util.Collection;
 import java.util.List;
 import java.util.Map;
-import java.util.Set;
 
 public class GlobalSection extends SettingsContainerHolder {
 
@@ -81,10 +79,6 @@ public class GlobalSection extends SettingsContainerHolder {
 
     public List<String> getSignWarp() {
         return getContainer().signWarp;
-    }
-
-    public SettingsManager.Interactables getInteractablesMap() {
-        return getContainer().interactables;
     }
 
     public Collection<Key> getSafeBlocks() {
@@ -255,14 +249,6 @@ public class GlobalSection extends SettingsContainerHolder {
         return getContainer().valuesMenu;
     }
 
-    public List<String> getCropsToGrow() {
-        return getContainer().cropsToGrow;
-    }
-
-    public int getCropsInterval() {
-        return getContainer().cropsInterval;
-    }
-
     public boolean isOnlyBackButton() {
         return getContainer().onlyBackButton;
     }
@@ -351,16 +337,8 @@ public class GlobalSection extends SettingsContainerHolder {
         return getContainer().commandAliases;
     }
 
-    public Set<Key> getValuableBlocks() {
-        return getContainer().valuableBlocks;
-    }
-
     public boolean isTabCompleteHideVanished() {
         return getContainer().tabCompleteHideVanished;
-    }
-
-    public boolean isDropsUpgradePlayersMultiply() {
-        return getContainer().dropsUpgradePlayersMultiply;
     }
 
     public Map<String, Long> getMessageDelays() {
@@ -419,6 +397,10 @@ public class GlobalSection extends SettingsContainerHolder {
         return getContainer().blockCountsSaveThreshold;
     }
 
+    public boolean isCountEntitiesAsBlocks() {
+        return getContainer().countEntitiesAsBlocks;
+    }
+
     public boolean getChatSigningSupport() {
         return getContainer().chatSigningSupport;
     }
@@ -435,12 +417,20 @@ public class GlobalSection extends SettingsContainerHolder {
         return getContainer().helpOnNoPermission;
     }
 
+    public boolean isPatchBackportModule() {
+        return getContainer().patchBackportModule;
+    }
+
     public boolean isCacheSchematics() {
         return getContainer().cacheSchematics;
     }
 
-    public SettingsManager.EntityCategories getEntityCategoriesMap() {
+    public EntityCategoriesSection getEntityCategoriesMapping() {
         return getContainer().entityCategories;
+    }
+
+    public BlockCategoriesSection getBlockCategoriesMapping() {
+        return getContainer().blockCategories;
     }
 
 }

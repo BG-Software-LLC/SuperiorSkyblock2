@@ -31,12 +31,10 @@ import net.minecraft.core.BlockPos;
 import net.minecraft.network.chat.Component;
 import net.minecraft.network.protocol.game.ClientboundInitializeBorderPacket;
 import net.minecraft.server.level.ServerLevel;
-import net.minecraft.sounds.SoundSource;
 import net.minecraft.world.level.EmptyBlockGetter;
 import net.minecraft.world.level.Level;
 import net.minecraft.world.level.block.Block;
 import net.minecraft.world.level.block.Blocks;
-import net.minecraft.world.level.block.SoundType;
 import net.minecraft.world.level.block.entity.SignBlockEntity;
 import net.minecraft.world.level.block.entity.SpawnerBlockEntity;
 import net.minecraft.world.level.block.entity.TickingBlockEntity;
@@ -81,6 +79,8 @@ public abstract class AbstractNMSWorld implements NMSWorld {
             CustomChunkGenerator.class, ChunkGenerator.class, Modifier.PRIVATE | Modifier.FINAL, 1).removeFinal();
     private static final ReflectField<Integer> NOISE_GENERATOR_SETTINGS_SEA_LEVEL = new ReflectField<Integer>(
             NoiseGeneratorSettings.class, Integer.class, Modifier.PRIVATE | Modifier.FINAL, 1).removeFinal();
+    private static final ReflectField<ServerLevel> WORLD_BORDER_WORLD = new ReflectField<>(WorldBorder.class,
+            ServerLevel.class, "world");
 
     protected final SuperiorSkyblockPlugin plugin;
 
@@ -138,7 +138,8 @@ public abstract class AbstractNMSWorld implements NMSWorld {
 
         while (blockEntityTickersIterator.hasNext()) {
             TickingBlockEntity tickingBlockEntity = blockEntityTickersIterator.next();
-            if (tickingBlockEntity.getPos().equals(spawnerBlockEntity.getBlockPos()) &&
+            // Some forks return null positions for tickers, such as Leaf's sleeping block entities.
+            if (spawnerBlockEntity.getBlockPos().equals(tickingBlockEntity.getPos()) &&
                     !(tickingBlockEntity instanceof TickingSpawnerBlockEntityNotifier)) {
                 blockEntityTickersIterator.remove();
                 tickersToAdd.add(new TickingSpawnerBlockEntityNotifier(spawnerBlockEntity, tickingBlockEntity, delayChangeCallback));
@@ -178,10 +179,8 @@ public abstract class AbstractNMSWorld implements NMSWorld {
             Location center = island.getCenter(dimension);
 
             worldBorder = new WorldBorder();
-            try {
+            if (WORLD_BORDER_WORLD.isValid())
                 worldBorder.world = serverLevel;
-            } catch (Throwable ignored) {
-            }
             worldBorder.setWarningBlocks(0);
             worldBorder.setCenter(center.getX(), center.getZ());
 
@@ -364,12 +363,12 @@ public abstract class AbstractNMSWorld implements NMSWorld {
         try (ObjectsPools.Wrapper<BlockPos.MutableBlockPos> wrapper = NMSUtils.BLOCK_POS_POOL.obtain()) {
             BlockPos.MutableBlockPos blockPos = wrapper.getHandle();
             blockPos.set(location.getBlockX(), location.getBlockY(), location.getBlockZ());
-            SoundType soundType = serverLevel.getBlockState(blockPos).getSoundType();
 
-            serverLevel.playSound(null, blockPos, soundType.getPlaceSound(), SoundSource.BLOCKS,
-                    (soundType.getVolume() + 1.0F) / 2.0F, soundType.getPitch() * 0.8F);
+            playPlaceSound(serverLevel, blockPos);
         }
     }
+
+    protected abstract void playPlaceSound(ServerLevel serverLevel, BlockPos blockPos);
 
     @Override
     public int getMinHeight(World world) {

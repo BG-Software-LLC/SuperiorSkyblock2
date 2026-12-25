@@ -37,6 +37,11 @@ public class WarpManageLocationButton extends AbstractMenuViewButton<MenuWarpMan
         Player player = context.getPlayer();
         IslandWarp islandWarp = menuView.getIslandWarp();
 
+        if (islandWarp.getIsland().getWarp(islandWarp.getName()) != islandWarp) {
+            Message.INVALID_WARP.send(player, islandWarp.getName());
+            return;
+        }
+
         try (ObjectsPools.Wrapper<Location> wrapper = ObjectsPools.LOCATION.obtain()) {
             Location playerLocation = player.getLocation(wrapper.getHandle());
 
@@ -54,15 +59,13 @@ public class WarpManageLocationButton extends AbstractMenuViewButton<MenuWarpMan
             Message.WARP_LOCATION_UPDATE.send(player);
 
             WorldPosition warpPosition = islandWarp.getPosition();
-            WorldInfo warpWorld = plugin.getGrid().getIslandsWorldInfo(islandWarp.getIsland(), islandWarp.getPositionDimension());
+            WorldInfo warpWorld = plugin.getGrid().getIslandsWorldInfo(islandWarp.getIsland(), islandWarp.getWorldName());
 
             if (!isSameLocation(event.getArgs().location, warpWorld, warpPosition)) {
-                ChunksProvider.loadChunk(ChunkPosition.of(warpWorld, warpPosition), ChunkLoadReason.WARP_SIGN_BREAK, chunk -> {
-                    SignWarp.trySignWarpBreak(islandWarp, player);
-                });
+                SignWarp.trySignWarpBreak(islandWarp, player);
             }
 
-            islandWarp.setLocation(event.getArgs().location);
+            menuView.getIsland().relocateWarp(islandWarp, event.getArgs().location);
 
             GameSoundImpl.playSound(player, Menus.MENU_WARP_MANAGE.getSuccessUpdateSound());
         }

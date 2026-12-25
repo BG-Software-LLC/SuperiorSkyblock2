@@ -5,16 +5,16 @@ import com.bgsoftware.superiorskyblock.SuperiorSkyblockPlugin;
 import com.bgsoftware.superiorskyblock.api.island.Island;
 import com.bgsoftware.superiorskyblock.api.key.Key;
 import com.bgsoftware.superiorskyblock.api.wrappers.SuperiorPlayer;
+import com.bgsoftware.superiorskyblock.commands.BulkChange;
+import com.bgsoftware.superiorskyblock.commands.ChangeResult;
 import com.bgsoftware.superiorskyblock.commands.CommandTabCompletes;
 import com.bgsoftware.superiorskyblock.commands.IAdminIslandCommand;
 import com.bgsoftware.superiorskyblock.commands.arguments.CommandArguments;
 import com.bgsoftware.superiorskyblock.commands.arguments.NumberArgument;
-import com.bgsoftware.superiorskyblock.core.events.args.PluginEventArgs;
-import com.bgsoftware.superiorskyblock.core.events.plugin.PluginEvent;
 import com.bgsoftware.superiorskyblock.core.events.plugin.PluginEventsFactory;
-import com.bgsoftware.superiorskyblock.core.formatting.Formatters;
 import com.bgsoftware.superiorskyblock.core.key.Keys;
 import com.bgsoftware.superiorskyblock.core.messages.Message;
+import com.bgsoftware.superiorskyblock.island.upgrade.IslandUpgradeConstants;
 import org.bukkit.command.CommandSender;
 
 import java.util.Collections;
@@ -69,35 +69,33 @@ public class CmdAdminAddEntityLimit implements IAdminIslandCommand {
 
     @Override
     public void execute(SuperiorSkyblockPlugin plugin, CommandSender sender, @Nullable SuperiorPlayer targetPlayer, List<Island> islands, String[] args) {
-        Key entityKey = Keys.ofEntityType(args[3]);
+        Key key = Keys.ofEntityType(args[3]);
 
-        NumberArgument<Integer> arguments = CommandArguments.getLimit(sender, args[4]);
+        NumberArgument<Integer> arguments = CommandArguments.getAdditionalLimit(sender, args[4]);
 
-        if (!arguments.isSucceed())
+        if (!arguments.isSucceed()) {
             return;
+        }
 
         int limit = arguments.getNumber();
 
-        int islandsChangedCount = 0;
-
-        for (Island island : islands) {
-            PluginEvent<PluginEventArgs.IslandChangeEntityLimit> event = PluginEventsFactory.callIslandChangeEntityLimitEvent(
-                    island, sender, entityKey, island.getEntityLimit(entityKey) + limit);
-            if (!event.isCancelled()) {
-                island.setEntityLimit(entityKey, event.getArgs().entityLimit);
-                ++islandsChangedCount;
+        BulkChange<Island> change = BulkChange.ofIslands(islands, island -> {
+            int currentLimit = island.getEntityLimit(key);
+            if (currentLimit <= IslandUpgradeConstants.NO_LIMIT_VALUE) {
+                return ChangeResult.UNLIMITED;
             }
-        }
 
-        if (islandsChangedCount <= 0)
-            return;
+            int newLimit = currentLimit + limit;
 
-        if (islandsChangedCount > 1)
-            Message.CHANGED_ENTITY_LIMIT_ALL.send(sender, Formatters.CAPITALIZED_FORMATTER.format(entityKey.getGlobalKey()));
-        else if (targetPlayer == null)
-            Message.CHANGED_ENTITY_LIMIT_NAME.send(sender, Formatters.CAPITALIZED_FORMATTER.format(entityKey.getGlobalKey()), islands.get(0).getName());
-        else
-            Message.CHANGED_ENTITY_LIMIT.send(sender, Formatters.CAPITALIZED_FORMATTER.format(entityKey.getGlobalKey()), targetPlayer.getName());
+            if (newLimit < 0) {
+                return ChangeResult.BELOW_MINIMUM;
+            }
+
+            return ChangeResult.ifAllowed(PluginEventsFactory.callIslandChangeEntityLimitEvent(island, sender, key, newLimit),
+                    eventArgs -> eventArgs.island.setEntityLimit(eventArgs.entity, eventArgs.entityLimit));
+        });
+
+        change.sendSummary(sender, args);
     }
 
     @Override

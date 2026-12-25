@@ -3,7 +3,6 @@ package com.bgsoftware.superiorskyblock.api.events;
 import com.bgsoftware.common.annotations.Nullable;
 import com.bgsoftware.superiorskyblock.api.island.Island;
 import com.bgsoftware.superiorskyblock.api.wrappers.SuperiorPlayer;
-import com.google.common.base.Preconditions;
 import org.bukkit.event.Cancellable;
 
 
@@ -52,10 +51,10 @@ public class IslandChangeMembersLimitEvent extends IslandEvent implements Cancel
      * Set the new members limit of the island.
      *
      * @param membersLimit The new members limit to set.
+     *                     Use -1 for no limit; any lower value is set as -1.
      */
     public void setMembersLimit(int membersLimit) {
-        Preconditions.checkArgument(membersLimit >= 0, "Cannot set the members limit to a negative limit.");
-        this.membersLimit = membersLimit;
+        this.membersLimit = Math.max(-1, membersLimit);
     }
 
     @Override

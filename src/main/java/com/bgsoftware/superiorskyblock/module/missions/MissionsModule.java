@@ -4,7 +4,9 @@ import com.bgsoftware.common.config.CommentedConfiguration;
 import com.bgsoftware.superiorskyblock.SuperiorSkyblockPlugin;
 import com.bgsoftware.superiorskyblock.api.commands.SuperiorCommand;
 import com.bgsoftware.superiorskyblock.api.missions.Mission;
+import com.bgsoftware.superiorskyblock.core.Text;
 import com.bgsoftware.superiorskyblock.core.collections.ArrayMap;
+import com.bgsoftware.superiorskyblock.core.formatting.Formatters;
 import com.bgsoftware.superiorskyblock.core.io.Files;
 import com.bgsoftware.superiorskyblock.core.io.Resources;
 import com.bgsoftware.superiorskyblock.core.io.loader.FilesLookup;
@@ -156,9 +158,16 @@ public class MissionsModule extends BuiltinModule<MissionsModule.Configuration> 
 
                     int slot = categorySection.getInt("slot");
 
-                    String formattedCategoryName = categorySection.getString("name", categoryName);
+                    // Support for legacy "formatted" names that used to overwrite folder names.
+                    if (categorySection.isString("name")) {
+                        categoryName = categorySection.getString("name");
+                    }
 
-                    plugin.getMissions().loadMissionCategory(new SMissionCategory(formattedCategoryName, slot, categoryMissions));
+                    String displayName = categorySection.getString("display-name");
+                    if (!Text.isBlank(displayName))
+                        displayName = Formatters.COLOR_FORMATTER.format(displayName);
+
+                    plugin.getMissions().loadMissionCategory(new SMissionCategory(categoryName, displayName, slot, categoryMissions));
 
                     missionsToLoad.addAll(categoryMissions);
                 }

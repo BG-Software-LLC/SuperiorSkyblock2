@@ -1,5 +1,6 @@
 package com.bgsoftware.superiorskyblock.mission;
 
+import com.bgsoftware.common.annotations.Nullable;
 import com.bgsoftware.superiorskyblock.api.missions.Mission;
 import com.bgsoftware.superiorskyblock.api.missions.MissionCategory;
 
@@ -9,11 +10,13 @@ import java.util.List;
 public class SMissionCategory implements MissionCategory {
 
     private final String name;
+    private final String displayName;
     private final int slot;
     private final List<Mission<?>> missions;
 
-    public SMissionCategory(String name, int slot, List<Mission<?>> missions) {
+    public SMissionCategory(String name, @Nullable String displayName, int slot, List<Mission<?>> missions) {
         this.name = name;
+        this.displayName = displayName == null ? name : displayName;
         this.slot = slot;
         this.missions = missions;
         missions.forEach(mission -> mission.setMissionCategory(this));
@@ -22,6 +25,11 @@ public class SMissionCategory implements MissionCategory {
     @Override
     public String getName() {
         return this.name;
+    }
+
+    @Override
+    public String getDisplayName() {
+        return this.displayName;
     }
 
     @Override

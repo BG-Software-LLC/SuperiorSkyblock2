@@ -35,12 +35,20 @@ public class LazyWorldLocation extends Location {
     }
 
     public static LazyWorldLocation of(WorldInfo worldInfo, BlockPosition blockPosition) {
-        return new LazyWorldLocation(worldInfo.getName(), blockPosition.getX(), blockPosition.getY(), blockPosition.getZ(),
+        return of(worldInfo.getName(), blockPosition);
+    }
+
+    public static LazyWorldLocation of(String worldName, BlockPosition blockPosition) {
+        return new LazyWorldLocation(worldName, blockPosition.getX(), blockPosition.getY(), blockPosition.getZ(),
                 0f, 0f);
     }
 
     public static LazyWorldLocation of(WorldInfo worldInfo, WorldPosition worldPosition) {
-        return new LazyWorldLocation(worldInfo.getName(), worldPosition.getX(), worldPosition.getY(), worldPosition.getZ(),
+        return of(worldInfo.getName(), worldPosition);
+    }
+
+    public static LazyWorldLocation of(String worldName, WorldPosition worldPosition) {
+        return new LazyWorldLocation(worldName, worldPosition.getX(), worldPosition.getY(), worldPosition.getZ(),
                 worldPosition.getYaw(), worldPosition.getPitch());
     }
 

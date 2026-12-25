@@ -4,7 +4,6 @@ import com.bgsoftware.common.annotations.Nullable;
 import com.bgsoftware.superiorskyblock.api.island.Island;
 import com.bgsoftware.superiorskyblock.api.island.PlayerRole;
 import com.bgsoftware.superiorskyblock.api.wrappers.SuperiorPlayer;
-import com.google.common.base.Preconditions;
 import org.bukkit.event.Cancellable;
 
 /**
@@ -62,10 +61,10 @@ public class IslandChangeRoleLimitEvent extends IslandEvent implements Cancellab
      * Set the new role limit for the role.
      *
      * @param roleLimit The new role limit to set.
+     *                  Use -1 for no limit; any lower value is set as -1.
      */
     public void setRoleLimit(int roleLimit) {
-        Preconditions.checkArgument(roleLimit >= 0, "Cannot set the role limit to a negative limit.");
-        this.roleLimit = roleLimit;
+        this.roleLimit = Math.max(-1, roleLimit);
     }
 
     @Override

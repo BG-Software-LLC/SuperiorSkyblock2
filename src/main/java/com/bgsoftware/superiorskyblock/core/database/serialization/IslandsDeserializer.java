@@ -8,6 +8,7 @@ import com.bgsoftware.superiorskyblock.api.island.IslandFlag;
 import com.bgsoftware.superiorskyblock.api.island.IslandPrivilege;
 import com.bgsoftware.superiorskyblock.api.island.PlayerRole;
 import com.bgsoftware.superiorskyblock.api.key.Key;
+import com.bgsoftware.superiorskyblock.core.key.category.KeyCategoryId;
 import com.bgsoftware.superiorskyblock.api.missions.Mission;
 import com.bgsoftware.superiorskyblock.api.upgrades.Upgrade;
 import com.bgsoftware.superiorskyblock.api.world.Dimension;
@@ -24,10 +25,12 @@ import com.bgsoftware.superiorskyblock.island.IslandUtils;
 import com.bgsoftware.superiorskyblock.island.bank.SBankTransaction;
 import com.bgsoftware.superiorskyblock.island.builder.IslandBuilderImpl;
 import com.bgsoftware.superiorskyblock.island.role.SPlayerRole;
+import com.bgsoftware.superiorskyblock.island.upgrade.IslandUpgradeConstants;
 import com.bgsoftware.superiorskyblock.module.BuiltinModules;
 import com.google.gson.Gson;
 import com.google.gson.GsonBuilder;
 import com.google.gson.JsonArray;
+import com.google.gson.JsonElement;
 import com.google.gson.JsonObject;
 import org.bukkit.Location;
 import org.bukkit.inventory.ItemStack;
@@ -44,8 +47,6 @@ public class IslandsDeserializer {
     private static final SuperiorSkyblockPlugin plugin = SuperiorSkyblockPlugin.getPlugin();
 
     private static final Gson GSON = new GsonBuilder().create();
-    private static final BigDecimal SYNCED_BANK_LIMIT_VALUE = BigDecimal.valueOf(-2);
-    private static final int SYNCED_VALUE = -2;
 
     private IslandsDeserializer() {
 
@@ -160,14 +161,8 @@ public class IslandsDeserializer {
                 return;
             }
 
-            IslandPrivilege islandPrivilege = playerPermissions.getString("permission").map(name -> {
-                try {
-                    return IslandPrivilege.getByName(name);
-                } catch (NullPointerException error) {
-                    IslandPrivilege.register(name);
-                    return IslandPrivilege.getByName(name);
-                }
-            }).orElseThrow(IllegalStateException::new);
+            IslandPrivilege islandPrivilege = playerPermissions.getString("permission")
+                    .map(IslandsDeserializer::getOrRegisterIslandPrivilege).orElseThrow(IllegalStateException::new);
 
             Optional<Byte> status = playerPermissions.getByte("status");
             if (!status.isPresent()) {
@@ -196,14 +191,8 @@ public class IslandsDeserializer {
                 return;
             }
 
-            IslandPrivilege islandPrivilege = rolePermissions.getString("permission").map(name -> {
-                try {
-                    return IslandPrivilege.getByName(name);
-                } catch (NullPointerException error) {
-                    IslandPrivilege.register(name);
-                    return IslandPrivilege.getByName(name);
-                }
-            }).orElseThrow(IllegalStateException::new);
+            IslandPrivilege islandPrivilege = rolePermissions.getString("permission")
+                    .map(IslandsDeserializer::getOrRegisterIslandPrivilege).orElseThrow(IllegalStateException::new);
 
             Island.Builder builder = lookupIsland(databaseCache, uuid.get(), "islands_role_permissions");
             builder.setRolePermission(islandPrivilege, playerRole.get());
@@ -289,14 +278,32 @@ public class IslandsDeserializer {
         if (Text.isBlank(blocks))
             return;
 
-        JsonArray blockCounts = GSON.fromJson(blocks, JsonArray.class);
+        JsonElement blockCounts = GSON.fromJson(blocks, JsonElement.class);
 
-        blockCounts.forEach(blockCountElement -> {
-            JsonObject blockCountObject = blockCountElement.getAsJsonObject();
-            Key blockKey = Keys.ofMaterialAndData(blockCountObject.get("id").getAsString());
-            BigInteger amount = new BigInteger(blockCountObject.get("amount").getAsString());
-            builder.setBlockCount(blockKey, amount);
-        });
+        if (blockCounts.isJsonObject()) {
+            // Individual counts: {"<key>": <amount>}
+            blockCounts.getAsJsonObject().entrySet().forEach(blockCountEntry -> {
+                Key blockKey = Keys.ofMaterialAndData(blockCountEntry.getKey());
+                BigInteger amount = blockCountEntry.getValue().getAsBigInteger();
+                builder.setBlockCount(blockKey, amount);
+            });
+        } else if (blockCounts.isJsonArray()) {
+            // Legacy aggregated counts: [{"id": "<key>", "amount": "<amount>"}].
+            // They are converted to individual counts when the island is loaded.
+            JsonArray legacyBlockCounts = blockCounts.getAsJsonArray();
+
+            if (legacyBlockCounts.size() > 0)
+                ((IslandBuilderImpl) builder).legacyBlockCounts = true;
+
+            legacyBlockCounts.forEach(blockCountElement -> {
+                JsonObject blockCountObject = blockCountElement.getAsJsonObject();
+                Key blockKey = Keys.ofMaterialAndData(blockCountObject.get("id").getAsString());
+                BigInteger amount = new BigInteger(blockCountObject.get("amount").getAsString());
+                builder.setBlockCount(blockKey, amount);
+            });
+        } else {
+            Log.warn("Cannot load block counts with an invalid format: ", blocks, ", skipping...");
+        }
     }
 
     public static void deserializeEntityCounts(Island.Builder builder, String entities) {
@@ -318,13 +325,28 @@ public class IslandsDeserializer {
             return;
 
         for (String dimensionName : dimensions.split(",")) {
-            try {
-                Dimension dimension = Dimension.getByName(dimensionName);
+            Dimension dimension = Dimension.getByNameOrNull(dimensionName);
+            if (dimension != null)
                 consumer.accept(dimension);
-            } catch (NullPointerException ignored) {
-
-            }
         }
+    }
+
+    private static IslandPrivilege getOrRegisterIslandPrivilege(String name) {
+        IslandPrivilege islandPrivilege = IslandPrivilege.getByNameOrNull(name);
+        if (islandPrivilege != null)
+            return islandPrivilege;
+
+        IslandPrivilege.register(name);
+        return IslandPrivilege.getByName(name);
+    }
+
+    private static IslandFlag getOrRegisterIslandFlag(String name) {
+        IslandFlag islandFlag = IslandFlag.getByNameOrNull(name);
+        if (islandFlag != null)
+            return islandFlag;
+
+        IslandFlag.register(name);
+        return IslandFlag.getByName(name);
     }
 
     public static void deserializeBlockLimits(DatabaseBridge databaseBridge, DatabaseCache<Island.Builder> databaseCache) {
@@ -351,6 +373,60 @@ public class IslandsDeserializer {
 
             Island.Builder builder = lookupIsland(databaseCache, uuid.get(), "islands_block_limits");
             builder.setBlockLimit(block.get(), limit.get());
+        });
+    }
+
+    public static void deserializeEntityCategoryLimits(DatabaseBridge databaseBridge, DatabaseCache<Island.Builder> databaseCache) {
+        databaseBridge.loadAllObjects("islands_entity_category_limits", entityCategoryLimitsRow -> {
+            DatabaseResult entityCategoryLimits = new DatabaseResult(entityCategoryLimitsRow);
+
+            Optional<UUID> uuid = entityCategoryLimits.getUUID("island");
+            if (!uuid.isPresent()) {
+                Log.warn("Cannot load entity category limits for null islands, skipping...");
+                return;
+            }
+
+            Optional<String> entityCategory = entityCategoryLimits.getString("entity_category");
+            if (!entityCategory.isPresent()) {
+                Log.warn("Cannot load entity category limits for invalid categories on ", uuid.get(), ", skipping...");
+                return;
+            }
+
+            Optional<Integer> limit = entityCategoryLimits.getInt("limit");
+            if (!limit.isPresent()) {
+                Log.warn("Cannot load entity category limits with invalid limits for ", uuid.get(), ", skipping...");
+                return;
+            }
+
+            IslandBuilderImpl builder = (IslandBuilderImpl) lookupIsland(databaseCache, uuid.get(), "islands_entity_category_limits");
+            builder.setEntityCategoryLimitRaw(KeyCategoryId.getOrRegister(entityCategory.get()), limit.get());
+        });
+    }
+
+    public static void deserializeBlockCategoryLimits(DatabaseBridge databaseBridge, DatabaseCache<Island.Builder> databaseCache) {
+        databaseBridge.loadAllObjects("islands_block_category_limits", blockCategoryLimitsRow -> {
+            DatabaseResult blockCategoryLimits = new DatabaseResult(blockCategoryLimitsRow);
+
+            Optional<UUID> uuid = blockCategoryLimits.getUUID("island");
+            if (!uuid.isPresent()) {
+                Log.warn("Cannot load block category limits for null islands, skipping...");
+                return;
+            }
+
+            Optional<String> blockCategory = blockCategoryLimits.getString("block_category");
+            if (!blockCategory.isPresent()) {
+                Log.warn("Cannot load block category limits for invalid categories on ", uuid.get(), ", skipping...");
+                return;
+            }
+
+            Optional<Integer> limit = blockCategoryLimits.getInt("limit");
+            if (!limit.isPresent()) {
+                Log.warn("Cannot load block category limits with invalid limits for ", uuid.get(), ", skipping...");
+                return;
+            }
+
+            IslandBuilderImpl builder = (IslandBuilderImpl) lookupIsland(databaseCache, uuid.get(), "islands_block_category_limits");
+            builder.setBlockCategoryLimitRaw(KeyCategoryId.getOrRegister(blockCategory.get()), limit.get());
         });
     }
 
@@ -463,14 +539,8 @@ public class IslandsDeserializer {
                 return;
             }
 
-            IslandFlag islandFlag = islandFlagResult.getString("name").map(name -> {
-                try {
-                    return IslandFlag.getByName(name);
-                } catch (NullPointerException error) {
-                    IslandFlag.register(name);
-                    return IslandFlag.getByName(name);
-                }
-            }).orElseThrow(IllegalStateException::new);
+            IslandFlag islandFlag = islandFlagResult.getString("name")
+                    .map(IslandsDeserializer::getOrRegisterIslandFlag).orElseThrow(IllegalStateException::new);
 
             Optional<Byte> status = islandFlagResult.getByte("status");
             if (!status.isPresent()) {
@@ -729,14 +799,14 @@ public class IslandsDeserializer {
 
             Island.Builder builder = lookupIsland(databaseCache, uuid.get(), "islands_settings");
 
-            builder.setIslandSize(islandSettings.getInt("size").orElse(SYNCED_VALUE));
-            builder.setTeamLimit(islandSettings.getInt("members_limit").orElse(SYNCED_VALUE));
-            builder.setWarpsLimit(islandSettings.getInt("warps_limit").orElse(SYNCED_VALUE));
-            builder.setCropGrowth(islandSettings.getDouble("crop_growth_multiplier").orElse((double) SYNCED_VALUE));
-            builder.setSpawnerRates(islandSettings.getDouble("spawner_rates_multiplier").orElse((double) SYNCED_VALUE));
-            builder.setMobDrops(islandSettings.getDouble("mob_drops_multiplier").orElse((double) SYNCED_VALUE));
-            builder.setCoopLimit(islandSettings.getInt("coops_limit").orElse(SYNCED_VALUE));
-            builder.setBankLimit(islandSettings.getBigDecimal("bank_limit").orElse(SYNCED_BANK_LIMIT_VALUE));
+            builder.setIslandSize(islandSettings.getInt("size").orElse(IslandUpgradeConstants.SYNCED_VALUE));
+            builder.setTeamLimit(islandSettings.getInt("members_limit").orElse(IslandUpgradeConstants.SYNCED_VALUE));
+            builder.setWarpsLimit(islandSettings.getInt("warps_limit").orElse(IslandUpgradeConstants.SYNCED_VALUE));
+            builder.setCropGrowth(islandSettings.getDouble("crop_growth_multiplier").orElse((double) IslandUpgradeConstants.SYNCED_VALUE));
+            builder.setSpawnerRates(islandSettings.getDouble("spawner_rates_multiplier").orElse((double) IslandUpgradeConstants.SYNCED_VALUE));
+            builder.setMobDrops(islandSettings.getDouble("mob_drops_multiplier").orElse((double) IslandUpgradeConstants.SYNCED_VALUE));
+            builder.setCoopLimit(islandSettings.getInt("coops_limit").orElse(IslandUpgradeConstants.SYNCED_VALUE));
+            builder.setBankLimit(islandSettings.getBigDecimal("bank_limit").orElse(IslandUpgradeConstants.SYNCED_BANK_LIMIT_VALUE));
         });
     }
 

@@ -4,19 +4,21 @@ import com.bgsoftware.common.annotations.Nullable;
 import com.bgsoftware.superiorskyblock.SuperiorSkyblockPlugin;
 import com.bgsoftware.superiorskyblock.api.island.Island;
 import com.bgsoftware.superiorskyblock.api.wrappers.SuperiorPlayer;
+import com.bgsoftware.superiorskyblock.commands.BulkChange;
+import com.bgsoftware.superiorskyblock.commands.ChangeResult;
 import com.bgsoftware.superiorskyblock.commands.IAdminIslandCommand;
 import com.bgsoftware.superiorskyblock.commands.arguments.CommandArguments;
 import com.bgsoftware.superiorskyblock.commands.arguments.NumberArgument;
-import com.bgsoftware.superiorskyblock.core.events.args.PluginEventArgs;
-import com.bgsoftware.superiorskyblock.core.events.plugin.PluginEvent;
 import com.bgsoftware.superiorskyblock.core.events.plugin.PluginEventsFactory;
 import com.bgsoftware.superiorskyblock.core.messages.Message;
+import com.bgsoftware.superiorskyblock.island.upgrade.IslandUpgradeConstants;
 import org.bukkit.command.CommandSender;
 
 import java.util.Collections;
 import java.util.List;
 
 public class CmdAdminAddWarpsLimit implements IAdminIslandCommand {
+
     @Override
     public List<String> getAliases() {
         return Collections.singletonList("addwarpslimit");
@@ -63,38 +65,31 @@ public class CmdAdminAddWarpsLimit implements IAdminIslandCommand {
 
     @Override
     public void execute(SuperiorSkyblockPlugin plugin, CommandSender sender, @Nullable SuperiorPlayer targetPlayer, List<Island> islands, String[] args) {
-        NumberArgument<Integer> arguments = CommandArguments.getLimit(sender, args[3]);
+        NumberArgument<Integer> arguments = CommandArguments.getAdditionalLimit(sender, args[3]);
 
-        if (!arguments.isSucceed())
+        if (!arguments.isSucceed()) {
             return;
+        }
 
         int limit = arguments.getNumber();
 
-        if (limit <= 0) {
-            Message.INVALID_AMOUNT.send(sender);
-            return;
-        }
-
-        int islandsChangedCount = 0;
-
-        for (Island island : islands) {
-            PluginEvent<PluginEventArgs.IslandChangeWarpsLimit> event = PluginEventsFactory.callIslandChangeWarpsLimitEvent(
-                    island, sender, island.getWarpsLimit() + limit);
-            if (!event.isCancelled()) {
-                island.setWarpsLimit(event.getArgs().warpsLimit);
-                ++islandsChangedCount;
+        BulkChange<Island> change = BulkChange.ofIslands(islands, island -> {
+            int currentLimit = island.getWarpsLimit();
+            if (currentLimit <= IslandUpgradeConstants.NO_LIMIT_VALUE) {
+                return ChangeResult.UNLIMITED;
             }
-        }
 
-        if (islandsChangedCount <= 0)
-            return;
+            int newLimit = currentLimit + limit;
 
-        if (islandsChangedCount > 1)
-            Message.CHANGED_WARPS_LIMIT_ALL.send(sender);
-        else if (targetPlayer == null)
-            Message.CHANGED_WARPS_LIMIT_NAME.send(sender, islands.get(0).getName());
-        else
-            Message.CHANGED_WARPS_LIMIT.send(sender, targetPlayer.getName());
+            if (newLimit < 0) {
+                return ChangeResult.BELOW_MINIMUM;
+            }
+
+            return ChangeResult.ifAllowed(PluginEventsFactory.callIslandChangeWarpsLimitEvent(island, sender, newLimit),
+                    eventArgs -> eventArgs.island.setWarpsLimit(eventArgs.warpsLimit));
+        });
+
+        change.sendSummary(sender, args);
     }
 
 }

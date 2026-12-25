@@ -42,16 +42,19 @@ public class WorldsSection extends SettingsContainerHolder implements SettingsMa
     }
 
     @Override
+    @Deprecated
     public Normal getNormal() {
         return (Normal) getDimensionConfig(Dimension.getByName("NORMAL"));
     }
 
     @Override
+    @Deprecated
     public Nether getNether() {
         return (Nether) getDimensionConfig(Dimension.getByName("NETHER"));
     }
 
     @Override
+    @Deprecated
     public End getEnd() {
         return (End) getDimensionConfig(Dimension.getByName("THE_END"));
     }
@@ -133,10 +136,11 @@ public class WorldsSection extends SettingsContainerHolder implements SettingsMa
                 for (PortalType portalType : PortalType.values()) {
                     String destination = portals.getString(portalType.name());
                     if (destination != null) {
-                        try {
-                            portalAgents.put(portalType, Dimension.getByName(destination));
-                        } catch (NullPointerException error) {
+                        Dimension destinationDimension = Dimension.getByNameOrNull(destination);
+                        if (destinationDimension == null) {
                             Log.warnFromFile("config.yml", "Cannot find valid dimension ", destination, " - skipping...");
+                        } else {
+                            portalAgents.put(portalType, destinationDimension);
                         }
                     }
                 }

@@ -6,6 +6,7 @@ import com.bgsoftware.superiorskyblock.core.Text;
 import com.bgsoftware.superiorskyblock.core.messages.MessageContent;
 import net.md_5.bungee.api.chat.BaseComponent;
 import org.bukkit.command.CommandSender;
+import org.bukkit.entity.Player;
 
 public abstract class BaseUIProvider implements UIProvider {
 
@@ -13,34 +14,48 @@ public abstract class BaseUIProvider implements UIProvider {
     public abstract IMessageComponent createActionBarComponent(@Nullable String message);
 
     @Override
-    public IMessageComponent createRawMessageComponent(@Nullable String message) {
-        return createComplexMessageComponent(message, null, null, null);
-    }
+    public abstract IMessageComponent createComplexMessageComponent(@Nullable BaseComponent[] components,
+                                                                    IMessageComponent.Audience audience);
 
     @Override
     public abstract IMessageComponent createComplexMessageComponent(@Nullable String message, @Nullable String command,
-                                                                    @Nullable String suggest, @Nullable String tooltip);
+                                                                    @Nullable String suggest, @Nullable String tooltip,
+                                                                    IMessageComponent.Audience audience);
 
     @Override
-    public abstract IMessageComponent createComplexMessageComponent(@Nullable BaseComponent[] components);
+    public IMessageComponent createRawMessageComponent(@Nullable String message, IMessageComponent.Audience audience) {
+        return createComplexMessageComponent(message, null, null, null, audience);
+    }
 
     @Override
     public abstract IMessageComponent createTitleComponent(@Nullable String titleMessage, @Nullable String subtitleMessage,
                                                            int fadeIn, int stay, int fadeOut);
 
+    protected static boolean checkAudienceMismatch(IMessageComponent.Audience audience, @Nullable Player player) {
+        return (audience == IMessageComponent.Audience.CONSOLE && player != null) ||
+                (audience == IMessageComponent.Audience.PLAYERS && player == null);
+    }
+
     protected static abstract class BaseMessageComponent implements IMessageComponent {
 
         protected final Type type;
+        protected final Audience audience;
         protected final MessageContent messageContent;
 
-        protected BaseMessageComponent(Type type, @Nullable String content) {
+        protected BaseMessageComponent(Type type, Audience audience, @Nullable String content) {
             this.type = type;
+            this.audience = audience;
             this.messageContent = Text.isBlank(content) ? MessageContent.EMPTY : MessageContent.parse(content);
         }
 
         @Override
         public final Type getType() {
             return this.type;
+        }
+
+        @Override
+        public final Audience getAudience() {
+            return this.audience;
         }
 
         @Override

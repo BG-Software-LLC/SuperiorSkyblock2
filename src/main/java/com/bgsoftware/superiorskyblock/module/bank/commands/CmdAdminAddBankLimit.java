@@ -4,12 +4,13 @@ import com.bgsoftware.common.annotations.Nullable;
 import com.bgsoftware.superiorskyblock.SuperiorSkyblockPlugin;
 import com.bgsoftware.superiorskyblock.api.island.Island;
 import com.bgsoftware.superiorskyblock.api.wrappers.SuperiorPlayer;
+import com.bgsoftware.superiorskyblock.commands.BulkChange;
+import com.bgsoftware.superiorskyblock.commands.ChangeResult;
 import com.bgsoftware.superiorskyblock.commands.IAdminIslandCommand;
 import com.bgsoftware.superiorskyblock.commands.arguments.CommandArguments;
-import com.bgsoftware.superiorskyblock.core.events.args.PluginEventArgs;
-import com.bgsoftware.superiorskyblock.core.events.plugin.PluginEvent;
 import com.bgsoftware.superiorskyblock.core.events.plugin.PluginEventsFactory;
 import com.bgsoftware.superiorskyblock.core.messages.Message;
+import com.bgsoftware.superiorskyblock.island.upgrade.IslandUpgradeConstants;
 import org.bukkit.command.CommandSender;
 
 import java.math.BigDecimal;
@@ -64,31 +65,29 @@ public class CmdAdminAddBankLimit implements IAdminIslandCommand {
 
     @Override
     public void execute(SuperiorSkyblockPlugin plugin, CommandSender sender, @Nullable SuperiorPlayer targetPlayer, List<Island> islands, String[] args) {
-        BigDecimal limit = CommandArguments.getBigDecimalAmount(sender, args[3]);
+        BigDecimal limit = CommandArguments.getAdditionalBankLimit(sender, args[3]);
 
-        if (limit == null)
+        if (limit == null) {
             return;
-
-        int islandsChangedCount = 0;
-
-        for (Island island : islands) {
-            PluginEvent<PluginEventArgs.IslandChangeBankLimit> event = PluginEventsFactory.callIslandChangeBankLimitEvent(
-                    island, sender, island.getBankLimit().add(limit));
-            if (!event.isCancelled()) {
-                island.setBankLimit(event.getArgs().bankLimit);
-                ++islandsChangedCount;
-            }
         }
 
-        if (islandsChangedCount <= 0)
-            return;
+        BulkChange<Island> change = BulkChange.ofIslands(islands, island -> {
+            BigDecimal currentLimit = island.getBankLimit();
+            if (currentLimit.compareTo(IslandUpgradeConstants.NO_BANK_LIMIT_VALUE) <= 0) {
+                return ChangeResult.UNLIMITED;
+            }
 
-        if (islandsChangedCount > 1)
-            Message.CHANGED_BANK_LIMIT_ALL.send(sender);
-        else if (targetPlayer == null)
-            Message.CHANGED_BANK_LIMIT_NAME.send(sender, islands.get(0).getName());
-        else
-            Message.CHANGED_BANK_LIMIT.send(sender, targetPlayer.getName());
+            BigDecimal newLimit = currentLimit.add(limit);
+
+            if (newLimit.compareTo(BigDecimal.ZERO) < 0) {
+                return ChangeResult.BELOW_MINIMUM;
+            }
+
+            return ChangeResult.ifAllowed(PluginEventsFactory.callIslandChangeBankLimitEvent(island, sender, newLimit),
+                    eventArgs -> eventArgs.island.setBankLimit(eventArgs.bankLimit));
+        });
+
+        change.sendSummary(sender, args);
     }
 
 }

@@ -40,6 +40,10 @@ public class IslandWorlds {
         }
 
         WorldInfo worldInfo = plugin.getGrid().getIslandsWorldInfo(island, worldName);
+        if (worldInfo == null) {
+            consumer.accept(Either.right(new NullPointerException("Cannot find world " + worldName)));
+            return;
+        }
 
         Dimension dimension = worldInfo.getDimension();
 
@@ -85,7 +89,11 @@ public class IslandWorlds {
     }
 
     public static Location setWorldToLocation(WorldInfo worldInfo, WorldPosition worldPosition) {
-        World world = Bukkit.getWorld(worldInfo.getName());
+        return setWorldToLocation(worldInfo.getName(), worldPosition);
+    }
+
+    public static Location setWorldToLocation(String worldName, WorldPosition worldPosition) {
+        World world = Bukkit.getWorld(worldName);
         Location location;
         if (world != null) {
             location = worldPosition.toLocation(world);
@@ -96,15 +104,20 @@ public class IslandWorlds {
         return location;
     }
 
-    public static void ensureWorldLoaded(Island island, Dimension dimension) {
+    public static World ensureWorldLoaded(Island island, Dimension dimension) {
         WorldInfo worldInfo = plugin.getGrid().getIslandsWorldInfo(island, dimension);
-        ensureWorldLoaded(worldInfo);
+        return ensureWorldLoaded(worldInfo);
     }
 
-    public static void ensureWorldLoaded(WorldInfo worldInfo) {
-        World world = Bukkit.getWorld(worldInfo.getName());
+    public static World ensureWorldLoaded(WorldInfo worldInfo) {
+        return ensureWorldLoaded(worldInfo.getName());
+    }
+
+    public static World ensureWorldLoaded(String worldName) {
+        World world = Bukkit.getWorld(worldName);
         if (world == null)
             throw new IllegalStateException("You cannot call this method while the world is unloaded. Use Island#accessIslandWorld");
+        return world;
     }
 
     private static void loadedWorldCallback(WorldInfo worldInfo, Consumer<Either<World, Throwable>> consumer) {

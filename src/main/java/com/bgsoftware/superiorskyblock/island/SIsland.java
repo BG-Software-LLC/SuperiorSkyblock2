@@ -26,6 +26,7 @@ import com.bgsoftware.superiorskyblock.api.island.cache.IslandCache;
 import com.bgsoftware.superiorskyblock.api.island.warps.IslandWarp;
 import com.bgsoftware.superiorskyblock.api.island.warps.WarpCategory;
 import com.bgsoftware.superiorskyblock.api.key.Key;
+import com.bgsoftware.superiorskyblock.api.key.KeyCategory;
 import com.bgsoftware.superiorskyblock.api.key.KeyMap;
 import com.bgsoftware.superiorskyblock.api.menu.view.MenuView;
 import com.bgsoftware.superiorskyblock.api.missions.Mission;
@@ -70,6 +71,8 @@ import com.bgsoftware.superiorskyblock.core.formatting.Formatters;
 import com.bgsoftware.superiorskyblock.core.key.BaseKey;
 import com.bgsoftware.superiorskyblock.core.key.KeyIndicator;
 import com.bgsoftware.superiorskyblock.core.key.Keys;
+import com.bgsoftware.superiorskyblock.core.key.category.KeyCategoryId;
+import com.bgsoftware.superiorskyblock.core.key.category.KeyCategoryLimits;
 import com.bgsoftware.superiorskyblock.core.key.map.KeyMaps;
 import com.bgsoftware.superiorskyblock.core.key.types.MaterialKey;
 import com.bgsoftware.superiorskyblock.core.logging.Debug;
@@ -85,6 +88,7 @@ import com.bgsoftware.superiorskyblock.core.value.DoubleValue;
 import com.bgsoftware.superiorskyblock.core.value.IntValue;
 import com.bgsoftware.superiorskyblock.core.value.Value;
 import com.bgsoftware.superiorskyblock.core.values.BlockValue;
+import com.bgsoftware.superiorskyblock.island.algorithm.LegacyBlockCounts;
 import com.bgsoftware.superiorskyblock.island.builder.IslandBuilderImpl;
 import com.bgsoftware.superiorskyblock.island.cache.IslandCacheImpl;
 import com.bgsoftware.superiorskyblock.island.chunk.DirtyChunksContainer;
@@ -158,8 +162,10 @@ import java.util.concurrent.ConcurrentHashMap;
 import java.util.concurrent.ThreadLocalRandom;
 import java.util.concurrent.TimeoutException;
 import java.util.concurrent.atomic.AtomicReference;
+import java.util.function.BiFunction;
 import java.util.function.Consumer;
 import java.util.function.Function;
+import java.util.function.Predicate;
 import java.util.stream.Collectors;
 
 public class SIsland implements Island {
@@ -167,7 +173,25 @@ public class SIsland implements Island {
     private static final UUID CONSOLE_UUID = new UUID(0, 0);
     private static final UUID[] EMPTY_IGNORED_MEMBERS = new UUID[0];
     private static final Object[] EMPTY_MESSAGE_ARGS = new Object[0];
-
+    private static final long MAX_GENERATOR_TOTAL_AMOUNT = 100;
+    // Non-capturing functions for playersInside, used by anyPlayerInsideMatches and countPlayersInside.
+    private static final BiFunction<SortedSet<SuperiorPlayer>, Predicate<SuperiorPlayer>, Boolean> ANY_PLAYER_MATCHES =
+            (playersInside, predicate) -> {
+                for (SuperiorPlayer superiorPlayer : playersInside) {
+                    if (predicate.test(superiorPlayer))
+                        return true;
+                }
+                return false;
+            };
+    private static final BiFunction<SortedSet<SuperiorPlayer>, Predicate<SuperiorPlayer>, Integer> COUNT_PLAYERS_MATCHES =
+            (playersInside, predicate) -> {
+                int count = 0;
+                for (SuperiorPlayer superiorPlayer : playersInside) {
+                    if (predicate.test(superiorPlayer))
+                        ++count;
+                }
+                return count;
+            };
 
     private static final SuperiorSkyblockPlugin plugin = SuperiorSkyblockPlugin.getPlugin();
     private static final LazyReference<MessagesService> messagesService = new LazyReference<MessagesService>() {
@@ -212,18 +236,20 @@ public class SIsland implements Island {
     /*
      * Island Upgrade Values
      */
-    private final Synchronized<IntValue> islandSize = Synchronized.of(IntValue.syncedFixed(IslandUpgradeConstants.SYNCED_VALUE));
-    private final Synchronized<IntValue> warpsLimit = Synchronized.of(IntValue.syncedFixed(IslandUpgradeConstants.SYNCED_VALUE));
-    private final Synchronized<IntValue> teamLimit = Synchronized.of(IntValue.syncedFixed(IslandUpgradeConstants.SYNCED_VALUE));
+    private final Synchronized<IntValue> borderSize = Synchronized.of(IntValue.syncedFixed(IslandUpgradeConstants.SYNCED_VALUE));
     private final Synchronized<IntValue> coopLimit = Synchronized.of(IntValue.syncedFixed(IslandUpgradeConstants.SYNCED_VALUE));
+    private final Synchronized<IntValue> teamLimit = Synchronized.of(IntValue.syncedFixed(IslandUpgradeConstants.SYNCED_VALUE));
+    private final Synchronized<IntValue> warpsLimit = Synchronized.of(IntValue.syncedFixed(IslandUpgradeConstants.SYNCED_VALUE));
     private final Synchronized<DoubleValue> cropGrowth = Synchronized.of(DoubleValue.syncedFixed(IslandUpgradeConstants.SYNCED_VALUE));
-    private final Synchronized<DoubleValue> spawnerRates = Synchronized.of(DoubleValue.syncedFixed(IslandUpgradeConstants.SYNCED_VALUE));
     private final Synchronized<DoubleValue> mobDrops = Synchronized.of(DoubleValue.syncedFixed(IslandUpgradeConstants.SYNCED_VALUE));
+    private final Synchronized<DoubleValue> spawnerRates = Synchronized.of(DoubleValue.syncedFixed(IslandUpgradeConstants.SYNCED_VALUE));
     private final Synchronized<Value<BigDecimal>> bankLimit = Synchronized.of(Value.syncedFixed(IslandUpgradeConstants.SYNCED_BANK_LIMIT_VALUE));
     private final Synchronized<Int2ObjectMapView<IntValue>> roleLimits = Synchronized.of(CollectionsFactory.createInt2ObjectArrayMap());
-    private final Synchronized<EnumerateMap<Dimension, KeyMap<IntValue>>> cobbleGeneratorValues = Synchronized.of(new EnumerateMap<>(Dimension.values()));
-    private final Map<PotionEffectType, IntValue> islandEffects = new ConcurrentHashMap<>();
+    private final Synchronized<EnumerateMap<Dimension, KeyMap<IntValue>>> generatorAmounts = Synchronized.of(new EnumerateMap<>(Dimension.values()));
+    private final Map<PotionEffectType, IntValue> effectLevels = new ConcurrentHashMap<>();
     private final KeyMap<IntValue> blockLimits = KeyMaps.createConcurrentHashMap(KeyIndicator.MATERIAL);
+    private final KeyCategoryLimits blockCategoryLimits = new KeyCategoryLimits();
+    private final KeyCategoryLimits entityCategoryLimits = new KeyCategoryLimits();
     private final KeyMap<IntValue> entityLimits = KeyMaps.createConcurrentHashMap(KeyIndicator.ENTITY_TYPE);
     /*
      * Island Player-Trackers
@@ -240,7 +266,7 @@ public class SIsland implements Island {
      * Island Warps
      */
     private final Map<String, IslandWarp> warpsByName = new ConcurrentHashMap<>();
-    private final Synchronized<Location2ObjectMap<IslandWarp>> warpsByLocation = Synchronized.of(new Location2ObjectMap<>());
+    private final Synchronized<Location2ObjectMap<LinkedList<IslandWarp>>> warpsByLocation = Synchronized.of(new Location2ObjectMap<>());
     private final Map<String, WarpCategory> warpCategories = new ConcurrentHashMap<>();
     /*
      * General Settings
@@ -322,10 +348,12 @@ public class SIsland implements Island {
         this.ratings.putAll(builder.ratings);
         this.completedMissions.putAll(builder.completedMissions);
         this.islandFlags.putAll(builder.islandFlags);
-        this.cobbleGeneratorValues.write(cobbleGeneratorValues -> cobbleGeneratorValues.putAll(builder.cobbleGeneratorValues));
+        this.generatorAmounts.write(cobbleGeneratorValues -> cobbleGeneratorValues.putAll(builder.cobbleGeneratorValues));
         this.uniqueVisitors.write(uniqueVisitors -> uniqueVisitors.addAll(builder.uniqueVisitors));
+        this.blockCategoryLimits.putAll(builder.blockCategoryLimits);
+        this.entityCategoryLimits.putAll(builder.entityCategoryLimits);
         this.entityLimits.putAll(builder.entityLimits);
-        this.islandEffects.putAll(builder.islandEffects);
+        this.effectLevels.putAll(builder.islandEffects);
         IslandChest[] islandChests = new IslandChest[builder.islandChests.size()];
         for (int index = 0; index < islandChests.length; ++index) {
             islandChests[index] = SIslandChest.createChest(this, index, builder.islandChests.get(index));
@@ -333,7 +361,7 @@ public class SIsland implements Island {
         this.islandChests.set(islandChests);
         this.roleLimits.write(roleLimits -> roleLimits.putAll(builder.roleLimits));
         this.visitorHomes.set(builder.visitorHomes);
-        this.islandSize.set(builder.islandSize);
+        this.borderSize.set(builder.islandSize);
         this.teamLimit.set(builder.teamLimit);
         this.warpsLimit.set(builder.warpsLimit);
         this.cropGrowth.set(builder.cropGrowth);
@@ -366,16 +394,6 @@ public class SIsland implements Island {
             } catch (IllegalStateException ignored) {
             }
         });
-        if (!builder.blockCounts.isEmpty()) {
-            plugin.getProviders().addPricesLoadCallback(() -> {
-                accessBlocksTracker(true, unused -> {
-                    builder.blockCounts.forEach((block, count) -> handleBlockPlaceInternal(block, count, 0));
-                    return null;
-                });
-                this.lastSavedBlockCounts = this.currentTotalBlockCounts.get();
-            });
-        }
-
         builder.warpCategories.forEach(warpCategoryRecord -> {
             loadWarpCategory(warpCategoryRecord.name, warpCategoryRecord.slot, warpCategoryRecord.icon);
         });
@@ -386,9 +404,7 @@ public class SIsland implements Island {
             if (!warpRecord.category.isEmpty())
                 warpCategory = getWarpCategory(warpRecord.category);
 
-            WorldInfo worldInfo = plugin.getGrid().getIslandsWorldInfo(this, warpRecord.worldName);
-
-            loadIslandWarp(warpRecord.name, worldInfo, warpRecord.worldPosition, warpCategory, warpRecord.isPrivate, warpRecord.icon);
+            loadIslandWarp(warpRecord.name, warpRecord.worldName, warpRecord.worldPosition, warpCategory, warpRecord.isPrivate, warpRecord.icon);
         });
 
         int islandDistance = (int) Math.round(plugin.getSettings().getMaxIslandSize() *
@@ -401,9 +417,20 @@ public class SIsland implements Island {
 
         updateDatesFormatter();
         checkMembersDuplication();
-        updateOldUpgradeValues();
         updateUpgrades();
-        updateIslandChests();
+        updateChests();
+
+        if (!builder.blockCounts.isEmpty()) {
+            boolean legacyBlockCounts = builder.legacyBlockCounts;
+            plugin.getProviders().addPricesLoadCallback(() -> {
+                Map<Key, BigInteger> individualCounts = legacyBlockCounts ?
+                        LegacyBlockCounts.toIndividualCounts(builder.blockCounts, this) : builder.blockCounts;
+                individualCounts.forEach((block, count) -> handleBlockPlaceInternal(block, count, 0));
+                this.lastSavedBlockCounts = this.currentTotalBlockCounts.get();
+                if (legacyBlockCounts)
+                    IslandsDatabaseBridge.markBlockCountsToBeSaved(this);
+            });
+        }
 
         // We can only track entity counts after upgrades are set up
         if (!builder.entityCounts.isEmpty()) {
@@ -428,31 +455,27 @@ public class SIsland implements Island {
 
     @Override
     public SuperiorPlayer getOwner() {
-        return owner;
+        return this.owner;
     }
 
     @Override
     public UUID getUniqueId() {
-        return uuid;
+        return this.uuid;
     }
 
     @Override
     public long getCreationTime() {
-        return creationTime;
+        return this.creationTime;
     }
-
-    /*
-     *  Player related methods
-     */
 
     @Override
     public String getCreationTimeDate() {
-        return creationTimeDate;
+        return this.creationTimeDate;
     }
 
     @Override
     public void updateDatesFormatter() {
-        this.creationTimeDate = Formatters.DATE_FORMATTER.format(new Date(creationTime * 1000));
+        this.creationTimeDate = Formatters.DATE_FORMATTER.format(new Date(this.creationTime * 1000));
     }
 
     @Override
@@ -460,34 +483,9 @@ public class SIsland implements Island {
         return this.islandCache.get();
     }
 
-    @Override
-    public List<SuperiorPlayer> getIslandMembers(boolean includeOwner) {
-        List<SuperiorPlayer> members = this.members.readAndGet(_members -> new SequentialListBuilder<SuperiorPlayer>()
-                .mutable()
-                .build(_members));
-
-        if (includeOwner)
-            members.add(owner);
-
-        return Collections.unmodifiableList(members);
-    }
-
-    @Override
-    public List<SuperiorPlayer> getIslandMembers(PlayerRole... playerRoles) {
-        Preconditions.checkNotNull(playerRoles, "playerRoles parameter cannot be null.");
-
-        List<PlayerRole> rolesToFilter = Arrays.asList(playerRoles);
-        List<SuperiorPlayer> members = this.members.readAndGet(_members -> new SequentialListBuilder<SuperiorPlayer>()
-                .mutable()
-                .filter(superiorPlayer -> rolesToFilter.contains(superiorPlayer.getPlayerRole()))
-                .build(_members));
-
-
-        if (rolesToFilter.contains(SPlayerRole.lastRole()))
-            members.add(owner);
-
-        return Collections.unmodifiableList(members);
-    }
+    /*
+     *  Ban related methods
+     */
 
     @Override
     public List<SuperiorPlayer> getBannedPlayers() {
@@ -495,64 +493,159 @@ public class SIsland implements Island {
     }
 
     @Override
-    public List<SuperiorPlayer> getIslandVisitors() {
-        return getIslandVisitors(true);
-    }
-
-    @Override
-    public List<SuperiorPlayer> getIslandVisitors(boolean vanishPlayers) {
-        return playersInside.readAndGet(playersInside -> new SequentialListBuilder<SuperiorPlayer>()
-                .filter(superiorPlayer -> !isMember(superiorPlayer) && (vanishPlayers || superiorPlayer.isShownAsOnline()))
-                .build(playersInside));
-    }
-
-    @Override
-    public List<SuperiorPlayer> getAllPlayersInside() {
-        return playersInside.readAndGet(playersInside -> new SequentialListBuilder<SuperiorPlayer>()
-                .filter(SuperiorPlayer::isOnline)
-                .build(playersInside));
-    }
-
-    @Override
-    public List<SuperiorPlayer> getUniqueVisitors() {
-        return uniqueVisitors.readAndGet(uniqueVisitors -> new SequentialListBuilder<SuperiorPlayer>()
-                .build(uniqueVisitors, UniqueVisitor::getSuperiorPlayer));
-    }
-
-    @Override
-    public List<Pair<SuperiorPlayer, Long>> getUniqueVisitorsWithTimes() {
-        return uniqueVisitors.readAndGet(uniqueVisitors -> new SequentialListBuilder<Pair<SuperiorPlayer, Long>>()
-                .build(uniqueVisitors, UniqueVisitor::toPair));
-    }
-
-    @Override
-    public void inviteMember(SuperiorPlayer superiorPlayer) {
+    public boolean isBanned(SuperiorPlayer superiorPlayer) {
         Preconditions.checkNotNull(superiorPlayer, "superiorPlayer parameter cannot be null.");
 
-        Log.debug(Debug.INVITE_MEMBER, owner.getName(), superiorPlayer.getName());
-
-        invitedPlayers.add(superiorPlayer);
-        superiorPlayer.addInvite(this);
-
-        //Revoke the invite after 5 minutes
-        registerTask(BukkitExecutor.sync(() -> revokeInvite(superiorPlayer), 6000L));
+        return this.bannedPlayers.contains(superiorPlayer);
     }
 
     @Override
-    public void revokeInvite(SuperiorPlayer superiorPlayer) {
-        Preconditions.checkNotNull(superiorPlayer, "superiorPlayer parameter cannot be null.");
-
-        Log.debug(Debug.REVOKE_INVITE, owner.getName(), superiorPlayer.getName());
-
-        invitedPlayers.remove(superiorPlayer);
-        superiorPlayer.removeInvite(this);
+    public void banMember(SuperiorPlayer superiorPlayer) {
+        banMember(superiorPlayer, null);
     }
 
     @Override
-    public boolean isInvited(SuperiorPlayer superiorPlayer) {
+    public void banMember(SuperiorPlayer superiorPlayer, @Nullable SuperiorPlayer whom) {
         Preconditions.checkNotNull(superiorPlayer, "superiorPlayer parameter cannot be null.");
-        return invitedPlayers.contains(superiorPlayer);
+
+        Log.debug(Debug.BAN_PLAYER, this.owner.getName(), superiorPlayer.getName(), whom);
+
+        boolean bannedPlayer = this.bannedPlayers.add(superiorPlayer);
+
+        // This player is already banned from the island.
+        if (!bannedPlayer) {
+            return;
+        }
+
+        if (isMember(superiorPlayer)) {
+            removeMember(superiorPlayer, MemberRemoveReason.KICK);
+        }
+
+        plugin.getMenus().refreshIslandBannedPlayers(this);
+
+        superiorPlayer.runIfOnline(player -> {
+            try (ObjectsPools.Wrapper<Location> wrapper = ObjectsPools.LOCATION.obtain()) {
+                if (isInside(player.getLocation(wrapper.getHandle()))) {
+                    superiorPlayer.teleport(plugin.getGrid().getSpawnIsland());
+                }
+            }
+        });
+
+        IslandsDatabaseBridge.addBannedPlayer(this, superiorPlayer,
+                whom == null ? CONSOLE_UUID : whom.getUniqueId(), System.currentTimeMillis());
     }
+
+    @Override
+    public void unbanMember(SuperiorPlayer superiorPlayer) {
+        Preconditions.checkNotNull(superiorPlayer, "superiorPlayer parameter cannot be null.");
+
+        Log.debug(Debug.UNBAN_PLAYER, this.owner.getName(), superiorPlayer.getName());
+
+        boolean unbannedPlayer = this.bannedPlayers.remove(superiorPlayer);
+
+        // This player is not banned from the island.
+        if (!unbannedPlayer) {
+            return;
+        }
+
+        plugin.getMenus().refreshIslandBannedPlayers(this);
+        IslandsDatabaseBridge.removeBannedPlayer(this, superiorPlayer);
+    }
+
+    /*
+     *  Coop related methods
+     */
+
+    @Override
+    public List<SuperiorPlayer> getCoopPlayers() {
+        return new SequentialListBuilder<SuperiorPlayer>().build(this.coopPlayers);
+    }
+
+    @Override
+    public boolean isCoop(SuperiorPlayer superiorPlayer) {
+        Preconditions.checkNotNull(superiorPlayer, "superiorPlayer parameter cannot be null.");
+
+        return plugin.getSettings().isCoopMembers() && this.coopPlayers.contains(superiorPlayer);
+    }
+
+    @Override
+    public void addCoop(SuperiorPlayer superiorPlayer) {
+        Preconditions.checkNotNull(superiorPlayer, "superiorPlayer parameter cannot be null.");
+
+        Log.debug(Debug.ADD_COOP, this.owner.getName(), superiorPlayer.getName());
+
+        boolean addedCoop = this.coopPlayers.add(superiorPlayer);
+
+        // This player is already a coop member of the island.
+        if (!addedCoop) {
+            return;
+        }
+
+        superiorPlayer.addCoop(this);
+        plugin.getMenus().refreshCoops(this);
+    }
+
+    @Override
+    public void removeCoop(SuperiorPlayer superiorPlayer) {
+        Preconditions.checkNotNull(superiorPlayer, "superiorPlayer parameter cannot be null.");
+
+        Log.debug(Debug.REMOVE_COOP, this.owner.getName(), superiorPlayer.getName());
+
+        boolean removedCoop = this.coopPlayers.remove(superiorPlayer);
+
+        // This player is not a coop member of the island.
+        if (!removedCoop) {
+            return;
+        }
+
+        superiorPlayer.removeCoop(this);
+
+        superiorPlayer.runIfOnline(player -> {
+            try (ObjectsPools.Wrapper<Location> wrapper = ObjectsPools.LOCATION.obtain()) {
+                if (isLocked() && isInside(player.getLocation(wrapper.getHandle()))) {
+                    MenuView<?, ?> openedView = superiorPlayer.getOpenedView();
+
+                    if (openedView != null) {
+                        openedView.closeView();
+                    }
+
+                    superiorPlayer.teleport(plugin.getGrid().getSpawnIsland());
+                }
+            }
+        });
+
+        plugin.getMenus().refreshCoops(this);
+    }
+
+    @Override
+    public int getCoopLimit() {
+        return this.coopLimit.readAndGet(IntValue::get);
+    }
+
+    @Override
+    public int getCoopLimitRaw() {
+        return this.coopLimit.readAndGet(coopLimit ->
+                coopLimit.getNonSynced(IslandUpgradeConstants.SYNCED_VALUE));
+    }
+
+    @Override
+    public void setCoopLimit(int coopLimit) {
+        int finalCoopLimit = Math.max(IslandUpgradeConstants.NO_LIMIT_VALUE, coopLimit);
+
+        Log.debug(Debug.SET_COOP_LIMIT, this.owner.getName(), finalCoopLimit);
+
+        IntValue oldCoopLimit = this.coopLimit.set(IntValue.fixed(finalCoopLimit));
+
+        if (finalCoopLimit == IntValue.getNonSynced(oldCoopLimit, IslandUpgradeConstants.SYNCED_VALUE)) {
+            return;
+        }
+
+        IslandsDatabaseBridge.saveCoopLimit(this);
+    }
+
+    /*
+     *  Team related methods
+     */
 
     @Override
     public List<SuperiorPlayer> getInvitedPlayers() {
@@ -560,19 +653,86 @@ public class SIsland implements Island {
     }
 
     @Override
+    public boolean isInvited(SuperiorPlayer superiorPlayer) {
+        Preconditions.checkNotNull(superiorPlayer, "superiorPlayer parameter cannot be null.");
+
+        return this.invitedPlayers.contains(superiorPlayer);
+    }
+
+    @Override
+    public void inviteMember(SuperiorPlayer superiorPlayer) {
+        Preconditions.checkNotNull(superiorPlayer, "superiorPlayer parameter cannot be null.");
+
+        Log.debug(Debug.INVITE_MEMBER, this.owner.getName(), superiorPlayer.getName());
+
+        this.invitedPlayers.add(superiorPlayer);
+        superiorPlayer.addInvite(this);
+
+        // Revoke the invite after 5 minutes.
+        registerTask(BukkitExecutor.sync(() -> revokeInvite(superiorPlayer), 6000L));
+    }
+
+    @Override
+    public void revokeInvite(SuperiorPlayer superiorPlayer) {
+        Preconditions.checkNotNull(superiorPlayer, "superiorPlayer parameter cannot be null.");
+
+        Log.debug(Debug.REVOKE_INVITE, this.owner.getName(), superiorPlayer.getName());
+
+        this.invitedPlayers.remove(superiorPlayer);
+        superiorPlayer.removeInvite(this);
+    }
+
+    @Override
+    public List<SuperiorPlayer> getIslandMembers(boolean includeOwner) {
+        List<SuperiorPlayer> membersBuilder = this.members.readAndGet(members ->
+                new SequentialListBuilder<SuperiorPlayer>().mutable().build(members));
+
+        if (includeOwner) {
+            membersBuilder.add(this.owner);
+        }
+
+        return membersBuilder.isEmpty() ? Collections.emptyList() : Collections.unmodifiableList(membersBuilder);
+    }
+
+    @Override
+    public List<SuperiorPlayer> getIslandMembers(PlayerRole... playerRoles) {
+        Preconditions.checkNotNull(playerRoles, "playerRoles parameter cannot be null.");
+
+        List<PlayerRole> rolesToFilter = Arrays.asList(playerRoles);
+        List<SuperiorPlayer> membersBuilder = this.members.readAndGet(members ->
+                new SequentialListBuilder<SuperiorPlayer>().mutable().filter(superiorPlayer ->
+                        rolesToFilter.contains(superiorPlayer.getPlayerRole())).build(members));
+
+
+        if (rolesToFilter.contains(SPlayerRole.lastRole())) {
+            membersBuilder.add(this.owner);
+        }
+
+        return membersBuilder.isEmpty() ? Collections.emptyList() : Collections.unmodifiableList(membersBuilder);
+    }
+
+    @Override
+    public boolean isMember(SuperiorPlayer superiorPlayer) {
+        Preconditions.checkNotNull(superiorPlayer, "superiorPlayer parameter cannot be null.");
+
+        return this.owner.equals(superiorPlayer.getIslandLeader());
+    }
+
+    @Override
     public void addMember(SuperiorPlayer superiorPlayer, PlayerRole playerRole) {
         Preconditions.checkNotNull(superiorPlayer, "superiorPlayer parameter cannot be null.");
         Preconditions.checkNotNull(playerRole, "playerRole parameter cannot be null.");
 
-        Log.debug(Debug.ADD_MEMBER, owner.getName(), superiorPlayer.getName(), playerRole);
+        Log.debug(Debug.ADD_MEMBER, this.owner.getName(), superiorPlayer.getName(), playerRole);
 
-        boolean addedNewMember = members.writeAndGet(members -> members.add(superiorPlayer));
+        boolean addedMember = this.members.writeAndGet(members -> members.add(superiorPlayer));
 
-        // This player is already a member of the island
-        if (!addedNewMember)
+        // This player is already a member of the island.
+        if (!addedMember) {
             return;
+        }
 
-        // Remove player from being cooped, invited and its ratings
+        // Remove player from being cooped, invited and its ratings.
         removeCoop(superiorPlayer);
         revokeInvite(superiorPlayer);
         removeRating(superiorPlayer);
@@ -600,34 +760,42 @@ public class SIsland implements Island {
         IslandsDatabaseBridge.addMember(this, superiorPlayer, System.currentTimeMillis());
     }
 
+    @Deprecated
+    @Override
+    public void kickMember(SuperiorPlayer superiorPlayer) {
+        removeMember(superiorPlayer, MemberRemoveReason.KICK);
+    }
+
     @Override
     public void removeMember(SuperiorPlayer superiorPlayer, MemberRemoveReason reason) {
         Preconditions.checkNotNull(superiorPlayer, "superiorPlayer parameter cannot be null.");
         Preconditions.checkNotNull(reason, "memberRemoveReason parameter cannot be null.");
-        Preconditions.checkArgument(!superiorPlayer.equals(owner), "superiorPlayer cannot be island owner.");
+        Preconditions.checkArgument(!superiorPlayer.equals(getOwner()), "superiorPlayer cannot be island owner.");
 
-        removeMemberSafe(superiorPlayer, reason);
+        removeMemberInternal(superiorPlayer, reason);
     }
 
-    private void removeMemberSafe(SuperiorPlayer superiorPlayer, MemberRemoveReason reason) {
-        if (reason == MemberRemoveReason.KICK)
-            Log.debug(Debug.KICK_MEMBER, owner.getName(), superiorPlayer.getName());
-        else if (reason == MemberRemoveReason.LEAVE)
-            Log.debug(Debug.LEAVE_ISLAND, owner.getName(), superiorPlayer.getName());
+    private void removeMemberInternal(SuperiorPlayer superiorPlayer, MemberRemoveReason reason) {
+        if (reason == MemberRemoveReason.KICK) {
+            Log.debug(Debug.KICK_MEMBER, getOwner().getName(), superiorPlayer.getName());
+        } else if (reason == MemberRemoveReason.LEAVE) {
+            Log.debug(Debug.LEAVE_ISLAND, getOwner().getName(), superiorPlayer.getName());
+        }
 
         if (!superiorPlayer.equals(owner)) {
-            boolean removedMember = members.writeAndGet(members -> members.remove(superiorPlayer));
+            boolean removedMember = this.members.writeAndGet(members -> members.remove(superiorPlayer));
 
             if (!removedMember) {
                 // If the remove method failed, we iterate through all the members and remove the member manually.
                 // Should fix issues if members are not in the correct order.
                 // Reference: https://github.com/BG-Software-LLC/SuperiorSkyblock2/issues/734
-                removedMember = members.writeAndGet(members -> members.removeIf(superiorPlayer::equals));
+                removedMember = this.members.writeAndGet(members -> members.removeIf(superiorPlayer::equals));
             }
 
             // This player is not a member of the island.
-            if (!removedMember)
+            if (!removedMember) {
                 return;
+            }
         }
 
         boolean isInside = superiorPlayer.isInsideIsland();
@@ -638,34 +806,43 @@ public class SIsland implements Island {
                     isInside ? plugin.getGrid().getSpawnIsland() : null);
         } else if (reason == MemberRemoveReason.KICK) {
             boolean shouldTeleport = plugin.getSettings().isTeleportOnKick() && isInside;
+
             ClearActions.runClearActions(superiorPlayer, plugin.getSettings().getClearActionsOnKick(),
                     shouldTeleport ? plugin.getGrid().getSpawnIsland() : null);
-            if (!shouldTeleport)
+
+            if (!shouldTeleport) {
                 updateIslandFly(superiorPlayer);
+            }
         } else if (reason == MemberRemoveReason.LEAVE) {
             boolean shouldTeleport = plugin.getSettings().isTeleportOnLeave() && isInside;
+
             ClearActions.runClearActions(superiorPlayer, plugin.getSettings().getClearActionsOnLeave(),
                     shouldTeleport ? plugin.getGrid().getSpawnIsland() : null);
-            if (!shouldTeleport)
+
+            if (!shouldTeleport) {
                 updateIslandFly(superiorPlayer);
+            }
         }
 
         superiorPlayer.runIfOnline(player -> {
             MenuView<?, ?> openedView = superiorPlayer.getOpenedView();
 
-            if (openedView != null)
+            if (openedView != null) {
                 openedView.closeView();
+            }
         });
 
         plugin.getMissions().getPlayerMissions().forEach(mission -> {
             MissionData missionData = plugin.getMissions().getMissionData(mission).orElse(null);
 
-            if (missionData == null)
+            if (missionData == null) {
                 return;
+            }
 
             if ((reason == MemberRemoveReason.DISBAND && missionData.isDisbandReset()) ||
-                    ((reason == MemberRemoveReason.KICK || reason == MemberRemoveReason.LEAVE) && missionData.isLeaveReset()))
+                    ((reason == MemberRemoveReason.KICK || reason == MemberRemoveReason.LEAVE) && missionData.isLeaveReset())) {
                 superiorPlayer.resetMission(mission);
+            }
         });
 
         if (reason == MemberRemoveReason.KICK || reason == MemberRemoveReason.LEAVE) {
@@ -678,180 +855,255 @@ public class SIsland implements Island {
     }
 
     @Override
-    @Deprecated
-    public void kickMember(SuperiorPlayer superiorPlayer) {
-        removeMember(superiorPlayer, MemberRemoveReason.KICK);
+    public int getTeamLimit() {
+        return this.teamLimit.readAndGet(IntValue::get);
     }
 
     @Override
-    public boolean isMember(SuperiorPlayer superiorPlayer) {
-        Preconditions.checkNotNull(superiorPlayer, "superiorPlayer parameter cannot be null.");
-        return owner.equals(superiorPlayer.getIslandLeader());
+    public int getTeamLimitRaw() {
+        return this.teamLimit.readAndGet(teamLimit ->
+                teamLimit.getNonSynced(IslandUpgradeConstants.SYNCED_VALUE));
     }
 
     @Override
-    public void banMember(SuperiorPlayer superiorPlayer) {
-        banMember(superiorPlayer, null);
-    }
+    public void setTeamLimit(int teamLimit) {
+        int finalTeamLimit = Math.max(IslandUpgradeConstants.NO_LIMIT_VALUE, teamLimit);
 
-    @Override
-    public void banMember(SuperiorPlayer superiorPlayer, @Nullable SuperiorPlayer whom) {
-        Preconditions.checkNotNull(superiorPlayer, "superiorPlayer parameter cannot be null.");
+        Log.debug(Debug.SET_TEAM_LIMIT, this.owner.getName(), finalTeamLimit);
 
-        Log.debug(Debug.BAN_PLAYER, owner.getName(), superiorPlayer.getName(), whom);
+        IntValue oldTeamLimit = this.teamLimit.set(IntValue.fixed(finalTeamLimit));
 
-        boolean bannedPlayer = bannedPlayers.add(superiorPlayer);
-
-        // This player is already banned.
-        if (!bannedPlayer)
+        if (!oldTeamLimit.isSynced() &&
+                finalTeamLimit == IntValue.getNonSynced(oldTeamLimit, IslandUpgradeConstants.SYNCED_VALUE)) {
             return;
-
-        if (isMember(superiorPlayer))
-            removeMember(superiorPlayer, MemberRemoveReason.KICK);
-
-        plugin.getMenus().refreshIslandBannedPlayers(this);
-
-        superiorPlayer.runIfOnline(player -> {
-            try (ObjectsPools.Wrapper<Location> wrapper = ObjectsPools.LOCATION.obtain()) {
-                if (isInside(player.getLocation(wrapper.getHandle())))
-                    superiorPlayer.teleport(plugin.getGrid().getSpawnIsland());
-            }
-        });
-
-        IslandsDatabaseBridge.addBannedPlayer(this,
-                superiorPlayer, whom == null ? CONSOLE_UUID : whom.getUniqueId(),
-                System.currentTimeMillis());
-    }
-
-    @Override
-    public void unbanMember(SuperiorPlayer superiorPlayer) {
-        Preconditions.checkNotNull(superiorPlayer, "superiorPlayer parameter cannot be null.");
-
-        Log.debug(Debug.UNBAN_PLAYER, owner.getName(), superiorPlayer.getName());
-
-        boolean unbannedPlayer = bannedPlayers.remove(superiorPlayer);
-
-        if (unbannedPlayer) {
-            plugin.getMenus().refreshIslandBannedPlayers(this);
-
-            IslandsDatabaseBridge.removeBannedPlayer(this, superiorPlayer);
         }
+
+        IslandsDatabaseBridge.saveTeamLimit(this);
     }
 
     @Override
-    public boolean isBanned(SuperiorPlayer superiorPlayer) {
-        Preconditions.checkNotNull(superiorPlayer, "superiorPlayer parameter cannot be null.");
-        return bannedPlayers.contains(superiorPlayer);
-    }
+    public Map<PlayerRole, Integer> getRoleLimits() {
+        if (this.roleLimits.readAndGet(Int2ObjectMapView::isEmpty)) {
+            return Collections.emptyMap();
+        }
 
-    @Override
-    public void addCoop(SuperiorPlayer superiorPlayer) {
-        Preconditions.checkNotNull(superiorPlayer, "superiorPlayer parameter cannot be null.");
+        Map<PlayerRole, Integer> roleLimitsBuilder = new HashMap<>();
 
-        Log.debug(Debug.ADD_COOP, owner.getName(), superiorPlayer.getName());
+        this.roleLimits.read(roleLimits -> {
+            Iterator<Int2ObjectMapView.Entry<IntValue>> iterator = roleLimits.entryIterator();
 
-        boolean coopPlayer = coopPlayers.add(superiorPlayer);
+            while (iterator.hasNext()) {
+                Int2ObjectMapView.Entry<IntValue> entry = iterator.next();
 
-        if (!coopPlayer)
-            return;
+                PlayerRole playerRole = plugin.getRoles().getPlayerRoleFromId(entry.getKey());
 
-        superiorPlayer.addCoop(this);
-        plugin.getMenus().refreshCoops(this);
-    }
-
-    @Override
-    public void removeCoop(SuperiorPlayer superiorPlayer) {
-        Preconditions.checkNotNull(superiorPlayer, "superiorPlayer parameter cannot be null.");
-
-        Log.debug(Debug.REMOVE_COOP, owner.getName(), superiorPlayer.getName());
-
-        boolean uncoopPlayer = coopPlayers.remove(superiorPlayer);
-
-        // This player was not coop.
-        if (!uncoopPlayer)
-            return;
-
-        superiorPlayer.removeCoop(this);
-
-        superiorPlayer.runIfOnline(player -> {
-            try (ObjectsPools.Wrapper<Location> wrapper = ObjectsPools.LOCATION.obtain()) {
-                if (isLocked() && isInside(player.getLocation(wrapper.getHandle()))) {
-                    MenuView<?, ?> openedView = superiorPlayer.getOpenedView();
-                    if (openedView != null)
-                        openedView.closeView();
-
-                    superiorPlayer.teleport(plugin.getGrid().getSpawnIsland());
+                if (playerRole != null) {
+                    roleLimitsBuilder.put(playerRole, entry.getValue().get());
                 }
             }
         });
 
-        plugin.getMenus().refreshCoops(this);
+        return roleLimitsBuilder.isEmpty() ? Collections.emptyMap() : Collections.unmodifiableMap(roleLimitsBuilder);
     }
 
     @Override
-    public boolean isCoop(SuperiorPlayer superiorPlayer) {
-        Preconditions.checkNotNull(superiorPlayer, "superiorPlayer parameter cannot be null.");
-        return plugin.getSettings().isCoopMembers() && coopPlayers.contains(superiorPlayer);
+    public Map<PlayerRole, Integer> getCustomRoleLimits() {
+        if (this.roleLimits.readAndGet(Int2ObjectMapView::isEmpty)) {
+            return Collections.emptyMap();
+        }
+
+        Map<PlayerRole, Integer> roleLimitsBuilder = new HashMap<>();
+
+        this.roleLimits.read(roleLimits -> {
+            Iterator<Int2ObjectMapView.Entry<IntValue>> iterator = roleLimits.entryIterator();
+
+            while (iterator.hasNext()) {
+                Int2ObjectMapView.Entry<IntValue> entry = iterator.next();
+
+                if (!entry.getValue().isSynced()) {
+                    PlayerRole playerRole = plugin.getRoles().getPlayerRoleFromId(entry.getKey());
+
+                    if (playerRole != null) {
+                        roleLimitsBuilder.put(playerRole, entry.getValue().get());
+                    }
+                }
+            }
+        });
+
+        return roleLimitsBuilder.isEmpty() ? Collections.emptyMap() : Collections.unmodifiableMap(roleLimitsBuilder);
     }
 
     @Override
-    public List<SuperiorPlayer> getCoopPlayers() {
-        return new SequentialListBuilder<SuperiorPlayer>().build(this.coopPlayers);
+    public int getRoleLimit(PlayerRole playerRole) {
+        Preconditions.checkNotNull(playerRole, "playerRole parameter cannot be null.");
+
+        IntValue roleLimit = this.roleLimits.readAndGet(roleLimits -> roleLimits.get(playerRole.getId()));
+
+        return roleLimit == null ? IslandUpgradeConstants.NO_LIMIT_VALUE : roleLimit.get();
     }
 
     @Override
-    public int getCoopLimit() {
-        return this.coopLimit.readAndGet(IntValue::get);
+    public int getRoleLimitRaw(PlayerRole playerRole) {
+        Preconditions.checkNotNull(playerRole, "playerRole parameter cannot be null.");
+
+        return IntValue.getNonSynced(this.roleLimits.readAndGet(roleLimits ->
+                roleLimits.get(playerRole.getId())), IslandUpgradeConstants.SYNCED_VALUE);
     }
 
     @Override
-    public int getCoopLimitRaw() {
-        return this.coopLimit.readAndGet(coopLimit -> coopLimit.getNonSynced(IslandUpgradeConstants.SYNCED_VALUE));
-    }
+    public void setRoleLimit(PlayerRole playerRole, int roleLimit) {
+        Preconditions.checkNotNull(playerRole, "playerRole parameter cannot be null.");
 
-    @Override
-    public void setCoopLimit(int coopLimit) {
-        coopLimit = Math.max(0, coopLimit);
+        int finalRoleLimit = Math.max(IslandUpgradeConstants.NO_LIMIT_VALUE, roleLimit);
 
-        Log.debug(Debug.SET_COOP_LIMIT, owner.getName(), coopLimit);
+        Log.debug(Debug.SET_ROLE_LIMIT, owner.getName(), playerRole.getName(), finalRoleLimit);
 
-        // Original and new coop limit are the same
-        if (coopLimit == getCoopLimitRaw())
+        IntValue oldRoleLimit = this.roleLimits.writeAndGet(roleLimits ->
+                roleLimits.put(playerRole.getId(), IntValue.fixed(finalRoleLimit)));
+
+        if (oldRoleLimit != null && !oldRoleLimit.isSynced() &&
+                finalRoleLimit == IntValue.getNonSynced(oldRoleLimit, IslandUpgradeConstants.SYNCED_VALUE)) {
             return;
+        }
 
-        this.coopLimit.set(IntValue.fixed(coopLimit));
-        IslandsDatabaseBridge.saveCoopLimit(this);
+        IslandsDatabaseBridge.saveRoleLimit(this, playerRole, finalRoleLimit);
+    }
+
+    @Override
+    public void removeRoleLimit(PlayerRole playerRole) {
+        Preconditions.checkNotNull(playerRole, "playerRole parameter cannot be null.");
+
+        Log.debug(Debug.REMOVE_ROLE_LIMIT, owner.getName(), playerRole.getName());
+
+        boolean removed = this.roleLimits.writeAndGet(roleLimits -> {
+            IntValue oldRoleLimit = roleLimits.get(playerRole.getId());
+
+            if (oldRoleLimit == null || oldRoleLimit.isSynced()) {
+                return false;
+            }
+
+            roleLimits.remove(playerRole.getId());
+            return true;
+        });
+
+        if (!removed) {
+            return;
+        }
+
+        IslandsDatabaseBridge.removeRoleLimit(this, playerRole);
+
+        syncRoleLimit(DefaultUpgradeLevel.getInstance(), playerRole);
+        plugin.getUpgrades().getUpgrades().forEach(upgrade ->
+                syncRoleLimit((SUpgradeLevel) getUpgradeLevel(upgrade), playerRole));
+    }
+
+    @Override
+    public void clearRoleLimits() {
+        Log.debug(Debug.CLEAR_ROLE_LIMITS, this.owner.getName());
+
+        List<PlayerRole> customRoleLimits = this.roleLimits.writeAndGet(roleLimits -> {
+            List<PlayerRole> rolesToSync = new LinkedList<>();
+
+            Iterator<Int2ObjectMapView.Entry<IntValue>> iterator = roleLimits.entryIterator();
+            while (iterator.hasNext()) {
+                Int2ObjectMapView.Entry<IntValue> entry = iterator.next();
+
+                if (!entry.getValue().isSynced()) {
+                    PlayerRole playerRole = plugin.getRoles().getPlayerRoleFromId(entry.getKey());
+
+                    if (playerRole != null) {
+                        rolesToSync.add(playerRole);
+                    }
+
+                    iterator.remove();
+                }
+            }
+
+            return rolesToSync;
+        });
+
+        if (customRoleLimits == null || customRoleLimits.isEmpty()) {
+            return;
+        }
+
+        IslandsDatabaseBridge.clearRoleLimits(this);
+
+        for (PlayerRole playerRole : customRoleLimits) {
+            syncRoleLimit(DefaultUpgradeLevel.getInstance(), playerRole);
+            plugin.getUpgrades().getUpgrades().forEach(upgrade ->
+                    syncRoleLimit((SUpgradeLevel) getUpgradeLevel(upgrade), playerRole));
+        }
     }
 
     /*
-     *  Location related methods
+     *  Visitor related methods
      */
+
+    @Override
+    public List<SuperiorPlayer> getIslandVisitors() {
+        return getIslandVisitors(true);
+    }
+
+    @Override
+    public List<SuperiorPlayer> getIslandVisitors(boolean vanishPlayers) {
+        return this.playersInside.readAndGet(playersInside ->
+                new SequentialListBuilder<SuperiorPlayer>().filter(superiorPlayer ->
+                                !isMember(superiorPlayer) && (vanishPlayers || superiorPlayer.isShownAsOnline()))
+                        .build(playersInside));
+    }
+
+    @Override
+    public List<SuperiorPlayer> getUniqueVisitors() {
+        return this.uniqueVisitors.readAndGet(uniqueVisitors ->
+                new SequentialListBuilder<SuperiorPlayer>().build(uniqueVisitors, UniqueVisitor::getSuperiorPlayer));
+    }
+
+    @Override
+    public List<Pair<SuperiorPlayer, Long>> getUniqueVisitorsWithTimes() {
+        return this.uniqueVisitors.readAndGet(uniqueVisitors ->
+                new SequentialListBuilder<Pair<SuperiorPlayer, Long>>().build(uniqueVisitors, UniqueVisitor::toPair));
+    }
+
+    @Override
+    public boolean isVisitor(SuperiorPlayer superiorPlayer, boolean includeCoopStatus) {
+        Preconditions.checkNotNull(superiorPlayer, "superiorPlayer parameter cannot be null.");
+
+        return !isMember(superiorPlayer) && (!includeCoopStatus || !isCoop(superiorPlayer));
+    }
+
+    @Override
+    public List<SuperiorPlayer> getAllPlayersInside() {
+        return this.playersInside.readAndGet(playersInside ->
+                new SequentialListBuilder<SuperiorPlayer>().filter(SuperiorPlayer::isOnline).build(playersInside));
+    }
 
     @Override
     public void setPlayerInside(SuperiorPlayer superiorPlayer, boolean inside) {
         Preconditions.checkNotNull(superiorPlayer, "superiorPlayer parameter cannot be null.");
 
         if (inside) {
-            Log.debug(Debug.ENTER_ISLAND, owner.getName(), superiorPlayer.getName());
+            Log.debug(Debug.ENTER_ISLAND, this.owner.getName(), superiorPlayer.getName());
         } else {
-            Log.debug(Debug.LEAVE_ISLAND, owner.getName(), superiorPlayer.getName());
+            Log.debug(Debug.LEAVE_ISLAND, this.owner.getName(), superiorPlayer.getName());
         }
 
-        boolean changePlayers = playersInside.writeAndGet(playersInside -> {
-            if (inside)
+        boolean changePlayers = this.playersInside.writeAndGet(playersInside -> {
+            if (inside) {
                 return playersInside.add(superiorPlayer);
-            else
+            } else {
                 return playersInside.remove(superiorPlayer);
+            }
         });
 
         // The players inside the player weren't changed.
-        if (!changePlayers)
+        if (!changePlayers) {
             return;
+        }
 
         plugin.getGrid().getIslandsContainer().notifyChange(SortingTypes.BY_PLAYERS, this);
 
         if (!isMember(superiorPlayer) && superiorPlayer.isShownAsOnline()) {
-            Optional<UniqueVisitor> uniqueVisitorOptional = uniqueVisitors.readAndGet(uniqueVisitors ->
+            Optional<UniqueVisitor> uniqueVisitorOptional = this.uniqueVisitors.readAndGet(uniqueVisitors ->
                     uniqueVisitors.stream().filter(pair -> pair.getSuperiorPlayer().equals(superiorPlayer)).findFirst());
 
             long visitTime = System.currentTimeMillis();
@@ -862,7 +1114,8 @@ public class SIsland implements Island {
                 uniqueVisitorOptional.get().setLastVisitTime(visitTime);
                 updateVisitor = true;
             } else {
-                updateVisitor = uniqueVisitors.writeAndGet(uniqueVisitors -> uniqueVisitors.add(new UniqueVisitor(superiorPlayer, visitTime)));
+                updateVisitor = this.uniqueVisitors.writeAndGet(uniqueVisitors ->
+                        uniqueVisitors.add(new UniqueVisitor(superiorPlayer, visitTime)));
             }
 
             if (updateVisitor) {
@@ -878,11 +1131,22 @@ public class SIsland implements Island {
     }
 
     @Override
-    public boolean isVisitor(SuperiorPlayer superiorPlayer, boolean includeCoopStatus) {
-        Preconditions.checkNotNull(superiorPlayer, "superiorPlayer parameter cannot be null.");
+    public boolean anyPlayerInsideMatches(Predicate<SuperiorPlayer> predicate) {
+        Preconditions.checkNotNull(predicate, "predicate parameter cannot be null.");
 
-        return !isMember(superiorPlayer) && (!includeCoopStatus || !isCoop(superiorPlayer));
+        return playersInside.readAndGet(predicate, ANY_PLAYER_MATCHES);
     }
+
+    @Override
+    public int countPlayersInside(Predicate<SuperiorPlayer> predicate) {
+        Preconditions.checkNotNull(predicate, "predicate parameter cannot be null.");
+
+        return playersInside.readAndGet(predicate, COUNT_PLAYERS_MATCHES);
+    }
+
+    /*
+     *  Location related methods
+     */
 
     @Override
     public Location getCenter(Dimension dimension) {
@@ -1065,10 +1329,10 @@ public class SIsland implements Island {
         List<Chunk> chunks = new LinkedList<>();
 
         for (Dimension dimension : Dimension.values()) {
-            try {
-                chunks.addAll(getAllChunks(dimension, flags));
-            } catch (NullPointerException ignored) {
-            }
+            // Dimensions that are not enabled have no world, and therefore no chunks.
+            World world = plugin.getGrid().getIslandsWorld(this, dimension);
+            if (world != null)
+                chunks.addAll(getAllChunksInternal(world, flags));
         }
 
         return Collections.unmodifiableList(chunks);
@@ -1083,7 +1347,10 @@ public class SIsland implements Island {
     public List<Chunk> getAllChunks(Dimension dimension, @IslandChunkFlags int flags) {
         Preconditions.checkNotNull(dimension, "dimension parameter cannot be null");
 
-        World world = getCenter(dimension).getWorld();
+        return getAllChunksInternal(getCenter(dimension).getWorld(), flags);
+    }
+
+    private List<Chunk> getAllChunksInternal(World world, @IslandChunkFlags int flags) {
         return new SequentialListBuilder<Chunk>().build(IslandUtils.getChunkCoords(this, WorldInfo.of(world), flags),
                 chunkPosition -> world.getChunkAt(chunkPosition.getX(), chunkPosition.getZ()));
     }
@@ -1098,10 +1365,11 @@ public class SIsland implements Island {
         List<Chunk> chunks = new LinkedList<>();
 
         for (Dimension dimension : Dimension.values()) {
-            try {
-                chunks.addAll(getLoadedChunks(dimension, flags));
-            } catch (NullPointerException ignored) {
-            }
+            // Dimensions that are not enabled have no world, and therefore no chunks.
+            // Lazy worlds providers may return info of worlds that are not loaded, which have no loaded chunks.
+            WorldInfo worldInfo = plugin.getGrid().getIslandsWorldInfo(this, dimension);
+            if (worldInfo != null && Bukkit.getWorld(worldInfo.getName()) != null)
+                chunks.addAll(getLoadedChunksInternal(worldInfo, flags));
         }
 
         return Collections.unmodifiableList(chunks);
@@ -1118,6 +1386,10 @@ public class SIsland implements Island {
 
         WorldInfo worldInfo = plugin.getGrid().getIslandsWorldInfo(this, dimension);
 
+        return getLoadedChunksInternal(worldInfo, flags);
+    }
+
+    private List<Chunk> getLoadedChunksInternal(WorldInfo worldInfo, @IslandChunkFlags int flags) {
         return new SequentialListBuilder<Chunk>().filter(Objects::nonNull).build(
                 IslandUtils.getChunkCoords(this, worldInfo, flags), plugin.getNMSChunks()::getChunkIfLoaded);
     }
@@ -1647,7 +1919,8 @@ public class SIsland implements Island {
     @Override
     public PrivilegeNodeAbstract getPermissionNode(SuperiorPlayer superiorPlayer) {
         Preconditions.checkNotNull(superiorPlayer, "superiorPlayer parameter cannot be null.");
-        return playerPermissions.getOrDefault(superiorPlayer, new PlayerPrivilegeNode(superiorPlayer, this));
+        PlayerPrivilegeNode permissionNode = playerPermissions.get(superiorPlayer);
+        return permissionNode != null ? permissionNode : new PlayerPrivilegeNode(superiorPlayer, this);
     }
 
     @Override
@@ -1659,19 +1932,22 @@ public class SIsland implements Island {
         if (playerRoleId != null)
             return plugin.getRoles().getPlayerRoleFromId(playerRoleId);
 
-        return plugin.getRoles().getRoles().stream()
-                .filter(_playerRole -> {
-                    if (!plugin.getSettings().isCoopMembers() && _playerRole == SPlayerRole.coopRole())
-                        return false;
+        // Called twice for every privilege check, so it uses a plain loop instead of a stream.
+        boolean coopMembers = plugin.getSettings().isCoopMembers();
+        PlayerRole coopRole = SPlayerRole.coopRole();
+        PlayerRole requiredRole = null;
 
-                    return ((SPlayerRole) _playerRole).getDefaultPermissions().hasPermission(islandPrivilege);
-                })
-                .min(Comparator.comparingInt(PlayerRole::getWeight)).orElse(SPlayerRole.lastRole());
+        for (PlayerRole playerRole : plugin.getRoles().getRoles()) {
+            if (!coopMembers && playerRole == coopRole)
+                continue;
+
+            if ((requiredRole == null || playerRole.getWeight() < requiredRole.getWeight()) &&
+                    ((SPlayerRole) playerRole).getDefaultPermissions().hasPermission(islandPrivilege))
+                requiredRole = playerRole;
+        }
+
+        return requiredRole == null ? SPlayerRole.lastRole() : requiredRole;
     }
-
-    /*
-     *  General methods
-     */
 
     @Override
     public Map<SuperiorPlayer, PermissionNode> getPlayerPermissions() {
@@ -1686,6 +1962,10 @@ public class SIsland implements Island {
         )));
     }
 
+    /*
+     *  General methods
+     */
+
     @Override
     public boolean isSpawn() {
         return false;
@@ -1694,31 +1974,6 @@ public class SIsland implements Island {
     @Override
     public String getName() {
         return plugin.getSettings().getIslandNames().isColorSupport() ? getFormattedName() : getStrippedName();
-    }
-
-    @Override
-    public void setName(String islandName) {
-        Preconditions.checkNotNull(islandName, "islandName parameter cannot be null.");
-
-        String strippedName = Formatters.STRIP_COLOR_FORMATTER.format(islandName);
-
-        Log.debug(Debug.SET_NAME, owner.getName(), strippedName);
-
-        String oldName = this.strippedName;
-
-        setNameInternal(islandName);
-
-        if (Objects.equals(strippedName, oldName))
-            return;
-
-        plugin.getGrid().getIslandsContainer().updateIslandName(this, oldName);
-
-        IslandsDatabaseBridge.saveName(this);
-    }
-
-    private void setNameInternal(String name) {
-        this.formattedName = Formatters.COLOR_FORMATTER.format(name);
-        this.strippedName = Formatters.STRIP_COLOR_FORMATTER.format(name);
     }
 
     @Override
@@ -1734,6 +1989,32 @@ public class SIsland implements Island {
     @Override
     public String getFormattedName() {
         return this.formattedName;
+    }
+
+    @Override
+    public void setName(String islandName) {
+        Preconditions.checkNotNull(islandName, "islandName parameter cannot be null.");
+
+        String strippedName = Formatters.STRIP_COLOR_FORMATTER.format(islandName);
+
+        Log.debug(Debug.SET_NAME, this.owner.getName(), strippedName);
+
+        String oldName = this.strippedName;
+
+        setNameInternal(islandName);
+
+        if (Objects.equals(strippedName, oldName)) {
+            return;
+        }
+
+        plugin.getGrid().getIslandsContainer().updateIslandName(this, oldName);
+
+        IslandsDatabaseBridge.saveName(this);
+    }
+
+    private void setNameInternal(String name) {
+        this.formattedName = Formatters.COLOR_FORMATTER.format(name);
+        this.strippedName = Formatters.STRIP_COLOR_FORMATTER.format(name);
     }
 
     @Override
@@ -1760,7 +2041,7 @@ public class SIsland implements Island {
         long profilerId = Profiler.start(ProfileType.DISBAND_ISLAND, 2);
 
         forEachIslandMember(EMPTY_IGNORED_MEMBERS, false, islandMember -> {
-            removeMemberSafe(islandMember, MemberRemoveReason.DISBAND);
+            removeMemberInternal(islandMember, MemberRemoveReason.DISBAND);
         });
 
         this.activeTasks.write(activeTasks -> {
@@ -1852,33 +2133,6 @@ public class SIsland implements Island {
     }
 
     @Override
-    public void calcIslandWorth(@Nullable SuperiorPlayer asker) {
-        calcIslandWorth(asker, null);
-    }
-
-    @Override
-    public void calcIslandWorth(@Nullable SuperiorPlayer asker, @Nullable Runnable callback) {
-        Log.debug(Debug.CALCULATE_ISLAND, owner.getName(), asker);
-
-        long lastUpdateTime = getLastTimeUpdate();
-
-        if (lastUpdateTime != -1 && (System.currentTimeMillis() / 1000) - lastUpdateTime >= 600) {
-            Log.debugResult(Debug.CALCULATE_ISLAND, "Result Cooldown", owner.getName());
-            finishCalcIsland(asker, callback, getIslandLevel(), getWorth());
-            return;
-        }
-
-        registerTask(BukkitExecutor.ensureMain(() -> {
-            calcIslandWorthInternal(asker, callback);
-        }));
-    }
-
-    @Override
-    public IslandCalculationAlgorithm getCalculationAlgorithm() {
-        return this.calculationAlgorithm;
-    }
-
-    @Override
     public void updateBorder() {
         Log.debug(Debug.UPDATE_BORDER, owner.getName());
         BukkitExecutor.ensureMain(() -> getAllPlayersInside().forEach(superiorPlayer -> superiorPlayer.updateWorldBorder(this)));
@@ -1892,25 +2146,39 @@ public class SIsland implements Island {
 
     @Override
     public int getIslandSize() {
-        if (plugin.getSettings().isBuildOutsideIsland())
+        if (plugin.getSettings().isBuildOutsideIsland()) {
             return (int) Math.round(plugin.getSettings().getMaxIslandSize() * 1.5);
+        }
 
-        return this.islandSize.readAndGet(IntValue::get);
+        return this.borderSize.readAndGet(IntValue::get);
+    }
+
+    @Override
+    public int getEffectiveIslandSize() {
+        return this.borderSize.readAndGet(IntValue::get);
+    }
+
+    @Override
+    public int getIslandSizeRaw() {
+        return this.borderSize.readAndGet(islandSize -> islandSize.getNonSynced(IslandUpgradeConstants.SYNCED_VALUE));
     }
 
     @Override
     public void setIslandSize(int islandSize) {
-        islandSize = Math.max(1, islandSize);
+        int finalIslandSize = Math.max(1, islandSize);
 
-        Preconditions.checkArgument(islandSize <= plugin.getSettings().getMaxIslandSize(), "Border size " + islandSize + " cannot be larger than max island size: " + plugin.getSettings().getMaxIslandSize());
+        Preconditions.checkArgument(finalIslandSize <= plugin.getSettings().getMaxIslandSize(),
+                "Border size " + finalIslandSize + " cannot be larger than max island size: " + plugin.getSettings().getMaxIslandSize());
 
-        Log.debug(Debug.SET_SIZE, owner.getName(), islandSize);
+        Log.debug(Debug.SET_SIZE, owner.getName(), finalIslandSize);
 
-        if (islandSize == getIslandSizeRaw())
+        IntValue oldIslandSize = this.borderSize.get();
+
+        if (finalIslandSize == IntValue.getNonSynced(oldIslandSize, IslandUpgradeConstants.SYNCED_VALUE)) {
             return;
+        }
 
-        setIslandSizeInternal(IntValue.fixed(islandSize));
-
+        setIslandSizeInternal(IntValue.fixed(finalIslandSize));
         IslandsDatabaseBridge.saveSize(this);
     }
 
@@ -1926,7 +2194,7 @@ public class SIsland implements Island {
         }
 
         // Changing the size of the island
-        this.islandSize.set(islandSize);
+        this.borderSize.set(islandSize);
 
         if (cropGrowthEnabled) {
             // We now collect the new chunks after the size was changed
@@ -1943,11 +2211,6 @@ public class SIsland implements Island {
         this.protectedArea.update(this.center, getIslandSize());
 
         updateBorder();
-    }
-
-    @Override
-    public int getIslandSizeRaw() {
-        return this.islandSize.readAndGet(islandSize -> islandSize.getNonSynced(IslandUpgradeConstants.SYNCED_VALUE));
     }
 
     @Override
@@ -2192,14 +2455,8 @@ public class SIsland implements Island {
 
         Log.debug(Debug.SEND_MESSAGE, owner.getName(), message, Arrays.toString(ignoredMembers));
 
-        forEachIslandMember(ignoredMembers, false, islandMember -> {
-            String playerMessage = message;
-
-            if (!Text.isBlank(playerMessage))
-                playerMessage = placeholdersService.get().parsePlaceholders(islandMember.asOfflinePlayer(), playerMessage);
-
-            Message.CUSTOM.send(islandMember, playerMessage, false);
-        });
+        forEachIslandMember(ignoredMembers, false,
+                islandMember -> Message.CUSTOM.send(islandMember, message, false));
     }
 
     @Override
@@ -2227,7 +2484,7 @@ public class SIsland implements Island {
         Set<UUID> ignoredMembersSet = ignoredMembers.isEmpty() ? Collections.emptySet() : new HashSet<>(ignoredMembers);
 
         forEachIslandMember(ignoredMembersSet, false,
-                islandMember -> messageComponent.sendMessage(islandMember.asPlayer(), args));
+                islandMember -> islandMember.runIfOnline(player -> messageComponent.sendMessage(player, args)));
     }
 
     @Override
@@ -2277,13 +2534,13 @@ public class SIsland implements Island {
     }
 
     @Override
-    public boolean isBeingRecalculated() {
-        return beingRecalculated;
+    public void updateLastTime() {
+        setLastTimeUpdate(System.currentTimeMillis() / 1000);
     }
 
     @Override
-    public void updateLastTime() {
-        setLastTimeUpdate(System.currentTimeMillis() / 1000);
+    public boolean isCurrentlyActive() {
+        return this.currentlyActive;
     }
 
     @Override
@@ -2295,11 +2552,6 @@ public class SIsland implements Island {
     public void setCurrentlyActive(boolean active) {
         Log.debug(Debug.ISLAND_ACTIVE, getOwner().getName(), active);
         this.currentlyActive = active;
-    }
-
-    @Override
-    public boolean isCurrentlyActive() {
-        return this.currentlyActive;
     }
 
     @Override
@@ -2320,87 +2572,48 @@ public class SIsland implements Island {
             IslandsDatabaseBridge.saveLastTimeUpdate(this);
     }
 
-    @Override
-    public IslandBank getIslandBank() {
-        return islandBank;
-    }
-
-    @Override
-    public BigDecimal getBankLimit() {
-        return this.bankLimit.readAndGet(Value::get);
-    }
-
     /*
      *  Bank related methods
      */
 
     @Override
-    public void setBankLimit(BigDecimal bankLimit) {
-        Preconditions.checkNotNull(bankLimit, "bankLimit parameter cannot be null.");
-
-        Log.debug(Debug.SET_BANK_LIMIT, owner.getName(), bankLimit);
-
-        if (Objects.equals(bankLimit, getBankLimitRaw()))
-            return;
-
-        if (bankLimit.compareTo(IslandUpgradeConstants.SYNCED_BANK_LIMIT_VALUE) <= 0) {
-            this.bankLimit.set(Value.syncedFixed(IslandUpgradeConstants.SYNCED_BANK_LIMIT_VALUE));
-
-            getUpgrades().forEach((upgradeName, level) -> {
-                Upgrade upgrade = plugin.getUpgrades().getUpgrade(upgradeName);
-                if (upgrade != null) {
-                    UpgradeLevel upgradeLevel = upgrade.getUpgradeLevel(level);
-                    if (upgradeLevel.getBankLimit().compareTo(getBankLimit()) > 0) {
-                        this.bankLimit.set(Value.syncedFixed(upgradeLevel.getBankLimit()));
-                    }
-                }
-            });
-        } else {
-            this.bankLimit.set(Value.fixed(bankLimit));
-        }
-
-        // Trying to give interest again if the last one failed.
-        if (hasGiveInterestFailed())
-            giveInterest(false);
-
-        IslandsDatabaseBridge.saveBankLimit(this);
-    }
-
-    @Override
-    public BigDecimal getBankLimitRaw() {
-        return this.bankLimit.readAndGet(bankLimit -> bankLimit.getNonSynced(IslandUpgradeConstants.SYNCED_BANK_LIMIT_VALUE));
+    public IslandBank getIslandBank() {
+        return this.islandBank;
     }
 
     @Override
     public boolean giveInterest(boolean checkOnlineOwner) {
-        Log.debug(Debug.GIVE_BANK_INTEREST, owner.getName());
+        Log.debug(Debug.GIVE_BANK_INTEREST, this.owner.getName());
 
         long currentTime = System.currentTimeMillis() / 1000;
 
         int bankInterestRecentActive = BuiltinModules.BANK.getConfiguration().getBankInterestRecentActive();
-        if (checkOnlineOwner && bankInterestRecentActive > 0 && !owner.isOnline() &&
-                currentTime - owner.getLastTimeStatus() > bankInterestRecentActive) {
-            Log.debugResult(Debug.GIVE_BANK_INTEREST, "Return Cooldown", owner.getName());
+        if (checkOnlineOwner && bankInterestRecentActive > 0 && !this.owner.isOnline() &&
+                currentTime - this.owner.getLastTimeStatus() > bankInterestRecentActive) {
+            Log.debugResult(Debug.GIVE_BANK_INTEREST, "Return Cooldown", this.owner.getName());
+
             return false;
         }
 
         int bankInterestPercentage = BuiltinModules.BANK.getConfiguration().getBankInterestPercentage();
 
-        BigDecimal balance = islandBank.getBalance().max(BigDecimal.ONE);
+        BigDecimal balance = this.islandBank.getBalance().max(BigDecimal.ONE);
         BigDecimal balanceToGive = balance.multiply(new BigDecimal(bankInterestPercentage / 100D));
 
         // If the money that will be given exceeds limit, we want to give money later.
-        if (!islandBank.canDepositMoney(balanceToGive)) {
-            Log.debugResult(Debug.GIVE_BANK_INTEREST, "Return Cannot Deposit Money", owner.getName());
-            giveInterestFailed = true;
+        if (!this.islandBank.canDepositMoney(balanceToGive)) {
+            Log.debugResult(Debug.GIVE_BANK_INTEREST, "Return Cannot Deposit Money", this.owner.getName());
+
+            this.giveInterestFailed = true;
+
             return false;
         }
 
-        Log.debugResult(Debug.GIVE_BANK_INTEREST, "Return Success", owner.getName());
+        Log.debugResult(Debug.GIVE_BANK_INTEREST, "Return Success", this.owner.getName());
 
-        giveInterestFailed = false;
+        this.giveInterestFailed = false;
 
-        islandBank.depositAdminMoney(Bukkit.getConsoleSender(), balanceToGive);
+        this.islandBank.depositAdminMoney(Bukkit.getConsoleSender(), balanceToGive);
 
         setLastInterestTime(currentTime);
 
@@ -2409,13 +2622,14 @@ public class SIsland implements Island {
 
     @Override
     public long getLastInterestTime() {
-        return lastInterest;
+        return this.lastInterest;
     }
 
     @Override
     public void setLastInterestTime(long lastInterest) {
-        if (this.lastInterest == lastInterest)
+        if (this.lastInterest == lastInterest) {
             return;
+        }
 
         if (BuiltinModules.BANK.getConfiguration().isBankInterestEnabled()) {
             long ticksToNextInterest = BuiltinModules.BANK.getConfiguration().getBankInterestInterval() * 20L;
@@ -2430,19 +2644,201 @@ public class SIsland implements Island {
     public long getNextInterest() {
         long currentTime = System.currentTimeMillis() / 1000;
         int bankInterestInterval = BuiltinModules.BANK.getConfiguration().getBankInterestInterval();
-        return bankInterestInterval - (currentTime - lastInterest);
+
+        return bankInterestInterval - (currentTime - this.lastInterest);
     }
 
     private void resetBankInterestTask(long ticksToNextInterest) {
         this.bankInterestTask.set(bankInterestTask -> {
-            if (bankInterestTask != null)
+            if (bankInterestTask != null) {
                 bankInterestTask.cancel();
-            return registerTask(BukkitExecutor.sync(() -> giveInterest(true), ticksToNextInterest));
+            }
+
+            return registerTask(BukkitExecutor.sync(this::giveScheduledInterest, ticksToNextInterest));
         });
     }
 
+    private void giveScheduledInterest() {
+        // The island may have been removed from the grid since the task was scheduled, or replaced there by an Island
+        // that wraps this one (such as an island of another server), which decides on its own whether to give interest.
+        Island island = plugin.getGrid().getIslandByUUID(this.uuid);
+
+        if (island == null || (island != this && island instanceof SIsland))
+            return;
+
+        island.giveInterest(true);
+    }
+
+    @Override
+    public BigDecimal getBankLimit() {
+        return this.bankLimit.readAndGet(Value::get);
+    }
+
+    @Override
+    public BigDecimal getBankLimitRaw() {
+        return this.bankLimit.readAndGet(bankLimit ->
+                bankLimit.getNonSynced(IslandUpgradeConstants.SYNCED_BANK_LIMIT_VALUE));
+    }
+
+    @Override
+    public void setBankLimit(BigDecimal bankLimit) {
+        Preconditions.checkNotNull(bankLimit, "bankLimit parameter cannot be null.");
+
+        BigDecimal finalBankLimit = bankLimit.max(IslandUpgradeConstants.NO_BANK_LIMIT_VALUE);
+
+        Log.debug(Debug.SET_BANK_LIMIT, owner.getName(), finalBankLimit);
+
+        Value<BigDecimal> oldBankLimit = this.bankLimit.set(Value.fixed(finalBankLimit));
+
+        if (!oldBankLimit.isSynced() &&
+                finalBankLimit.compareTo(Value.getNonSynced(oldBankLimit, IslandUpgradeConstants.SYNCED_BANK_LIMIT_VALUE)) == 0) {
+            return;
+        }
+
+        if (hasGiveInterestFailed()) {
+            giveInterest(false);
+        }
+
+        IslandsDatabaseBridge.saveBankLimit(this);
+    }
+
     /*
-     *  Worth related methods
+     *  Level & Worth related methods
+     */
+
+    @Override
+    public BigDecimal getIslandLevel() {
+        BigDecimal bonusLevel = this.bonusLevel.get();
+        BigDecimal islandLevel = this.islandLevel.get().add(bonusLevel);
+
+        if (plugin.getSettings().isRoundedIslandLevels()) {
+            islandLevel = islandLevel.setScale(0, plugin.getSettings().getIslandLevelRoundingMode());
+        }
+
+        if (!plugin.getSettings().isNegativeLevel() && islandLevel.compareTo(BigDecimal.ZERO) < 0) {
+            islandLevel = BigDecimal.ZERO;
+        }
+
+        return islandLevel;
+    }
+
+    @Override
+    public BigDecimal getRawLevel() {
+        BigDecimal islandLevel = this.islandLevel.get();
+
+        if (plugin.getSettings().isRoundedIslandLevels()) {
+            islandLevel = islandLevel.setScale(0, plugin.getSettings().getIslandLevelRoundingMode());
+        }
+
+        if (!plugin.getSettings().isNegativeLevel() && islandLevel.compareTo(BigDecimal.ZERO) < 0) {
+            islandLevel = BigDecimal.ZERO;
+        }
+
+        return islandLevel;
+    }
+
+    @Override
+    public BigDecimal getBonusLevel() {
+        return this.bonusLevel.get();
+    }
+
+    @Override
+    public void setBonusLevel(BigDecimal bonusLevel) {
+        Preconditions.checkNotNull(bonusLevel, "bonusLevel parameter cannot be null.");
+
+        Log.debug(Debug.SET_BONUS_LEVEL, this.owner.getName(), bonusLevel);
+
+        BigDecimal oldBonusLevel = this.bonusLevel.getAndSet(bonusLevel);
+
+        if (Objects.equals(oldBonusLevel, bonusLevel)) {
+            return;
+        }
+
+        plugin.getGrid().getIslandsContainer().notifyChange(SortingTypes.BY_LEVEL, this);
+        plugin.getGrid().sortIslands(SortingTypes.BY_LEVEL);
+
+        IslandsDatabaseBridge.saveBonusLevel(this);
+    }
+
+    @Override
+    public BigDecimal getWorth() {
+        double bankWorthRate = BuiltinModules.BANK.getConfiguration().getBankWorthRate();
+
+        BigDecimal islandWorth = this.islandWorth.get();
+        BigDecimal islandBank = this.islandBank.getBalance();
+        BigDecimal bonusWorth = this.bonusWorth.get();
+        BigDecimal finalIslandWorth = (bankWorthRate <= 0 ? getRawWorth() : islandWorth.add(
+                islandBank.multiply(BigDecimal.valueOf(bankWorthRate)))).add(bonusWorth);
+
+        if (!plugin.getSettings().isNegativeWorth() && finalIslandWorth.compareTo(BigDecimal.ZERO) < 0) {
+            return BigDecimal.ZERO;
+        }
+
+        return finalIslandWorth;
+    }
+
+    @Override
+    public BigDecimal getRawWorth() {
+        return this.islandWorth.get();
+    }
+
+    @Override
+    public BigDecimal getBonusWorth() {
+        return this.bonusWorth.get();
+    }
+
+    @Override
+    public void setBonusWorth(BigDecimal bonusWorth) {
+        Preconditions.checkNotNull(bonusWorth, "bonusWorth parameter cannot be null.");
+
+        Log.debug(Debug.SET_BONUS_WORTH, this.owner.getName(), bonusWorth);
+
+        BigDecimal oldBonusWorth = this.bonusWorth.getAndSet(bonusWorth);
+
+        if (Objects.equals(oldBonusWorth, bonusWorth)) {
+            return;
+        }
+
+        plugin.getGrid().getIslandsContainer().notifyChange(SortingTypes.BY_WORTH, this);
+        plugin.getGrid().sortIslands(SortingTypes.BY_WORTH);
+
+        IslandsDatabaseBridge.saveBonusWorth(this);
+    }
+
+    @Override
+    public boolean isBeingRecalculated() {
+        return this.beingRecalculated;
+    }
+
+    @Override
+    public void calcIslandWorth(@Nullable SuperiorPlayer asker) {
+        calcIslandWorth(asker, null);
+    }
+
+    @Override
+    public void calcIslandWorth(@Nullable SuperiorPlayer asker, @Nullable Runnable callback) {
+        Log.debug(Debug.CALCULATE_ISLAND, this.owner.getName(), asker);
+
+        long lastUpdateTime = getLastTimeUpdate();
+
+        if (lastUpdateTime != -1 && (System.currentTimeMillis() / 1000) - lastUpdateTime >= 600) {
+            Log.debugResult(Debug.CALCULATE_ISLAND, "Result Cooldown", owner.getName());
+
+            finishCalcIsland(asker, callback, getIslandLevel(), getWorth());
+
+            return;
+        }
+
+        registerTask(BukkitExecutor.ensureMain(() -> calcIslandWorthInternal(asker, callback)));
+    }
+
+    @Override
+    public IslandCalculationAlgorithm getCalculationAlgorithm() {
+        return this.calculationAlgorithm;
+    }
+
+    /*
+     *  Blocks related methods
      */
 
     @Override
@@ -2519,13 +2915,12 @@ public class SIsland implements Island {
     private BlockChangeResult handleBlockPlaceInternal(Key key, @Size BigInteger amount, @IslandBlockFlags int flags) {
         boolean rawBlocks = (flags & IslandBlockFlags.RAW_BLOCKS) != 0;
 
-        boolean trackedBlock = accessBlocksTracker(rawBlocks,
-                blocksTracker -> blocksTracker.trackBlock(key, amount));
+        boolean trackedBlock = trackOrUntrackBlock(rawBlocks, true, key, amount);
 
         if (!trackedBlock)
             return BlockChangeResult.MISSING_BLOCK_VALUE;
 
-        BigInteger newTotalBlocksCount = this.currentTotalBlockCounts.updateAndGet(count -> count.add(amount));
+        BigInteger newTotalBlocksCount = this.currentTotalBlockCounts.accumulateAndGet(amount, BigInteger::add);
 
         BigDecimal oldWorth = getWorth();
         BigDecimal oldLevel = getIslandLevel();
@@ -2538,13 +2933,13 @@ public class SIsland implements Island {
         boolean updateLastTimeStatus = (flags & IslandBlockFlags.UPDATE_LAST_TIME_STATUS) != 0;
 
         if (blockWorth.compareTo(BigDecimal.ZERO) != 0) {
-            islandWorth.updateAndGet(islandWorth -> islandWorth.add(blockWorth.multiply(new BigDecimal(amount))));
+            islandWorth.accumulateAndGet(blockWorth.multiply(new BigDecimal(amount)), BigDecimal::add);
             if (saveBlockCounts)
                 plugin.getGrid().getIslandsContainer().notifyChange(SortingTypes.BY_WORTH, this);
         }
 
         if (blockLevel.compareTo(BigDecimal.ZERO) != 0) {
-            islandLevel.updateAndGet(islandLevel -> islandLevel.add(blockLevel.multiply(new BigDecimal(amount))));
+            islandLevel.accumulateAndGet(blockLevel.multiply(new BigDecimal(amount)), BigDecimal::add);
             if (saveBlockCounts)
                 plugin.getGrid().getIslandsContainer().notifyChange(SortingTypes.BY_LEVEL, this);
         }
@@ -2730,13 +3125,12 @@ public class SIsland implements Island {
 
         boolean rawBlocks = (flags & IslandBlockFlags.RAW_BLOCKS) != 0;
 
-        boolean untrackedBlocks = accessBlocksTracker(rawBlocks,
-                blocksTracker -> blocksTracker.untrackBlock(key, amountBig));
+        boolean untrackedBlocks = trackOrUntrackBlock(rawBlocks, false, key, amountBig);
 
         if (!untrackedBlocks)
             return BlockChangeResult.MISSING_BLOCK_VALUE;
 
-        BigInteger newTotalBlocksCount = this.currentTotalBlockCounts.updateAndGet(count -> count.subtract(amountBig));
+        BigInteger newTotalBlocksCount = this.currentTotalBlockCounts.accumulateAndGet(amountBig, BigInteger::subtract);
 
         BigDecimal oldWorth = getWorth(), oldLevel = getIslandLevel();
 
@@ -2748,13 +3142,13 @@ public class SIsland implements Island {
         boolean updateLastTimeStatus = (flags & IslandBlockFlags.UPDATE_LAST_TIME_STATUS) != 0;
 
         if (blockWorth.compareTo(BigDecimal.ZERO) != 0) {
-            this.islandWorth.updateAndGet(islandWorth -> islandWorth.subtract(blockWorth.multiply(new BigDecimal(amount))));
+            this.islandWorth.accumulateAndGet(blockWorth.multiply(new BigDecimal(amount)), BigDecimal::subtract);
             if (saveBlockCounts)
                 plugin.getGrid().getIslandsContainer().notifyChange(SortingTypes.BY_WORTH, this);
         }
 
         if (blockLevel.compareTo(BigDecimal.ZERO) != 0) {
-            this.islandLevel.updateAndGet(islandLevel -> islandLevel.subtract(blockLevel.multiply(new BigDecimal(amount))));
+            this.islandLevel.accumulateAndGet(blockLevel.multiply(new BigDecimal(amount)), BigDecimal::subtract);
             if (saveBlockCounts)
                 plugin.getGrid().getIslandsContainer().notifyChange(SortingTypes.BY_LEVEL, this);
         }
@@ -2910,22 +3304,22 @@ public class SIsland implements Island {
     }
 
     @Override
-    public Map<Key, BigInteger> getBlockCountsAsBigInteger() {
-        return this.blocksTracker.getBlockCounts();
-    }
-
-    @Override
     public BigInteger getExactBlockCountAsBigInteger(Key key) {
         return this.blocksTracker.getExactBlockCount(key);
     }
 
     @Override
+    public Map<Key, BigInteger> getBlockCountsAsBigInteger() {
+        return this.blocksTracker.getBlockCounts();
+    }
+
+    @Override
     public void clearBlockCounts() {
-        blocksTracker.clearBlockCounts();
+        this.blocksTracker.clearBlockCounts();
         this.currentTotalBlockCounts.set(BigInteger.ZERO);
 
-        islandWorth.set(BigDecimal.ZERO);
-        islandLevel.set(BigDecimal.ZERO);
+        this.islandWorth.set(BigDecimal.ZERO);
+        this.islandLevel.set(BigDecimal.ZERO);
 
         plugin.getGrid().getIslandsContainer().notifyChange(SortingTypes.BY_WORTH, this);
         plugin.getGrid().getIslandsContainer().notifyChange(SortingTypes.BY_LEVEL, this);
@@ -2937,98 +3331,562 @@ public class SIsland implements Island {
     }
 
     @Override
-    public BigDecimal getWorth() {
-        double bankWorthRate = BuiltinModules.BANK.getConfiguration().getBankWorthRate();
+    public Map<Key, Integer> getBlocksLimits() {
+        KeyMap<Integer> blockLimitsBuilder = KeyMap.createKeyMap();
 
-        BigDecimal islandWorth = this.islandWorth.get();
-        BigDecimal islandBank = this.islandBank.getBalance();
-        BigDecimal bonusWorth = this.bonusWorth.get();
-        BigDecimal finalIslandWorth = (bankWorthRate <= 0 ? getRawWorth() : islandWorth.add(
-                islandBank.multiply(BigDecimal.valueOf(bankWorthRate)))).add(bonusWorth);
+        this.blockLimits.forEach((key, limitValue) -> {
+            blockLimitsBuilder.put(key, limitValue.get());
+        });
 
-        if (!plugin.getSettings().isNegativeWorth() && finalIslandWorth.compareTo(BigDecimal.ZERO) < 0)
-            return BigDecimal.ZERO;
-
-        return finalIslandWorth;
+        return blockLimitsBuilder.isEmpty() ? Collections.emptyMap() : Collections.unmodifiableMap(blockLimitsBuilder);
     }
 
     @Override
-    public BigDecimal getRawWorth() {
-        return islandWorth.get();
+    public Map<Key, Integer> getCustomBlocksLimits() {
+        KeyMap<Integer> blockLimitsBuilder = KeyMap.createKeyMap();
+
+        this.blockLimits.forEach((key, limitValue) -> {
+            if (!limitValue.isSynced()) {
+                blockLimitsBuilder.put(key, limitValue.get());
+            }
+        });
+
+        return blockLimitsBuilder.isEmpty() ? Collections.emptyMap() : Collections.unmodifiableMap(blockLimitsBuilder);
     }
 
     @Override
-    public BigDecimal getBonusWorth() {
-        return bonusWorth.get();
+    public int getBlockLimit(Key key) {
+        Preconditions.checkNotNull(key, "key parameter cannot be null.");
+
+        IntValue blockLimit = this.blockLimits.get(key);
+
+        return blockLimit == null ? IslandUpgradeConstants.NO_LIMIT_VALUE : blockLimit.get();
     }
 
     @Override
-    public void setBonusWorth(BigDecimal bonusWorth) {
-        Preconditions.checkNotNull(bonusWorth, "bonusWorth parameter cannot be null.");
+    public int getBlockLimitRaw(Key key) {
+        Preconditions.checkNotNull(key, "key parameter cannot be null.");
 
-        Log.debug(Debug.SET_BONUS_WORTH, owner.getName(), bonusWorth);
+        return IntValue.getNonSynced(this.blockLimits.get(key), IslandUpgradeConstants.SYNCED_VALUE);
+    }
 
-        BigDecimal oldBonusWorth = this.bonusWorth.getAndSet(bonusWorth);
+    @Override
+    public int getExactBlockLimit(Key key) {
+        Preconditions.checkNotNull(key, "key parameter cannot be null.");
 
-        if (Objects.equals(oldBonusWorth, bonusWorth))
+        IntValue blockLimit = this.blockLimits.getRaw(key, null);
+
+        return blockLimit == null ? IslandUpgradeConstants.NO_LIMIT_VALUE : blockLimit.get();
+    }
+
+    @Override
+    public int getExactBlockLimitRaw(Key key) {
+        Preconditions.checkNotNull(key, "key parameter cannot be null.");
+
+        return IntValue.getNonSynced(this.blockLimits.getRaw(key, null), IslandUpgradeConstants.SYNCED_VALUE);
+    }
+
+    @Override
+    public Key getBlockLimitKey(Key key) {
+        Preconditions.checkNotNull(key, "key parameter cannot be null.");
+
+        return this.blockLimits.getKey(key, key);
+    }
+
+    @Override
+    public void setBlockLimit(Key key, int blockLimit) {
+        Preconditions.checkNotNull(key, "key parameter cannot be null.");
+
+        int finalBlockLimit = Math.max(IslandUpgradeConstants.NO_LIMIT_VALUE, blockLimit);
+
+        Log.debug(Debug.SET_BLOCK_LIMIT, owner.getName(), key, finalBlockLimit);
+
+        IntValue oldBlockLimit = this.blockLimits.put(key, IntValue.fixed(finalBlockLimit));
+
+        if (oldBlockLimit != null && !oldBlockLimit.isSynced() &&
+                finalBlockLimit == IntValue.getNonSynced(oldBlockLimit, IslandUpgradeConstants.SYNCED_VALUE)) {
             return;
-
-        plugin.getGrid().getIslandsContainer().notifyChange(SortingTypes.BY_WORTH, this);
-        plugin.getGrid().sortIslands(SortingTypes.BY_WORTH);
-
-        IslandsDatabaseBridge.saveBonusWorth(this);
-    }
-
-    @Override
-    public BigDecimal getBonusLevel() {
-        return bonusLevel.get();
-    }
-
-    @Override
-    public void setBonusLevel(BigDecimal bonusLevel) {
-        Preconditions.checkNotNull(bonusLevel, "bonusLevel parameter cannot be null.");
-
-        Log.debug(Debug.SET_BONUS_LEVEL, owner.getName(), bonusLevel);
-
-        BigDecimal oldBonusLevel = this.bonusLevel.getAndSet(bonusLevel);
-
-        if (Objects.equals(oldBonusLevel, bonusLevel))
-            return;
-
-        plugin.getGrid().getIslandsContainer().notifyChange(SortingTypes.BY_LEVEL, this);
-        plugin.getGrid().sortIslands(SortingTypes.BY_LEVEL);
-
-        IslandsDatabaseBridge.saveBonusLevel(this);
-    }
-
-    @Override
-    public BigDecimal getIslandLevel() {
-        BigDecimal bonusLevel = this.bonusLevel.get();
-        BigDecimal islandLevel = this.islandLevel.get().add(bonusLevel);
-
-        if (plugin.getSettings().isRoundedIslandLevels()) {
-            islandLevel = islandLevel.setScale(0, plugin.getSettings().getIslandLevelRoundingMode());
         }
 
-        if (!plugin.getSettings().isNegativeLevel() && islandLevel.compareTo(BigDecimal.ZERO) < 0)
-            islandLevel = BigDecimal.ZERO;
-
-        return islandLevel;
+        plugin.getBlockValues().addCustomBlockKey(key);
+        IslandsDatabaseBridge.saveBlockLimit(this, key, finalBlockLimit);
     }
 
     @Override
-    public BigDecimal getRawLevel() {
-        BigDecimal islandLevel = this.islandLevel.get();
+    public void removeBlockLimit(Key key) {
+        Preconditions.checkNotNull(key, "key parameter cannot be null.");
 
-        if (plugin.getSettings().isRoundedIslandLevels()) {
-            islandLevel = islandLevel.setScale(0, plugin.getSettings().getIslandLevelRoundingMode());
+        Log.debug(Debug.REMOVE_BLOCK_LIMIT, owner.getName(), key);
+
+        IntValue oldBlockLimit = this.blockLimits.getRaw(key, null);
+
+        if (oldBlockLimit == null || oldBlockLimit.isSynced()) {
+            return;
         }
 
-        if (!plugin.getSettings().isNegativeLevel() && islandLevel.compareTo(BigDecimal.ZERO) < 0)
-            islandLevel = BigDecimal.ZERO;
+        this.blockLimits.remove(key);
+        IslandsDatabaseBridge.removeBlockLimit(this, key);
 
-        return islandLevel;
+        syncBlockLimit(DefaultUpgradeLevel.getInstance(), key);
+        plugin.getUpgrades().getUpgrades().forEach(upgrade ->
+                syncBlockLimit((SUpgradeLevel) getUpgradeLevel(upgrade), key));
     }
+
+    @Override
+    public void clearBlockLimits() {
+        Log.debug(Debug.CLEAR_BLOCK_LIMITS, owner.getName());
+
+        List<Key> customBlockLimits = new LinkedList<>();
+
+        this.blockLimits.forEach((key, limitValue) -> {
+            if (!limitValue.isSynced()) {
+                customBlockLimits.add(key);
+            }
+        });
+
+        if (customBlockLimits.isEmpty()) {
+            return;
+        }
+
+        customBlockLimits.forEach(this.blockLimits::remove);
+        IslandsDatabaseBridge.clearBlockLimits(this);
+
+        for (Key key : customBlockLimits) {
+            syncBlockLimit(DefaultUpgradeLevel.getInstance(), key);
+            plugin.getUpgrades().getUpgrades().forEach(upgrade ->
+                    syncBlockLimit((SUpgradeLevel) getUpgradeLevel(upgrade), key));
+        }
+    }
+
+    @Override
+    public boolean hasReachedBlockLimit(Key key) {
+        Preconditions.checkNotNull(key, "key parameter cannot be null.");
+
+        return hasReachedBlockLimit(key, 1);
+    }
+
+    @Override
+    public boolean hasReachedBlockLimit(Key key, @Size int amount) {
+        Preconditions.checkNotNull(key, "key parameter cannot be null.");
+        Preconditions.checkArgument(amount >= 0, "amount parameter must be non-negative.");
+
+        BigInteger amountBig = BigInteger.valueOf(amount);
+        int blockLimit = getExactBlockLimit(key);
+
+        if (blockLimit >= 0) {
+            // Checking for the specific provided key.
+            if (getExactBlockCountAsBigInteger(key).add(amountBig).compareTo(BigInteger.valueOf(blockLimit)) > 0) {
+                return true;
+            }
+        } else {
+            // Getting the global key values.
+            Key globalKey = ((BaseKey<?>) key).toGlobalKey();
+            blockLimit = getBlockLimit(globalKey);
+
+            if (blockLimit >= 0 && getBlockCountAsBigInteger(globalKey).add(amountBig)
+                    .compareTo(BigInteger.valueOf(blockLimit)) > 0) {
+                return true;
+            }
+        }
+
+        if (this.blockCategoryLimits.isEmpty()) {
+            return false;
+        }
+
+        // Checking for the limits of the categories the block is listed in.
+        for (KeyCategory blockCategory : plugin.getSettings().getBlockCategoriesMapping().getCategories(key)) {
+            int categoryLimit = getBlockCategoryLimit(blockCategory);
+            if (categoryLimit >= 0 && getBlocksTracker().getBlockCategoryCount(blockCategory).add(amountBig)
+                    .compareTo(BigInteger.valueOf(categoryLimit)) > 0) {
+                return true;
+            }
+        }
+
+        return false;
+    }
+
+    @Override
+    public int getBlockCategoryLimit(KeyCategory blockCategory) {
+        Preconditions.checkNotNull(blockCategory, "blockCategory parameter cannot be null.");
+
+        KeyCategoryId id = KeyCategoryId.of(blockCategory);
+        IntValue limit = id == null ? null : this.blockCategoryLimits.get(id);
+
+        return limit == null ? IslandUpgradeConstants.NO_LIMIT_VALUE : limit.get();
+    }
+
+    @Override
+    public int getBlockCategoryLimitRaw(KeyCategory blockCategory) {
+        Preconditions.checkNotNull(blockCategory, "blockCategory parameter cannot be null.");
+
+        KeyCategoryId id = KeyCategoryId.of(blockCategory);
+
+        return IntValue.getNonSynced(id == null ? null : this.blockCategoryLimits.get(id), IslandUpgradeConstants.SYNCED_VALUE);
+    }
+
+    @Override
+    public Map<KeyCategory, Integer> getBlockCategoryLimits() {
+        return this.blockCategoryLimits.toCategoriesMap(plugin.getSettings().getBlockCategoriesMapping(), false);
+    }
+
+    @Override
+    public Map<KeyCategory, Integer> getCustomBlockCategoryLimits() {
+        return this.blockCategoryLimits.toCategoriesMap(plugin.getSettings().getBlockCategoriesMapping(), true);
+    }
+
+    @Override
+    public void clearBlockCategoryLimits() {
+        Log.debug(Debug.CLEAR_BLOCK_CATEGORY_LIMITS, owner.getName());
+
+        List<KeyCategoryId> customBlockCategoryLimits = new LinkedList<>();
+
+        this.blockCategoryLimits.forEach((id, limitValue) -> {
+            if (!limitValue.isSynced()) {
+                customBlockCategoryLimits.add(id);
+            }
+        });
+
+        if (customBlockCategoryLimits.isEmpty()) {
+            return;
+        }
+
+        customBlockCategoryLimits.forEach(this.blockCategoryLimits::remove);
+        IslandsDatabaseBridge.clearBlockCategoryLimits(this);
+
+        for (KeyCategoryId id : customBlockCategoryLimits) {
+            syncBlockCategoryLimit(DefaultUpgradeLevel.getInstance(), id);
+            plugin.getUpgrades().getUpgrades().forEach(upgrade ->
+                    syncBlockCategoryLimit((SUpgradeLevel) getUpgradeLevel(upgrade), id));
+        }
+    }
+
+    @Override
+    public void setBlockCategoryLimit(KeyCategory blockCategory, int limit) {
+        Preconditions.checkNotNull(blockCategory, "blockCategory parameter cannot be null.");
+
+        KeyCategoryId id = KeyCategoryId.of(blockCategory);
+        Preconditions.checkArgument(id != null, "Invalid block category: " + blockCategory.getName());
+
+        int finalLimit = Math.max(IslandUpgradeConstants.NO_LIMIT_VALUE, limit);
+
+        Log.debug(Debug.SET_BLOCK_CATEGORY_LIMIT, owner.getName(), blockCategory.getName(), finalLimit);
+
+        IntValue oldLimit = this.blockCategoryLimits.put(id, IntValue.fixed(finalLimit));
+
+        if (oldLimit != null && !oldLimit.isSynced() &&
+                finalLimit == IntValue.getNonSynced(oldLimit, IslandUpgradeConstants.SYNCED_VALUE)) {
+            return;
+        }
+
+        IslandsDatabaseBridge.saveBlockCategoryLimit(this, id, finalLimit);
+    }
+
+    @Override
+    public void removeBlockCategoryLimit(KeyCategory blockCategory) {
+        Preconditions.checkNotNull(blockCategory, "blockCategory parameter cannot be null.");
+
+        KeyCategoryId id = KeyCategoryId.of(blockCategory);
+        Preconditions.checkArgument(id != null, "Invalid block category: " + blockCategory.getName());
+
+        Log.debug(Debug.REMOVE_BLOCK_CATEGORY_LIMIT, owner.getName(), blockCategory.getName());
+
+        IntValue oldLimit = this.blockCategoryLimits.get(id);
+
+        if (oldLimit == null || oldLimit.isSynced()) {
+            return;
+        }
+
+        this.blockCategoryLimits.remove(id);
+        IslandsDatabaseBridge.removeBlockCategoryLimit(this, id);
+
+        syncBlockCategoryLimit(DefaultUpgradeLevel.getInstance(), id);
+        plugin.getUpgrades().getUpgrades().forEach(upgrade ->
+                syncBlockCategoryLimit((SUpgradeLevel) getUpgradeLevel(upgrade), id));
+    }
+
+    /*
+     *  Entities related methods
+     */
+
+    @Override
+    public IslandEntitiesTrackerAlgorithm getEntitiesTracker() {
+        return this.entitiesTracker;
+    }
+
+    @Override
+    public Map<Key, Integer> getEntitiesLimitsAsKeys() {
+        KeyMap<Integer> entityLimitsBuilder = KeyMap.createKeyMap();
+
+        this.entityLimits.forEach((key, limitValue) -> {
+            entityLimitsBuilder.put(key, limitValue.get());
+        });
+
+        return entityLimitsBuilder.isEmpty() ? Collections.emptyMap() : Collections.unmodifiableMap(entityLimitsBuilder);
+    }
+
+    @Override
+    public Map<Key, Integer> getCustomEntitiesLimits() {
+        KeyMap<Integer> entityLimitsBuilder = KeyMap.createKeyMap();
+
+        this.entityLimits.forEach((key, limitValue) -> {
+            if (!limitValue.isSynced()) {
+                entityLimitsBuilder.put(key, limitValue.get());
+            }
+        });
+
+        return entityLimitsBuilder.isEmpty() ? Collections.emptyMap() : Collections.unmodifiableMap(entityLimitsBuilder);
+    }
+
+    @Override
+    public int getEntityLimit(EntityType entityType) {
+        Preconditions.checkNotNull(entityType, "entityType parameter cannot be null.");
+
+        return getEntityLimit(Keys.of(entityType));
+    }
+
+    @Override
+    public int getEntityLimit(Key key) {
+        Preconditions.checkNotNull(key, "key parameter cannot be null.");
+
+        IntValue entityLimit = this.entityLimits.get(key);
+
+        return entityLimit == null ? IslandUpgradeConstants.NO_LIMIT_VALUE : entityLimit.get();
+    }
+
+    @Override
+    public int getEntityLimitRaw(Key key) {
+        Preconditions.checkNotNull(key, "key parameter cannot be null.");
+
+        return IntValue.getNonSynced(this.entityLimits.get(key), IslandUpgradeConstants.SYNCED_VALUE);
+    }
+
+    @Override
+    public int getExactEntityLimitRaw(Key key) {
+        Preconditions.checkNotNull(key, "key parameter cannot be null.");
+
+        return IntValue.getNonSynced(this.entityLimits.getRaw(key, null), IslandUpgradeConstants.SYNCED_VALUE);
+    }
+
+    @Override
+    public void setEntityLimit(EntityType entityType, int limit) {
+        Preconditions.checkNotNull(entityType, "entityType parameter cannot be null.");
+
+        setEntityLimit(Keys.of(entityType), limit);
+    }
+
+    @Override
+    public void setEntityLimit(Key key, int entityLimit) {
+        Preconditions.checkNotNull(key, "key parameter cannot be null.");
+
+        int finalLimit = Math.max(IslandUpgradeConstants.NO_LIMIT_VALUE, entityLimit);
+
+        Log.debug(Debug.SET_ENTITY_LIMIT, owner.getName(), key, finalLimit);
+
+        IntValue oldEntityLimit = this.entityLimits.put(key, IntValue.fixed(finalLimit));
+
+        if (oldEntityLimit != null && !oldEntityLimit.isSynced() &&
+                finalLimit == IntValue.getNonSynced(oldEntityLimit, IslandUpgradeConstants.SYNCED_VALUE)) {
+            return;
+        }
+
+        IslandsDatabaseBridge.saveEntityLimit(this, key, finalLimit);
+    }
+
+    @Override
+    public void removeEntityLimit(Key key) {
+        Preconditions.checkNotNull(key, "key parameter cannot be null.");
+
+        Log.debug(Debug.REMOVE_ENTITY_LIMIT, owner.getName(), key);
+
+        IntValue oldEntityLimit = this.entityLimits.getRaw(key, null);
+
+        if (oldEntityLimit == null || oldEntityLimit.isSynced()) {
+            return;
+        }
+
+        this.entityLimits.remove(key);
+        IslandsDatabaseBridge.removeEntityLimit(this, key);
+
+        syncEntityLimit(DefaultUpgradeLevel.getInstance(), key);
+        plugin.getUpgrades().getUpgrades().forEach(upgrade ->
+                syncEntityLimit((SUpgradeLevel) getUpgradeLevel(upgrade), key));
+    }
+
+    @Override
+    public void clearEntitiesLimits() {
+        Log.debug(Debug.CLEAR_ENTITY_LIMITS, owner.getName());
+
+        List<Key> customEntityLimits = new LinkedList<>();
+
+        this.entityLimits.forEach((key, limitValue) -> {
+            if (!limitValue.isSynced()) {
+                customEntityLimits.add(key);
+            }
+        });
+
+        if (customEntityLimits.isEmpty()) {
+            return;
+        }
+
+        customEntityLimits.forEach(this.entityLimits::remove);
+        IslandsDatabaseBridge.clearEntityLimits(this);
+
+        for (Key key : customEntityLimits) {
+            syncEntityLimit(DefaultUpgradeLevel.getInstance(), key);
+            plugin.getUpgrades().getUpgrades().forEach(upgrade ->
+                    syncEntityLimit((SUpgradeLevel) getUpgradeLevel(upgrade), key));
+        }
+    }
+
+    @Override
+    public CompletableFuture<Boolean> hasReachedEntityLimit(EntityType entityType) {
+        Preconditions.checkNotNull(entityType, "entityType parameter cannot be null.");
+
+        return hasReachedEntityLimit(Keys.of(entityType));
+    }
+
+    @Override
+    public CompletableFuture<Boolean> hasReachedEntityLimit(Key key) {
+        Preconditions.checkNotNull(key, "key parameter cannot be null.");
+
+        return hasReachedEntityLimit(key, 1);
+    }
+
+    @Override
+    public CompletableFuture<Boolean> hasReachedEntityLimit(EntityType entityType, @Size int amount) {
+        Preconditions.checkNotNull(entityType, "entityType parameter cannot be null.");
+
+        return hasReachedEntityLimit(Keys.of(entityType), amount);
+    }
+
+    @Override
+    public CompletableFuture<Boolean> hasReachedEntityLimit(Key key, @Size int amount) {
+        Preconditions.checkNotNull(key, "key parameter cannot be null.");
+        Preconditions.checkArgument(amount >= 0, "amount parameter must be non-negative.");
+
+        int entityLimit = getEntityLimit(key);
+
+        if (entityLimit >= 0 && this.entitiesTracker.getEntityCount(key) + amount > entityLimit) {
+            return CompletableFuture.completedFuture(true);
+        }
+
+        if (this.entityCategoryLimits.isEmpty()) {
+            return CompletableFuture.completedFuture(false);
+        }
+
+        // Checking for the limits of the categories the entity is listed in.
+        for (KeyCategory entityCategory : plugin.getSettings().getEntityCategoriesMapping().getCategories(key)) {
+            int categoryLimit = getEntityCategoryLimit(entityCategory);
+            if (categoryLimit >= 0 && this.entitiesTracker.getEntityCategoryCount(entityCategory) + amount > categoryLimit) {
+                return CompletableFuture.completedFuture(true);
+            }
+        }
+
+        return CompletableFuture.completedFuture(false);
+    }
+
+    @Override
+    public int getEntityCategoryLimit(KeyCategory entityCategory) {
+        Preconditions.checkNotNull(entityCategory, "entityCategory parameter cannot be null.");
+
+        KeyCategoryId id = KeyCategoryId.of(entityCategory);
+        IntValue limit = id == null ? null : this.entityCategoryLimits.get(id);
+
+        return limit == null ? IslandUpgradeConstants.NO_LIMIT_VALUE : limit.get();
+    }
+
+    @Override
+    public int getEntityCategoryLimitRaw(KeyCategory entityCategory) {
+        Preconditions.checkNotNull(entityCategory, "entityCategory parameter cannot be null.");
+
+        KeyCategoryId id = KeyCategoryId.of(entityCategory);
+
+        return IntValue.getNonSynced(id == null ? null : this.entityCategoryLimits.get(id), IslandUpgradeConstants.SYNCED_VALUE);
+    }
+
+    @Override
+    public Map<KeyCategory, Integer> getEntityCategoryLimits() {
+        return this.entityCategoryLimits.toCategoriesMap(plugin.getSettings().getEntityCategoriesMapping(), false);
+    }
+
+    @Override
+    public Map<KeyCategory, Integer> getCustomEntityCategoryLimits() {
+        return this.entityCategoryLimits.toCategoriesMap(plugin.getSettings().getEntityCategoriesMapping(), true);
+    }
+
+    @Override
+    public void clearEntityCategoryLimits() {
+        Log.debug(Debug.CLEAR_ENTITY_CATEGORY_LIMITS, owner.getName());
+
+        List<KeyCategoryId> customEntityCategoryLimits = new LinkedList<>();
+
+        this.entityCategoryLimits.forEach((id, limitValue) -> {
+            if (!limitValue.isSynced()) {
+                customEntityCategoryLimits.add(id);
+            }
+        });
+
+        if (customEntityCategoryLimits.isEmpty()) {
+            return;
+        }
+
+        customEntityCategoryLimits.forEach(this.entityCategoryLimits::remove);
+        IslandsDatabaseBridge.clearEntityCategoryLimits(this);
+
+        for (KeyCategoryId id : customEntityCategoryLimits) {
+            syncEntityCategoryLimit(DefaultUpgradeLevel.getInstance(), id);
+            plugin.getUpgrades().getUpgrades().forEach(upgrade ->
+                    syncEntityCategoryLimit((SUpgradeLevel) getUpgradeLevel(upgrade), id));
+        }
+    }
+
+    @Override
+    public void setEntityCategoryLimit(KeyCategory entityCategory, int limit) {
+        Preconditions.checkNotNull(entityCategory, "entityCategory parameter cannot be null.");
+
+        KeyCategoryId id = KeyCategoryId.of(entityCategory);
+        Preconditions.checkArgument(id != null, "Invalid entity category: " + entityCategory.getName());
+
+        int finalLimit = Math.max(IslandUpgradeConstants.NO_LIMIT_VALUE, limit);
+
+        Log.debug(Debug.SET_ENTITY_CATEGORY_LIMIT, owner.getName(), entityCategory.getName(), finalLimit);
+
+        IntValue oldLimit = this.entityCategoryLimits.put(id, IntValue.fixed(finalLimit));
+
+        if (oldLimit != null && !oldLimit.isSynced() &&
+                finalLimit == IntValue.getNonSynced(oldLimit, IslandUpgradeConstants.SYNCED_VALUE)) {
+            return;
+        }
+
+        IslandsDatabaseBridge.saveEntityCategoryLimit(this, id, finalLimit);
+    }
+
+    @Override
+    public void removeEntityCategoryLimit(KeyCategory entityCategory) {
+        Preconditions.checkNotNull(entityCategory, "entityCategory parameter cannot be null.");
+
+        KeyCategoryId id = KeyCategoryId.of(entityCategory);
+        Preconditions.checkArgument(id != null, "Invalid entity category: " + entityCategory.getName());
+
+        Log.debug(Debug.REMOVE_ENTITY_CATEGORY_LIMIT, owner.getName(), entityCategory.getName());
+
+        IntValue oldLimit = this.entityCategoryLimits.get(id);
+
+        if (oldLimit == null || oldLimit.isSynced()) {
+            return;
+        }
+
+        this.entityCategoryLimits.remove(id);
+        IslandsDatabaseBridge.removeEntityCategoryLimit(this, id);
+
+        syncEntityCategoryLimit(DefaultUpgradeLevel.getInstance(), id);
+        plugin.getUpgrades().getUpgrades().forEach(upgrade ->
+                syncEntityCategoryLimit((SUpgradeLevel) getUpgradeLevel(upgrade), id));
+    }
+
+    /*
+     *  Upgrades related methods
+     */
 
     @Override
     public UpgradeLevel getUpgradeLevel(Upgrade upgrade) {
@@ -3075,17 +3933,9 @@ public class SIsland implements Island {
         syncUpgrades(true);
     }
 
-    /*
-     *  Upgrade related methods
-     */
-
     @Override
     public void updateUpgrades() {
-        clearUpgrades(false);
-        // We want to sync the default upgrade first, then the actual upgrades
-        syncUpgrade(DefaultUpgradeLevel.getInstance(), false);
-        // Syncing all real upgrades
-        plugin.getUpgrades().getUpgrades().forEach(upgrade -> syncUpgrade((SUpgradeLevel) getUpgradeLevel(upgrade), false));
+        syncUpgrades(false);
     }
 
     @Override
@@ -3098,31 +3948,17 @@ public class SIsland implements Island {
         long lastTimeUpgrade = getLastTimeUpgrade();
         long currentTime = System.currentTimeMillis();
         long upgradeCooldown = plugin.getSettings().getUpgradeCooldown();
+
         return upgradeCooldown > 0 && lastTimeUpgrade > 0 && currentTime - lastTimeUpgrade <= upgradeCooldown;
     }
+
+    /*
+     *  Multipliers related methods
+     */
 
     @Override
     public double getCropGrowthMultiplier() {
         return this.cropGrowth.readAndGet(DoubleValue::get);
-    }
-
-    @Override
-    public void setCropGrowthMultiplier(double cropGrowth) {
-        cropGrowth = Math.max(1, cropGrowth);
-
-        Log.debug(Debug.SET_CROP_GROWTH, owner.getName(), cropGrowth);
-
-        if (cropGrowth == getCropGrowthRaw())
-            return;
-
-        DoubleValue oldCropGrowth = this.cropGrowth.set(DoubleValue.fixed(cropGrowth));
-
-        if (cropGrowth == DoubleValue.getNonSynced(oldCropGrowth, IslandUpgradeConstants.SYNCED_VALUE))
-            return;
-
-        IslandsDatabaseBridge.saveCropGrowth(this);
-
-        notifyCropGrowthChange(cropGrowth);
     }
 
     @Override
@@ -3131,27 +3967,20 @@ public class SIsland implements Island {
     }
 
     @Override
-    public double getSpawnerRatesMultiplier() {
-        return this.spawnerRates.readAndGet(DoubleValue::get);
-    }
+    public void setCropGrowthMultiplier(double cropGrowth) {
+        double finalCropGrowth = Math.max(1, cropGrowth);
 
-    @Override
-    public void setSpawnerRatesMultiplier(double spawnerRates) {
-        spawnerRates = Math.max(1, spawnerRates);
+        Log.debug(Debug.SET_CROP_GROWTH, owner.getName(), finalCropGrowth);
 
-        Log.debug(Debug.SET_SPAWNER_RATES, owner.getName(), spawnerRates);
+        DoubleValue oldCropGrowth = this.cropGrowth.set(DoubleValue.fixed(finalCropGrowth));
 
-        DoubleValue oldSpawnerRates = this.spawnerRates.set(DoubleValue.fixed(spawnerRates));
-
-        if (spawnerRates == DoubleValue.getNonSynced(oldSpawnerRates, IslandUpgradeConstants.SYNCED_VALUE))
+        if (!oldCropGrowth.isSynced() &&
+                finalCropGrowth == DoubleValue.getNonSynced(oldCropGrowth, IslandUpgradeConstants.SYNCED_VALUE)) {
             return;
+        }
 
-        IslandsDatabaseBridge.saveSpawnerRates(this);
-    }
-
-    @Override
-    public double getSpawnerRatesRaw() {
-        return this.spawnerRates.readAndGet(spawnerRates -> spawnerRates.getNonSynced(IslandUpgradeConstants.SYNCED_VALUE));
+        IslandsDatabaseBridge.saveCropGrowth(this);
+        notifyCropGrowthChange(finalCropGrowth);
     }
 
     @Override
@@ -3160,494 +3989,256 @@ public class SIsland implements Island {
     }
 
     @Override
-    public void setMobDropsMultiplier(double mobDrops) {
-        mobDrops = Math.max(1, mobDrops);
-
-        Log.debug(Debug.SET_MOB_DROPS, owner.getName(), mobDrops);
-
-        DoubleValue oldMobDrops = this.mobDrops.set(DoubleValue.fixed(mobDrops));
-
-        if (mobDrops == DoubleValue.getNonSynced(oldMobDrops, IslandUpgradeConstants.SYNCED_VALUE))
-            return;
-
-        IslandsDatabaseBridge.saveMobDrops(this);
-    }
-
-    @Override
     public double getMobDropsRaw() {
         return this.mobDrops.readAndGet(mobDrops -> mobDrops.getNonSynced(IslandUpgradeConstants.SYNCED_VALUE));
     }
 
     @Override
-    public int getBlockLimit(Key key) {
-        Preconditions.checkNotNull(key, "key parameter cannot be null.");
-        IntValue blockLimit = blockLimits.get(key);
-        return blockLimit == null ? IslandUpgradeConstants.NO_LIMIT_VALUE : blockLimit.get();
-    }
+    public void setMobDropsMultiplier(double mobDrops) {
+        double finalMobDrops = Math.max(1, mobDrops);
 
-    @Override
-    public int getExactBlockLimit(Key key) {
-        Preconditions.checkNotNull(key, "key parameter cannot be null.");
-        IntValue blockLimit = blockLimits.getRaw(key, null);
-        return blockLimit == null ? IslandUpgradeConstants.NO_LIMIT_VALUE : blockLimit.get();
-    }
+        Log.debug(Debug.SET_MOB_DROPS, owner.getName(), finalMobDrops);
 
-    @Override
-    public Key getBlockLimitKey(Key key) {
-        Preconditions.checkNotNull(key, "key parameter cannot be null.");
-        return blockLimits.getKey(key, key);
-    }
+        DoubleValue oldMobDrops = this.mobDrops.set(DoubleValue.fixed(finalMobDrops));
 
-    @Override
-    public Map<Key, Integer> getBlocksLimits() {
-        KeyMap<Integer> blockLimits = KeyMap.createKeyMap();
-        this.blockLimits.forEach((block, limit) -> blockLimits.put(block, limit.get()));
-        return Collections.unmodifiableMap(blockLimits);
-    }
-
-    @Override
-    public Map<Key, Integer> getCustomBlocksLimits() {
-        return Collections.unmodifiableMap(this.blockLimits.entrySet().stream()
-                .filter(entry -> !entry.getValue().isSynced())
-                .collect(KeyMap.getCollector(Map.Entry::getKey, entry -> entry.getValue().get())));
-    }
-
-    @Override
-    public void clearBlockLimits() {
-        Log.debug(Debug.CLEAR_BLOCK_LIMITS, owner.getName());
-
-        if (blockLimits.isEmpty())
-            return;
-
-        blockLimits.clear();
-        IslandsDatabaseBridge.clearBlockLimits(this);
-    }
-
-    @Override
-    public void setBlockLimit(Key key, int limit) {
-        Preconditions.checkNotNull(key, "key parameter cannot be null.");
-
-        int finalLimit = Math.max(0, limit);
-
-        Log.debug(Debug.SET_BLOCK_LIMIT, owner.getName(), key, finalLimit);
-
-        IntValue oldLimit = blockLimits.put(key, IntValue.fixed(finalLimit));
-
-        if (limit == IntValue.getNonSynced(oldLimit, IslandUpgradeConstants.SYNCED_VALUE))
-            return;
-
-        plugin.getBlockValues().addCustomBlockKey(key);
-        IslandsDatabaseBridge.saveBlockLimit(this, key, limit);
-    }
-
-    @Override
-    public void removeBlockLimit(Key key) {
-        Preconditions.checkNotNull(key, "key parameter cannot be null.");
-
-        Log.debug(Debug.REMOVE_BLOCK_LIMIT, owner.getName(), key);
-
-        IntValue oldBlockLimit = blockLimits.remove(key);
-
-        if (oldBlockLimit == null)
-            return;
-
-        IslandsDatabaseBridge.removeBlockLimit(this, key);
-    }
-
-    @Override
-    public boolean hasReachedBlockLimit(Key key) {
-        Preconditions.checkNotNull(key, "key parameter cannot be null.");
-        return hasReachedBlockLimit(key, 1);
-    }
-
-    @Override
-    public boolean hasReachedBlockLimit(Key key, @Size int amount) {
-        Preconditions.checkNotNull(key, "key parameter cannot be null.");
-        Preconditions.checkArgument(amount >= 0, "amount parameter must be non-negative.");
-
-        int blockLimit = getExactBlockLimit(key);
-
-        //Checking for the specific provided key.
-        if (blockLimit >= 0) {
-            return getExactBlockCountAsBigInteger(key).add(BigInteger.valueOf(amount))
-                    .compareTo(BigInteger.valueOf(blockLimit)) > 0;
-        }
-
-        //Getting the global key values.
-        key = ((BaseKey<?>) key).toGlobalKey();
-        blockLimit = getBlockLimit(key);
-
-        return blockLimit >= 0 && getBlockCountAsBigInteger(key)
-                .add(BigInteger.valueOf(amount)).compareTo(BigInteger.valueOf(blockLimit)) > 0;
-    }
-
-    @Override
-    public int getEntityLimit(EntityType entityType) {
-        Preconditions.checkNotNull(entityType, "entityType parameter cannot be null.");
-        return getEntityLimit(Keys.of(entityType));
-    }
-
-    @Override
-    public int getEntityLimit(Key key) {
-        Preconditions.checkNotNull(key, "key parameter cannot be null.");
-        IntValue entityLimit = entityLimits.get(key);
-        return entityLimit == null ? IslandUpgradeConstants.NO_LIMIT_VALUE : entityLimit.get();
-    }
-
-    @Override
-    public Map<Key, Integer> getEntitiesLimitsAsKeys() {
-        return Collections.unmodifiableMap(this.entityLimits.entrySet().stream().collect(
-                KeyMap.getCollector(Map.Entry::getKey, entry -> entry.getValue().get())
-        ));
-    }
-
-    @Override
-    public Map<Key, Integer> getCustomEntitiesLimits() {
-        return Collections.unmodifiableMap(this.entityLimits.entrySet().stream()
-                .filter(entry -> !entry.getValue().isSynced())
-                .collect(KeyMap.getCollector(Map.Entry::getKey, entry -> entry.getValue().get())));
-    }
-
-    @Override
-    public void clearEntitiesLimits() {
-        Log.debug(Debug.CLEAR_ENTITY_LIMITS, owner.getName());
-
-        if (entityLimits.isEmpty())
-            return;
-
-        entityLimits.clear();
-        IslandsDatabaseBridge.clearEntityLimits(this);
-    }
-
-    @Override
-    public void setEntityLimit(EntityType entityType, int limit) {
-        Preconditions.checkNotNull(entityType, "entityType parameter cannot be null.");
-        setEntityLimit(Keys.of(entityType), limit);
-    }
-
-    @Override
-    public void setEntityLimit(Key key, int limit) {
-        Preconditions.checkNotNull(key, "key parameter cannot be null.");
-
-        int finalLimit = Math.max(0, limit);
-
-        Log.debug(Debug.SET_ENTITY_LIMIT, owner.getName(), key, finalLimit);
-
-        IntValue oldEntityLimit = entityLimits.put(key, IntValue.fixed(limit));
-
-        if (limit == IntValue.getNonSynced(oldEntityLimit, IslandUpgradeConstants.SYNCED_VALUE))
-            return;
-
-        IslandsDatabaseBridge.saveEntityLimit(this, key, limit);
-    }
-
-    @Override
-    public void removeEntityLimit(Key key) {
-        Preconditions.checkNotNull(key, "key parameter cannot be null.");
-
-        Log.debug(Debug.REMOVE_ENTITY_LIMIT, owner.getName(), key);
-
-        IntValue oldEntityLimit = entityLimits.remove(key);
-
-        if (oldEntityLimit == null)
-            return;
-
-        IslandsDatabaseBridge.removeEntityLimit(this, key);
-    }
-
-    @Override
-    public CompletableFuture<Boolean> hasReachedEntityLimit(EntityType entityType) {
-        Preconditions.checkNotNull(entityType, "entityType parameter cannot be null.");
-        return hasReachedEntityLimit(Keys.of(entityType));
-    }
-
-    @Override
-    public CompletableFuture<Boolean> hasReachedEntityLimit(Key key) {
-        Preconditions.checkNotNull(key, "key parameter cannot be null.");
-        return hasReachedEntityLimit(key, 1);
-    }
-
-    @Override
-    public CompletableFuture<Boolean> hasReachedEntityLimit(EntityType entityType, @Size int amount) {
-        Preconditions.checkNotNull(entityType, "entityType parameter cannot be null.");
-        return hasReachedEntityLimit(Keys.of(entityType), amount);
-    }
-
-    @Override
-    public CompletableFuture<Boolean> hasReachedEntityLimit(Key key, @Size int amount) {
-        Preconditions.checkNotNull(key, "key parameter cannot be null.");
-        Preconditions.checkArgument(amount >= 0, "amount parameter must be non-negative.");
-
-        int entityLimit = getEntityLimit(key);
-
-        if (entityLimit < 0)
-            return CompletableFuture.completedFuture(false);
-
-        return CompletableFuture.completedFuture(this.entitiesTracker.getEntityCount(key) + amount > entityLimit);
-    }
-
-    @Override
-    public IslandEntitiesTrackerAlgorithm getEntitiesTracker() {
-        return this.entitiesTracker;
-    }
-
-    @Override
-    public int getTeamLimit() {
-        return this.teamLimit.readAndGet(IntValue::get);
-    }
-
-    @Override
-    public void setTeamLimit(int teamLimit) {
-        teamLimit = Math.max(0, teamLimit);
-
-        Log.debug(Debug.SET_TEAM_LIMIT, owner.getName(), teamLimit);
-
-        IntValue oldTeamLimit = this.teamLimit.set(IntValue.fixed(teamLimit));
-
-        if (teamLimit == IntValue.getNonSynced(oldTeamLimit, IslandUpgradeConstants.SYNCED_VALUE))
-            return;
-
-        IslandsDatabaseBridge.saveTeamLimit(this);
-    }
-
-    @Override
-    public int getTeamLimitRaw() {
-        return this.teamLimit.readAndGet(teamLimit -> teamLimit.getNonSynced(IslandUpgradeConstants.SYNCED_VALUE));
-    }
-
-    @Override
-    public int getWarpsLimit() {
-        return this.warpsLimit.readAndGet(IntValue::get);
-    }
-
-    @Override
-    public void setWarpsLimit(int warpsLimit) {
-        warpsLimit = Math.max(0, warpsLimit);
-
-        Log.debug(Debug.SET_WARPS_LIMIT, owner.getName(), warpsLimit);
-
-        IntValue oldWarpsLimit = this.warpsLimit.set(IntValue.fixed(warpsLimit));
-
-        if (warpsLimit == IntValue.getNonSynced(oldWarpsLimit, IslandUpgradeConstants.SYNCED_VALUE))
-            return;
-
-        IslandsDatabaseBridge.saveWarpsLimit(this);
-    }
-
-    @Override
-    public int getWarpsLimitRaw() {
-        return this.warpsLimit.readAndGet(warpsLimit -> warpsLimit.getNonSynced(IslandUpgradeConstants.SYNCED_VALUE));
-    }
-
-    @Override
-    public void setPotionEffect(PotionEffectType type, int level) {
-        // Legacy support for levels can be set to <= 0 for removing the effect.
-        // Nowadays, removePotionEffect exists.
-        if (level <= 0) {
-            removePotionEffect(type);
+        if (!oldMobDrops.isSynced() &&
+                finalMobDrops == DoubleValue.getNonSynced(oldMobDrops, IslandUpgradeConstants.SYNCED_VALUE)) {
             return;
         }
 
-        Preconditions.checkNotNull(type, "potionEffectType parameter cannot be null.");
-
-        Log.debug(Debug.SET_ISLAND_EFFECT, owner.getName(), type.getName(), level);
-
-        IntValue oldPotionLevel = islandEffects.put(type, IntValue.fixed(level));
-
-        if (level == IntValue.getNonSynced(oldPotionLevel, IslandUpgradeConstants.SYNCED_VALUE))
-            return;
-
-        registerTask(BukkitExecutor.ensureMain(() -> getAllPlayersInside().forEach(superiorPlayer -> {
-            Player player = superiorPlayer.asPlayer();
-            assert player != null;
-            if (oldPotionLevel != null && oldPotionLevel.get() > level)
-                player.removePotionEffect(type);
-
-            PotionEffect potionEffect = new PotionEffect(type, Integer.MAX_VALUE, level - 1);
-            player.addPotionEffect(potionEffect, true);
-        })));
-
-        IslandsDatabaseBridge.saveIslandEffect(this, type, level);
+        IslandsDatabaseBridge.saveMobDrops(this);
     }
 
     @Override
-    public void removePotionEffect(PotionEffectType type) {
-        Preconditions.checkNotNull(type, "potionEffectType parameter cannot be null.");
-
-        Log.debug(Debug.REMOVE_ISLAND_EFFECT, owner.getName(), type.getName());
-
-        IntValue oldEffectLevel = islandEffects.remove(type);
-
-        if (oldEffectLevel == null)
-            return;
-
-        registerTask(BukkitExecutor.ensureMain(() -> getAllPlayersInside().forEach(superiorPlayer -> {
-            Player player = superiorPlayer.asPlayer();
-            if (player != null)
-                player.removePotionEffect(type);
-        })));
-
-        IslandsDatabaseBridge.removeIslandEffect(this, type);
+    public double getSpawnerRatesMultiplier() {
+        return this.spawnerRates.readAndGet(DoubleValue::get);
     }
 
     @Override
-    public int getPotionEffectLevel(PotionEffectType type) {
-        Preconditions.checkNotNull(type, "potionEffectType parameter cannot be null.");
-        IntValue islandEffect = islandEffects.get(type);
-        return islandEffect == null ? 0 : islandEffect.get();
+    public double getSpawnerRatesRaw() {
+        return this.spawnerRates.readAndGet(spawnerRates -> spawnerRates.getNonSynced(IslandUpgradeConstants.SYNCED_VALUE));
     }
+
+    @Override
+    public void setSpawnerRatesMultiplier(double spawnerRates) {
+        double finalSpawnerRates = Math.max(1, spawnerRates);
+
+        Log.debug(Debug.SET_SPAWNER_RATES, owner.getName(), finalSpawnerRates);
+
+        DoubleValue oldSpawnerRates = this.spawnerRates.set(DoubleValue.fixed(finalSpawnerRates));
+
+        if (!oldSpawnerRates.isSynced() &&
+                finalSpawnerRates == DoubleValue.getNonSynced(oldSpawnerRates, IslandUpgradeConstants.SYNCED_VALUE)) {
+            return;
+        }
+
+        IslandsDatabaseBridge.saveSpawnerRates(this);
+    }
+
+    /*
+     *  Effects related methods
+     */
 
     @Override
     public Map<PotionEffectType, Integer> getPotionEffects() {
-        Map<PotionEffectType, Integer> islandEffects = new ArrayMap<>();
+        Map<PotionEffectType, Integer> effectLevelsBuilder = new ArrayMap<>();
 
-        this.islandEffects.forEach((potionEffectType, levelValue) -> {
-            int level = levelValue.get();
-            if (level > 0)
-                islandEffects.put(potionEffectType, level);
+        this.effectLevels.forEach((potionEffectType, levelValue) -> {
+            effectLevelsBuilder.put(potionEffectType, levelValue.get());
         });
 
-        return islandEffects.isEmpty() ? Collections.emptyMap() : Collections.unmodifiableMap(islandEffects);
+        return effectLevelsBuilder.isEmpty() ? Collections.emptyMap() : Collections.unmodifiableMap(effectLevelsBuilder);
     }
 
     @Override
     public Map<PotionEffectType, Integer> getCustomPotionEffects() {
-        Map<PotionEffectType, Integer> islandEffects = new ArrayMap<>();
+        Map<PotionEffectType, Integer> effectLevelsBuilder = new ArrayMap<>();
 
-        this.islandEffects.forEach((potionEffectType, levelValue) -> {
-            int level = levelValue.getNonSynced(IslandUpgradeConstants.SYNCED_VALUE);
-            if (level > 0)
-                islandEffects.put(potionEffectType, level);
+        this.effectLevels.forEach((potionEffectType, levelValue) -> {
+            if (!levelValue.isSynced()) {
+                effectLevelsBuilder.put(potionEffectType, levelValue.get());
+            }
         });
 
-        return islandEffects.isEmpty() ? Collections.emptyMap() : Collections.unmodifiableMap(islandEffects);
+        return effectLevelsBuilder.isEmpty() ? Collections.emptyMap() : Collections.unmodifiableMap(effectLevelsBuilder);
     }
 
     @Override
-    public void applyEffects(SuperiorPlayer superiorPlayer) {
-        Preconditions.checkNotNull(superiorPlayer, "superiorPlayer parameter cannot be null.");
+    public int getPotionEffectLevel(PotionEffectType potionEffectType) {
+        Preconditions.checkNotNull(potionEffectType, "potionEffectType parameter cannot be null.");
 
-        if (!BuiltinModules.UPGRADES.isUpgradeTypeEnabled(UpgradeTypeIslandEffects.class))
+        IntValue effectLevel = this.effectLevels.get(potionEffectType);
+
+        return effectLevel == null ? 0 : effectLevel.get();
+    }
+
+    @Override
+    public int getPotionEffectLevelRaw(PotionEffectType potionEffectType) {
+        Preconditions.checkNotNull(potionEffectType, "potionEffectType parameter cannot be null.");
+
+        return IntValue.getNonSynced(this.effectLevels.get(potionEffectType), IslandUpgradeConstants.SYNCED_VALUE);
+    }
+
+    @Override
+    public void setPotionEffect(PotionEffectType potionEffectType, int effectLevel) {
+        Preconditions.checkNotNull(potionEffectType, "potionEffectType parameter cannot be null.");
+
+        int finalEffectLevel = Math.max(0, effectLevel);
+
+        Log.debug(Debug.SET_ISLAND_EFFECT, owner.getName(), potionEffectType.getName(), finalEffectLevel);
+
+        IntValue oldEffectLevel = this.effectLevels.put(potionEffectType, IntValue.fixed(finalEffectLevel));
+
+        if (oldEffectLevel != null && !oldEffectLevel.isSynced() &&
+                finalEffectLevel == IntValue.getNonSynced(oldEffectLevel, IslandUpgradeConstants.SYNCED_VALUE)) {
             return;
+        }
 
-        applyEffectsNoUpgradeCheck(superiorPlayer);
+        registerTask(BukkitExecutor.ensureMain(() -> getAllPlayersInside().forEach(superiorPlayer -> {
+            Player player = superiorPlayer.asPlayer();
+
+            if (player != null) {
+                if (oldEffectLevel != null && oldEffectLevel.get() > finalEffectLevel) {
+                    player.removePotionEffect(potionEffectType);
+                }
+
+                if (finalEffectLevel > 0) {
+                    PotionEffect potionEffect = new PotionEffect(potionEffectType, Integer.MAX_VALUE, finalEffectLevel - 1);
+                    player.addPotionEffect(potionEffect, true);
+                }
+            }
+        })));
+
+        IslandsDatabaseBridge.saveIslandEffect(this, potionEffectType, finalEffectLevel);
     }
 
     @Override
-    public void applyEffects() {
-        if (BuiltinModules.UPGRADES.isUpgradeTypeEnabled(UpgradeTypeIslandEffects.class))
-            getAllPlayersInside().forEach(this::applyEffectsNoUpgradeCheck);
-    }
+    public void removePotionEffect(PotionEffectType potionEffectType) {
+        Preconditions.checkNotNull(potionEffectType, "potionEffectType parameter cannot be null.");
 
-    @Override
-    public void removeEffects(SuperiorPlayer superiorPlayer) {
-        Preconditions.checkNotNull(superiorPlayer, "superiorPlayer parameter cannot be null.");
-        if (BuiltinModules.UPGRADES.isUpgradeTypeEnabled(UpgradeTypeIslandEffects.class))
-            removeEffectsNoUpgradeCheck(superiorPlayer);
-    }
+        Log.debug(Debug.REMOVE_ISLAND_EFFECT, owner.getName(), potionEffectType.getName());
 
-    @Override
-    public void removeEffects() {
-        if (BuiltinModules.UPGRADES.isUpgradeTypeEnabled(UpgradeTypeIslandEffects.class))
-            getAllPlayersInside().forEach(this::removeEffectsNoUpgradeCheck);
+        IntValue oldEffectLevel = this.effectLevels.get(potionEffectType);
+
+        if (oldEffectLevel == null || oldEffectLevel.isSynced()) {
+            return;
+        }
+
+        // A level of 0 doesn't give the effect, so a potion effect of that type is the player's own.
+        if (oldEffectLevel.get() > 0) {
+            registerTask(BukkitExecutor.ensureMain(() -> getAllPlayersInside().forEach(superiorPlayer ->
+                    removePotionEffect(superiorPlayer.asPlayer(), potionEffectType))));
+        }
+
+        this.effectLevels.remove(potionEffectType);
+        IslandsDatabaseBridge.removeIslandEffect(this, potionEffectType);
+
+        syncEffectLevel(DefaultUpgradeLevel.getInstance(), potionEffectType);
+        plugin.getUpgrades().getUpgrades().forEach(upgrade ->
+                syncEffectLevel((SUpgradeLevel) getUpgradeLevel(upgrade), potionEffectType));
+
+        registerTask(BukkitExecutor.ensureMain(() -> getAllPlayersInside().forEach(superiorPlayer ->
+                addPotionEffect(superiorPlayer.asPlayer(), potionEffectType))));
     }
 
     @Override
     public void clearEffects() {
         Log.debug(Debug.CLEAR_ISLAND_EFFECTS, owner.getName());
 
-        if (islandEffects.isEmpty())
-            return;
+        List<PotionEffectType> customEffectLevels = new LinkedList<>();
+        // Only these are given to the players, as a level of 0 doesn't give the effect.
+        List<PotionEffectType> activeCustomEffects = new LinkedList<>();
 
-        islandEffects.clear();
-        removeEffects();
+        this.effectLevels.forEach((potionEffectType, limitValue) -> {
+            if (!limitValue.isSynced()) {
+                customEffectLevels.add(potionEffectType);
 
-        IslandsDatabaseBridge.clearIslandEffects(this);
-    }
+                if (limitValue.get() > 0) {
+                    activeCustomEffects.add(potionEffectType);
+                }
+            }
+        });
 
-    @Override
-    public void setRoleLimit(PlayerRole playerRole, int limit) {
-        // Legacy support for limits can be set to < 0 for removing the limit.
-        // Nowadays, removeRoleLimit exists.
-        if (limit < 0) {
-            removeRoleLimit(playerRole);
+        if (customEffectLevels.isEmpty()) {
             return;
         }
 
-        Preconditions.checkNotNull(playerRole, "playerRole parameter cannot be null.");
-
-        Log.debug(Debug.SET_ROLE_LIMIT, owner.getName(), playerRole.getName(), limit);
-
-        IntValue oldRoleLimit = roleLimits.writeAndGet(roleLimits ->
-                roleLimits.put(playerRole.getId(), IntValue.fixed(limit)));
-
-        if (limit == IntValue.getNonSynced(oldRoleLimit, IslandUpgradeConstants.SYNCED_VALUE))
-            return;
-
-        IslandsDatabaseBridge.saveRoleLimit(this, playerRole, limit);
-    }
-
-    @Override
-    public void removeRoleLimit(PlayerRole playerRole) {
-        Preconditions.checkNotNull(playerRole, "playerRole parameter cannot be null.");
-
-        Log.debug(Debug.REMOVE_ROLE_LIMIT, owner.getName(), playerRole.getName());
-
-        IntValue oldRoleLimit = roleLimits.writeAndGet(roleLimits -> roleLimits.remove(playerRole.getId()));
-
-        if (oldRoleLimit == null)
-            return;
-
-        IslandsDatabaseBridge.removeRoleLimit(this, playerRole);
-    }
-
-    @Override
-    public int getRoleLimit(PlayerRole playerRole) {
-        Preconditions.checkNotNull(playerRole, "playerRole parameter cannot be null.");
-        IntValue roleLimit = roleLimits.readAndGet(roleLimits -> roleLimits.get(playerRole.getId()));
-        return roleLimit == null ? IslandUpgradeConstants.NO_LIMIT_VALUE : roleLimit.get();
-    }
-
-    @Override
-    public int getRoleLimitRaw(PlayerRole playerRole) {
-        Preconditions.checkNotNull(playerRole, "playerRole parameter cannot be null.");
-        return IntValue.getNonSynced(roleLimits.readAndGet(roleLimits ->
-                roleLimits.get(playerRole.getId())), IslandUpgradeConstants.SYNCED_VALUE);
-    }
-
-    @Override
-    public Map<PlayerRole, Integer> getRoleLimits() {
-        if (this.roleLimits.readAndGet(Int2ObjectMapView::isEmpty))
-            return Collections.emptyMap();
-
-        Map<PlayerRole, Integer> roleLimits = new HashMap<>();
-        this.roleLimits.read(roleLimitsMap -> {
-            Iterator<Int2ObjectMapView.Entry<IntValue>> iterator = roleLimitsMap.entryIterator();
-            while (iterator.hasNext()) {
-                Int2ObjectMapView.Entry<IntValue> entry = iterator.next();
-                roleLimits.put(plugin.getRoles().getPlayerRoleFromId(entry.getKey()), entry.getValue().get());
+        registerTask(BukkitExecutor.ensureMain(() -> getAllPlayersInside().forEach(superiorPlayer -> {
+            for (PotionEffectType potionEffectType : activeCustomEffects) {
+                removePotionEffect(superiorPlayer.asPlayer(), potionEffectType);
             }
-        });
+        })));
 
-        return Collections.unmodifiableMap(roleLimits);
+        customEffectLevels.forEach(this.effectLevels::remove);
+        IslandsDatabaseBridge.clearIslandEffects(this);
+
+        for (PotionEffectType potionEffectType : customEffectLevels) {
+            syncEffectLevel(DefaultUpgradeLevel.getInstance(), potionEffectType);
+            plugin.getUpgrades().getUpgrades().forEach(upgrade ->
+                    syncEffectLevel((SUpgradeLevel) getUpgradeLevel(upgrade), potionEffectType));
+        }
+
+        registerTask(BukkitExecutor.ensureMain(() -> getAllPlayersInside().forEach(superiorPlayer -> {
+            for (PotionEffectType potionEffectType : customEffectLevels) {
+                addPotionEffect(superiorPlayer.asPlayer(), potionEffectType);
+            }
+        })));
     }
 
     @Override
-    public Map<PlayerRole, Integer> getCustomRoleLimits() {
-        if (this.roleLimits.readAndGet(Int2ObjectMapView::isEmpty))
-            return Collections.emptyMap();
+    public void applyEffects(SuperiorPlayer superiorPlayer) {
+        Preconditions.checkNotNull(superiorPlayer, "superiorPlayer parameter cannot be null.");
 
-        Map<PlayerRole, Integer> roleLimits = new HashMap<>();
-        this.roleLimits.read(roleLimitsMap -> {
-            Iterator<Int2ObjectMapView.Entry<IntValue>> iterator = roleLimitsMap.entryIterator();
-            while (iterator.hasNext()) {
-                Int2ObjectMapView.Entry<IntValue> entry = iterator.next();
-                if (!entry.getValue().isSynced())
-                    roleLimits.put(plugin.getRoles().getPlayerRoleFromId(entry.getKey()), entry.getValue().get());
-            }
-        });
+        if (BuiltinModules.UPGRADES.isUpgradeTypeEnabled(UpgradeTypeIslandEffects.class)) {
+            addPotionEffects(superiorPlayer);
+        }
+    }
 
-        return Collections.unmodifiableMap(roleLimits);
+    @Override
+    public void applyEffects() {
+        if (BuiltinModules.UPGRADES.isUpgradeTypeEnabled(UpgradeTypeIslandEffects.class)) {
+            getAllPlayersInside().forEach(this::addPotionEffects);
+        }
+    }
+
+    @Override
+    public void removeEffects(SuperiorPlayer superiorPlayer) {
+        Preconditions.checkNotNull(superiorPlayer, "superiorPlayer parameter cannot be null.");
+
+        if (BuiltinModules.UPGRADES.isUpgradeTypeEnabled(UpgradeTypeIslandEffects.class)) {
+            removePotionEffects(superiorPlayer);
+        }
+    }
+
+    @Override
+    public void removeEffects() {
+        if (BuiltinModules.UPGRADES.isUpgradeTypeEnabled(UpgradeTypeIslandEffects.class)) {
+            getAllPlayersInside().forEach(this::removePotionEffects);
+        }
+    }
+
+    /*
+     *  Warps related methods
+     */
+
+    @Override
+    public Map<String, WarpCategory> getWarpCategories() {
+        return Collections.unmodifiableMap(warpCategories);
+    }
+
+    @Override
+    public WarpCategory getWarpCategory(String name) {
+        Preconditions.checkNotNull(name, "name parameter cannot be null.");
+        return warpCategories.get(name.toLowerCase(Locale.ENGLISH));
+    }
+
+    @Override
+    public WarpCategory getWarpCategory(int slot) {
+        for (WarpCategory warpCategory : warpCategories.values()) {
+            if (warpCategory.getSlot() == slot)
+                return warpCategory;
+        }
+        return null;
     }
 
     @Override
@@ -3679,18 +4270,6 @@ public class SIsland implements Island {
     }
 
     @Override
-    public WarpCategory getWarpCategory(String name) {
-        Preconditions.checkNotNull(name, "name parameter cannot be null.");
-        return warpCategories.get(name.toLowerCase(Locale.ENGLISH));
-    }
-
-    @Override
-    public WarpCategory getWarpCategory(int slot) {
-        return warpCategories.values().stream().filter(warpCategory -> warpCategory.getSlot() == slot)
-                .findAny().orElse(null);
-    }
-
-    @Override
     public void renameCategory(WarpCategory warpCategory, String newName) {
         Preconditions.checkNotNull(warpCategory, "warpCategory parameter cannot be null.");
         Preconditions.checkNotNull(newName, "newName parameter cannot be null.");
@@ -3716,7 +4295,7 @@ public class SIsland implements Island {
         boolean shouldSaveWarps = !warpCategory.getWarps().isEmpty();
 
         if (shouldSaveWarps) {
-            new LinkedList<>(warpCategory.getWarps()).forEach(islandWarp -> deleteWarp(islandWarp.getName()));
+            new LinkedList<>(warpCategory.getWarps()).forEach(this::deleteWarpInternal);
             plugin.getMenus().destroyWarps(warpCategory);
         }
 
@@ -3724,8 +4303,62 @@ public class SIsland implements Island {
     }
 
     @Override
-    public Map<String, WarpCategory> getWarpCategories() {
-        return Collections.unmodifiableMap(warpCategories);
+    public Map<String, IslandWarp> getIslandWarps() {
+        return Collections.unmodifiableMap(warpsByName);
+    }
+
+    @Override
+    public IslandWarp getWarp(Location location) {
+        Preconditions.checkNotNull(location, "location parameter cannot be null.");
+        Preconditions.checkNotNull(location.getWorld(), "location's world parameter cannot be null.");
+        return this.warpsByLocation.readAndGet(warpsByLocation -> {
+            LinkedList<IslandWarp> warps = warpsByLocation.get(location);
+            return warps == null ? null : warps.getLast();
+        });
+    }
+
+    @Override
+    public List<IslandWarp> getWarps(Location location) {
+        Preconditions.checkNotNull(location, "location parameter cannot be null.");
+        if (!(location instanceof LazyWorldLocation))
+            Preconditions.checkNotNull(location.getWorld(), "location's world cannot be null.");
+
+        return this.warpsByLocation.readAndGet(warpsByLocation -> {
+            LinkedList<IslandWarp> warps = warpsByLocation.get(location);
+            return warps == null ? Collections.emptyList() : new SequentialListBuilder<IslandWarp>().build(warps);
+        });
+    }
+
+    @Override
+    public List<IslandWarp> getWarps(Dimension dimension, WorldPosition worldPosition) {
+        Preconditions.checkNotNull(dimension, "dimension parameter cannot be null.");
+        Preconditions.checkNotNull(worldPosition, "worldPosition parameter cannot be null.");
+
+        return getWarps(dimension, worldPosition.toBlockPosition());
+    }
+
+    @Override
+    public List<IslandWarp> getWarps(Dimension dimension, BlockPosition blockPosition) {
+        Preconditions.checkNotNull(dimension, "dimension parameter cannot be null.");
+        Preconditions.checkNotNull(blockPosition, "blockPosition parameter cannot be null.");
+
+        WorldInfo worldInfo = plugin.getGrid().getIslandsWorldInfo(this, dimension);
+
+        // The dimension may not be enabled.
+        if (worldInfo == null)
+            return Collections.emptyList();
+
+        return this.warpsByLocation.readAndGet(warpsByLocation -> {
+            LinkedList<IslandWarp> warps = warpsByLocation.get(worldInfo.getName(),
+                    blockPosition.getX(), blockPosition.getY(), blockPosition.getZ());
+            return warps == null ? Collections.emptyList() : new SequentialListBuilder<IslandWarp>().build(warps);
+        });
+    }
+
+    @Override
+    public IslandWarp getWarp(String name) {
+        Preconditions.checkNotNull(name, "name parameter cannot be null.");
+        return warpsByName.get(name.toLowerCase(Locale.ENGLISH));
     }
 
     @Override
@@ -3734,10 +4367,10 @@ public class SIsland implements Island {
         if (!(location instanceof LazyWorldLocation))
             Preconditions.checkNotNull(location.getWorld(), "location's world cannot be null.");
 
-        WorldInfo worldInfo = plugin.getGrid().getIslandsWorldInfo(this, LazyWorldLocation.getWorldName(location));
+        String worldName = LazyWorldLocation.getWorldName(location);
         WorldPosition worldPosition = SWorldPosition.of(location);
 
-        return createIslandInternal(name, worldInfo, worldPosition, warpCategory);
+        return createWarpInternal(name, worldName, worldPosition, warpCategory);
     }
 
     @Override
@@ -3745,16 +4378,16 @@ public class SIsland implements Island {
         Preconditions.checkNotNull(worldInfo, "worldInfo parameter cannot be null.");
         Preconditions.checkNotNull(position, "position parameter cannot be null.");
 
-        return createIslandInternal(name, worldInfo, position, warpCategory);
+        return createWarpInternal(name, worldInfo.getName(), position, warpCategory);
     }
 
-    private IslandWarp createIslandInternal(String name, WorldInfo worldInfo, WorldPosition worldPosition, @Nullable WarpCategory warpCategory) {
+    private IslandWarp createWarpInternal(String name, String worldName, WorldPosition worldPosition, @Nullable WarpCategory warpCategory) {
         Preconditions.checkNotNull(name, "name parameter cannot be null.");
         Preconditions.checkState(getWarp(name) == null, "Warp already exists: " + name);
 
-        Log.debug(Debug.CREATE_WARP, owner.getName(), name, worldInfo, worldPosition, warpCategory);
+        Log.debug(Debug.CREATE_WARP, owner.getName(), name, worldName, worldPosition, warpCategory);
 
-        IslandWarp islandWarp = loadIslandWarp(name, worldInfo, worldPosition, warpCategory,
+        IslandWarp islandWarp = loadIslandWarp(name, worldName, worldPosition, warpCategory,
                 !plugin.getSettings().isPublicWarps(), null);
 
         IslandsDatabaseBridge.saveWarp(this, islandWarp);
@@ -3765,33 +4398,128 @@ public class SIsland implements Island {
         return islandWarp;
     }
 
-    /*
-     *  Warps related methods
-     */
-
     @Override
-    public void renameWarp(IslandWarp islandWarp, String newName) {
+    public void relocateWarp(IslandWarp islandWarp, Location location) {
         Preconditions.checkNotNull(islandWarp, "islandWarp parameter cannot be null.");
-        Preconditions.checkNotNull(newName, "newName parameter cannot be null.");
-        Preconditions.checkArgument(IslandUtils.isWarpNameLengthValid(newName), "Warp names must cannot be longer than 255 chars.");
-        Preconditions.checkState(getWarp(newName) == null, "Cannot rename warps to an already existing warps.");
+        Preconditions.checkNotNull(location, "location parameter cannot be null.");
 
-        warpsByName.remove(islandWarp.getName().toLowerCase(Locale.ENGLISH));
-        warpsByName.put(newName.toLowerCase(Locale.ENGLISH), islandWarp);
-        islandWarp.setName(newName);
+        if (!(location instanceof LazyWorldLocation)) {
+            Preconditions.checkNotNull(location.getWorld(), "location's world cannot be null.");
+        }
+
+        if (getWarp(islandWarp.getName()) != islandWarp)
+            return;
+
+        this.warpsByLocation.write(warpsByLocation -> {
+            removeWarpLocation(warpsByLocation, islandWarp);
+            addWarpLocation(warpsByLocation, location, islandWarp);
+        });
+        islandWarp.setLocation(location);
     }
 
     @Override
-    public IslandWarp getWarp(Location location) {
+    public void renameWarp(IslandWarp islandWarp, String name) {
+        Preconditions.checkNotNull(islandWarp, "islandWarp parameter cannot be null.");
+        Preconditions.checkNotNull(name, "name parameter cannot be null.");
+        Preconditions.checkArgument(IslandUtils.isWarpNameLengthValid(name), "Warp names must cannot be longer than 255 chars.");
+
+        if (getWarp(islandWarp.getName()) != islandWarp)
+            return;
+
+        Preconditions.checkState(getWarp(name) == null, "Cannot rename warps to an already existing warps.");
+
+        this.warpsByName.remove(islandWarp.getName().toLowerCase(Locale.ENGLISH));
+        this.warpsByName.put(name.toLowerCase(Locale.ENGLISH), islandWarp);
+        islandWarp.setName(name);
+    }
+
+    @Override
+    @Deprecated
+    public void deleteWarp(@Nullable SuperiorPlayer superiorPlayer, Location location) {
         Preconditions.checkNotNull(location, "location parameter cannot be null.");
         Preconditions.checkNotNull(location.getWorld(), "location's world parameter cannot be null.");
-        return this.warpsByLocation.readAndGet(warpsByLocation -> warpsByLocation.get(location));
+
+        IslandWarp islandWarp = getWarp(location);
+
+        if (islandWarp == null)
+            return;
+
+        deleteWarpInternal(islandWarp);
+
+        if (superiorPlayer != null)
+            Message.DELETE_WARP.send(superiorPlayer, islandWarp.getName());
     }
 
     @Override
-    public IslandWarp getWarp(String name) {
+    public void deleteWarps(@Nullable SuperiorPlayer superiorPlayer, Location location) {
+        Preconditions.checkNotNull(location, "location parameter cannot be null.");
+        if (!(location instanceof LazyWorldLocation))
+            Preconditions.checkNotNull(location.getWorld(), "location's world cannot be null.");
+
+        List<IslandWarp> islandWarps = getWarps(location);
+        if (islandWarps.isEmpty())
+            return;
+
+        for (IslandWarp islandWarp : islandWarps) {
+            deleteWarpInternal(islandWarp);
+            if (superiorPlayer != null)
+                Message.DELETE_WARP.send(superiorPlayer, islandWarp.getName());
+        }
+    }
+
+    @Override
+    public void deleteWarps(@Nullable SuperiorPlayer superiorPlayer, Dimension dimension, WorldPosition worldPosition) {
+        Preconditions.checkNotNull(dimension, "dimension parameter cannot be null.");
+        Preconditions.checkNotNull(worldPosition, "worldPosition parameter cannot be null.");
+        deleteWarps(superiorPlayer, dimension, worldPosition.toBlockPosition());
+    }
+
+    @Override
+    public void deleteWarps(@Nullable SuperiorPlayer superiorPlayer, Dimension dimension, BlockPosition blockPosition) {
+        Preconditions.checkNotNull(dimension, "dimension parameter cannot be null.");
+        Preconditions.checkNotNull(blockPosition, "blockPosition parameter cannot be null.");
+
+        List<IslandWarp> islandWarps = getWarps(dimension, blockPosition);
+        if (islandWarps.isEmpty())
+            return;
+
+        for (IslandWarp islandWarp : islandWarps) {
+            deleteWarpInternal(islandWarp);
+            if (superiorPlayer != null)
+                Message.DELETE_WARP.send(superiorPlayer, islandWarp.getName());
+        }
+    }
+
+    @Override
+    public void deleteWarp(String name) {
         Preconditions.checkNotNull(name, "name parameter cannot be null.");
-        return warpsByName.get(name.toLowerCase(Locale.ENGLISH));
+        IslandWarp islandWarp = getWarp(name);
+        if (islandWarp != null)
+            deleteWarpInternal(islandWarp);
+    }
+
+    private void deleteWarpInternal(IslandWarp islandWarp) {
+        String name = islandWarp.getName();
+
+        Log.debug(Debug.DELETE_WARP, owner.getName(), name);
+
+        WarpCategory warpCategory = islandWarp.getCategory();
+
+        BukkitExecutor.ensureMain(() -> plugin.getMenus().destroyWarpManage(islandWarp));
+
+        warpsByName.remove(name.toLowerCase(Locale.ENGLISH));
+
+        this.warpsByLocation.write(warpsByLocation -> removeWarpLocation(warpsByLocation, islandWarp));
+
+        warpCategory.getWarps().remove(islandWarp);
+
+        IslandsDatabaseBridge.removeWarp(this, islandWarp);
+
+        if (warpCategory.getWarps().isEmpty())
+            deleteCategory(warpCategory);
+
+        plugin.getMenus().refreshGlobalWarps();
+        plugin.getMenus().refreshWarps(warpCategory);
     }
 
     @Override
@@ -3827,55 +4555,34 @@ public class SIsland implements Island {
     }
 
     @Override
-    public void deleteWarp(@Nullable SuperiorPlayer superiorPlayer, Location location) {
-        Preconditions.checkNotNull(location, "location parameter cannot be null.");
-        Preconditions.checkNotNull(location.getWorld(), "location's world parameter cannot be null.");
-
-        IslandWarp islandWarp = this.warpsByLocation.writeAndGet(
-                warpsByLocation -> warpsByLocation.remove(location));
-
-        if (islandWarp == null)
-            return;
-
-        deleteWarp(islandWarp.getName());
-
-        if (superiorPlayer != null)
-            Message.DELETE_WARP.send(superiorPlayer, islandWarp.getName());
+    public int getWarpsLimit() {
+        return this.warpsLimit.readAndGet(IntValue::get);
     }
 
     @Override
-    public void deleteWarp(String name) {
-        Preconditions.checkNotNull(name, "name parameter cannot be null.");
+    public int getWarpsLimitRaw() {
+        return this.warpsLimit.readAndGet(warpsLimit -> warpsLimit.getNonSynced(IslandUpgradeConstants.SYNCED_VALUE));
+    }
 
-        Log.debug(Debug.DELETE_WARP, owner.getName(), name);
+    @Override
+    public void setWarpsLimit(int warpsLimit) {
+        int finalWarpsLimit = Math.max(IslandUpgradeConstants.NO_LIMIT_VALUE, warpsLimit);
 
-        IslandWarp islandWarp = warpsByName.remove(name.toLowerCase(Locale.ENGLISH));
-        WarpCategory warpCategory = islandWarp == null ? null : islandWarp.getCategory();
+        Log.debug(Debug.SET_WARPS_LIMIT, owner.getName(), finalWarpsLimit);
 
-        if (islandWarp != null) {
-            try (ObjectsPools.Wrapper<LazyWorldLocation> wrapper = ObjectsPools.LAZY_LOCATION.obtain()) {
-                Location location = islandWarp.getLocation(wrapper.getHandle());
-                this.warpsByLocation.write(warpsByLocation -> warpsByLocation.remove(location));
-            }
+        IntValue oldWarpsLimit = this.warpsLimit.set(IntValue.fixed(finalWarpsLimit));
 
-            warpCategory.getWarps().remove(islandWarp);
-
-            IslandsDatabaseBridge.removeWarp(this, islandWarp);
-
-            if (warpCategory.getWarps().isEmpty())
-                deleteCategory(warpCategory);
+        if (!oldWarpsLimit.isSynced() &&
+                finalWarpsLimit == IntValue.getNonSynced(oldWarpsLimit, IslandUpgradeConstants.SYNCED_VALUE)) {
+            return;
         }
 
-        plugin.getMenus().refreshGlobalWarps();
-
-        if (warpCategory != null)
-            plugin.getMenus().refreshWarps(warpCategory);
+        IslandsDatabaseBridge.saveWarpsLimit(this);
     }
 
-    @Override
-    public Map<String, IslandWarp> getIslandWarps() {
-        return Collections.unmodifiableMap(warpsByName);
-    }
+    /*
+     *  Ratings related methods
+     */
 
     @Override
     public Rating getRating(SuperiorPlayer superiorPlayer) {
@@ -3965,113 +4672,130 @@ public class SIsland implements Island {
     @Override
     public boolean hasSettingsEnabled(IslandFlag settings) {
         Preconditions.checkNotNull(settings, "settings parameter cannot be null.");
-        return islandFlags.getOrDefault(settings, (byte) (DEFAULT_FLAGS_CACHE.contains(settings) ? 1 : 0)) == 1;
+
+        return this.islandFlags.getOrDefault(settings, (byte) (DEFAULT_FLAGS_CACHE.contains(settings) ? 1 : 0)) == 1;
     }
 
     @Override
     public Map<IslandFlag, Byte> getAllSettings() {
-        return Collections.unmodifiableMap(islandFlags);
+        return Collections.unmodifiableMap(this.islandFlags);
     }
 
     @Override
     public void enableSettings(IslandFlag settings) {
         Preconditions.checkNotNull(settings, "settings parameter cannot be null.");
 
-        Log.debug(Debug.ENABLE_ISLAND_FLAG, owner.getName(), settings.getName());
+        Log.debug(Debug.ENABLE_ISLAND_FLAG, this.owner.getName(), settings.getName());
 
-        Byte oldStatus = islandFlags.put(settings, (byte) 1);
+        Byte oldStatus = this.islandFlags.put(settings, (byte) 1);
 
-        if (Objects.equals(oldStatus, 1))
+        if (Objects.equals(oldStatus, (byte) 1)) {
             return;
+        }
 
         boolean disableTime = false;
         boolean disableWeather = false;
 
-        //Updating times / weather if necessary
-        switch (settings.getName()) {
-            case "ALWAYS_DAY":
-                getAllPlayersInside().forEach(superiorPlayer -> {
-                    Player player = superiorPlayer.asPlayer();
-                    if (player != null)
-                        player.setPlayerTime(0, false);
-                });
-                disableTime = true;
-                break;
-            case "ALWAYS_MIDDLE_DAY":
-                getAllPlayersInside().forEach(superiorPlayer -> {
-                    Player player = superiorPlayer.asPlayer();
-                    if (player != null)
-                        player.setPlayerTime(6000, false);
-                });
-                disableTime = true;
-                break;
-            case "ALWAYS_NIGHT":
-                getAllPlayersInside().forEach(superiorPlayer -> {
-                    Player player = superiorPlayer.asPlayer();
-                    if (player != null)
-                        player.setPlayerTime(14000, false);
-                });
-                disableTime = true;
-                break;
-            case "ALWAYS_MIDDLE_NIGHT":
-                getAllPlayersInside().forEach(superiorPlayer -> {
-                    Player player = superiorPlayer.asPlayer();
-                    if (player != null)
-                        player.setPlayerTime(18000, false);
-                });
-                disableTime = true;
-                break;
-            case "ALWAYS_SHINY":
-                getAllPlayersInside().forEach(superiorPlayer -> {
-                    Player player = superiorPlayer.asPlayer();
-                    if (player != null)
-                        player.setPlayerWeather(WeatherType.CLEAR);
-                });
-                disableWeather = true;
-                break;
-            case "ALWAYS_RAIN":
-                getAllPlayersInside().forEach(superiorPlayer -> {
-                    Player player = superiorPlayer.asPlayer();
-                    if (player != null)
-                        player.setPlayerWeather(WeatherType.DOWNFALL);
-                });
-                disableWeather = true;
-                break;
-            case "PVP":
-                if (plugin.getSettings().isTeleportOnPvPEnable())
-                    getIslandVisitors().forEach(superiorPlayer -> {
-                        superiorPlayer.teleport(plugin.getGrid().getSpawnIsland());
-                        Message.ISLAND_GOT_PVP_ENABLED_WHILE_INSIDE.send(superiorPlayer);
-                    });
-                break;
+        // Updating time or weather if necessary
+        if (settings == IslandFlags.ALWAYS_DAY) {
+            for (SuperiorPlayer superiorPlayer : getAllPlayersInside()) {
+                Player player = superiorPlayer.asPlayer();
+
+                if (player != null) {
+                    player.setPlayerTime(IslandFlags.ALWAYS_DAY_TIME_VALUE, false);
+                }
+            }
+
+            disableTime = true;
+        } else if (settings == IslandFlags.ALWAYS_MIDDLE_DAY) {
+            for (SuperiorPlayer superiorPlayer : getAllPlayersInside()) {
+                Player player = superiorPlayer.asPlayer();
+
+                if (player != null) {
+                    player.setPlayerTime(IslandFlags.ALWAYS_MIDDLE_DAY_TIME_VALUE, false);
+                }
+            }
+
+            disableTime = true;
+        } else if (settings == IslandFlags.ALWAYS_NIGHT) {
+            for (SuperiorPlayer superiorPlayer : getAllPlayersInside()) {
+                Player player = superiorPlayer.asPlayer();
+
+                if (player != null) {
+                    player.setPlayerTime(IslandFlags.ALWAYS_NIGHT_TIME_VALUE, false);
+                }
+            }
+
+            disableTime = true;
+        } else if (settings == IslandFlags.ALWAYS_MIDDLE_NIGHT) {
+            for (SuperiorPlayer superiorPlayer : getAllPlayersInside()) {
+                Player player = superiorPlayer.asPlayer();
+
+                if (player != null) {
+                    player.setPlayerTime(IslandFlags.ALWAYS_MIDDLE_NIGHT_TIME_VALUE, false);
+                }
+            }
+
+            disableTime = true;
+        } else if (settings == IslandFlags.ALWAYS_SHINY) {
+            for (SuperiorPlayer superiorPlayer : getAllPlayersInside()) {
+                Player player = superiorPlayer.asPlayer();
+
+                if (player != null) {
+                    player.setPlayerWeather(WeatherType.CLEAR);
+                }
+            }
+
+            disableWeather = true;
+        } else if (settings == IslandFlags.ALWAYS_RAIN) {
+            for (SuperiorPlayer superiorPlayer : getAllPlayersInside()) {
+                Player player = superiorPlayer.asPlayer();
+
+                if (player != null) {
+                    player.setPlayerWeather(WeatherType.DOWNFALL);
+                }
+            }
+
+            disableWeather = true;
+        } else if (settings == IslandFlags.PVP) {
+            if (plugin.getSettings().isTeleportOnPvPEnable()) {
+                for (SuperiorPlayer superiorPlayer : getIslandVisitors()) {
+                    superiorPlayer.teleport(plugin.getGrid().getSpawnIsland());
+                    Message.ISLAND_GOT_PVP_ENABLED_WHILE_INSIDE.send(superiorPlayer);
+                }
+            }
         }
 
+        // Only one island flag that change the time can be enabled at a time.
         if (disableTime) {
-            if (settings != IslandFlags.ALWAYS_DAY && islandFlags.remove(IslandFlags.ALWAYS_DAY) != null)
+            if (settings != IslandFlags.ALWAYS_DAY && this.islandFlags.remove(IslandFlags.ALWAYS_DAY) != null) {
                 IslandsDatabaseBridge.removeIslandFlag(this, IslandFlags.ALWAYS_DAY);
-            if (settings != IslandFlags.ALWAYS_MIDDLE_DAY && islandFlags.remove(IslandFlags.ALWAYS_MIDDLE_DAY) != null)
+            }
+            if (settings != IslandFlags.ALWAYS_MIDDLE_DAY && this.islandFlags.remove(IslandFlags.ALWAYS_MIDDLE_DAY) != null) {
                 IslandsDatabaseBridge.removeIslandFlag(this, IslandFlags.ALWAYS_MIDDLE_DAY);
-            if (settings != IslandFlags.ALWAYS_NIGHT && islandFlags.remove(IslandFlags.ALWAYS_NIGHT) != null)
+            }
+            if (settings != IslandFlags.ALWAYS_NIGHT && this.islandFlags.remove(IslandFlags.ALWAYS_NIGHT) != null) {
                 IslandsDatabaseBridge.removeIslandFlag(this, IslandFlags.ALWAYS_NIGHT);
-            if (settings != IslandFlags.ALWAYS_MIDDLE_NIGHT && islandFlags.remove(IslandFlags.ALWAYS_MIDDLE_NIGHT) != null)
+            }
+            if (settings != IslandFlags.ALWAYS_MIDDLE_NIGHT && this.islandFlags.remove(IslandFlags.ALWAYS_MIDDLE_NIGHT) != null) {
                 IslandsDatabaseBridge.removeIslandFlag(this, IslandFlags.ALWAYS_MIDDLE_NIGHT);
+            }
         }
 
+        // Only one island flag that change the weather can be enabled at a time.
         if (disableWeather) {
-            if (settings != IslandFlags.ALWAYS_RAIN && islandFlags.remove(IslandFlags.ALWAYS_RAIN) != null)
+            if (settings != IslandFlags.ALWAYS_RAIN && this.islandFlags.remove(IslandFlags.ALWAYS_RAIN) != null) {
                 IslandsDatabaseBridge.removeIslandFlag(this, IslandFlags.ALWAYS_RAIN);
-            if (settings != IslandFlags.ALWAYS_SHINY && islandFlags.remove(IslandFlags.ALWAYS_SHINY) != null)
+            }
+            if (settings != IslandFlags.ALWAYS_SHINY && this.islandFlags.remove(IslandFlags.ALWAYS_SHINY) != null) {
                 IslandsDatabaseBridge.removeIslandFlag(this, IslandFlags.ALWAYS_SHINY);
+            }
         }
 
         IslandsDatabaseBridge.saveIslandFlag(this, settings, 1);
 
         plugin.getMenus().refreshSettings(this);
     }
-
-    /*
-     *  Ratings related methods
-     */
 
     @Override
     public void disableSettings(IslandFlag settings) {
@@ -4081,28 +4805,27 @@ public class SIsland implements Island {
 
         Byte oldStatus = islandFlags.put(settings, (byte) 0);
 
-        if (Objects.equals(oldStatus, 0))
+        if (Objects.equals(oldStatus, (byte) 0)) {
             return;
+        }
 
-        switch (settings.getName()) {
-            case "ALWAYS_DAY":
-            case "ALWAYS_MIDDLE_DAY":
-            case "ALWAYS_NIGHT":
-            case "ALWAYS_MIDDLE_NIGHT":
-                getAllPlayersInside().forEach(superiorPlayer -> {
-                    Player player = superiorPlayer.asPlayer();
-                    if (player != null)
-                        player.resetPlayerTime();
-                });
-                break;
-            case "ALWAYS_RAIN":
-            case "ALWAYS_SHINY":
-                getAllPlayersInside().forEach(superiorPlayer -> {
-                    Player player = superiorPlayer.asPlayer();
-                    if (player != null)
-                        player.resetPlayerWeather();
-                });
-                break;
+        if (settings == IslandFlags.ALWAYS_DAY || settings == IslandFlags.ALWAYS_MIDDLE_DAY
+                || settings == IslandFlags.ALWAYS_NIGHT || settings == IslandFlags.ALWAYS_MIDDLE_NIGHT) {
+            for (SuperiorPlayer superiorPlayer : getAllPlayersInside()) {
+                Player player = superiorPlayer.asPlayer();
+
+                if (player != null) {
+                    player.resetPlayerTime();
+                }
+            }
+        } else if (settings == IslandFlags.ALWAYS_RAIN || settings == IslandFlags.ALWAYS_SHINY) {
+            for (SuperiorPlayer superiorPlayer : getAllPlayersInside()) {
+                Player player = superiorPlayer.asPlayer();
+
+                if (player != null) {
+                    player.resetPlayerWeather();
+                }
+            }
         }
 
         IslandsDatabaseBridge.saveIslandFlag(this, settings, 0);
@@ -4112,53 +4835,55 @@ public class SIsland implements Island {
 
     @Override
     public void resetSettings() {
-        Log.debug(Debug.RESET_ISLAND_FLAGS, owner.getName());
+        Log.debug(Debug.RESET_ISLAND_FLAGS, this.owner.getName());
 
-        if (islandFlags.isEmpty())
+        if (this.islandFlags.isEmpty()) {
             return;
+        }
 
-        islandFlags.clear();
+        this.islandFlags.clear();
 
         Long time = null;
-        WeatherType weather = null;
+        WeatherType weatherType = null;
         boolean enablePvP = false;
 
-        for (String islandFlag : plugin.getSettings().getDefaultSettings()) {
-            switch (islandFlag) {
-                case "ALWAYS_DAY":
-                    time = 0L;
-                    break;
-                case "ALWAYS_MIDDLE_DAY":
-                    time = 6000L;
-                    break;
-                case "ALWAYS_NIGHT":
-                    time = 14000L;
-                    break;
-                case "ALWAYS_MIDDLE_NIGHT":
-                    time = 18000L;
-                    break;
-                case "ALWAYS_SHINY":
-                    weather = WeatherType.CLEAR;
-                    break;
-                case "ALWAYS_RAIN":
-                    weather = WeatherType.DOWNFALL;
-                    break;
-                case "PVP":
-                    enablePvP = true;
-                    break;
-            }
+        if (DEFAULT_FLAGS_CACHE.contains(IslandFlags.ALWAYS_DAY)) {
+            time = IslandFlags.ALWAYS_DAY_TIME_VALUE;
+        } else if (DEFAULT_FLAGS_CACHE.contains(IslandFlags.ALWAYS_MIDDLE_DAY)) {
+            time = IslandFlags.ALWAYS_MIDDLE_DAY_TIME_VALUE;
+        } else if (DEFAULT_FLAGS_CACHE.contains(IslandFlags.ALWAYS_NIGHT)) {
+            time = IslandFlags.ALWAYS_NIGHT_TIME_VALUE;
+        } else if (DEFAULT_FLAGS_CACHE.contains(IslandFlags.ALWAYS_MIDDLE_NIGHT)) {
+            time = IslandFlags.ALWAYS_MIDDLE_NIGHT_TIME_VALUE;
+        }
+
+        if (DEFAULT_FLAGS_CACHE.contains(IslandFlags.ALWAYS_SHINY)) {
+            weatherType = WeatherType.CLEAR;
+        } else if (DEFAULT_FLAGS_CACHE.contains(IslandFlags.ALWAYS_RAIN)) {
+            weatherType = WeatherType.DOWNFALL;
+        }
+
+        if (DEFAULT_FLAGS_CACHE.contains(IslandFlags.PVP)) {
+            enablePvP = true;
         }
 
         boolean teleportOnPvPEnable = plugin.getSettings().isTeleportOnPvPEnable();
 
         for (SuperiorPlayer superiorPlayer : getAllPlayersInside()) {
             Player player = superiorPlayer.asPlayer();
-            if (player != null) {
-                if (time == null) player.resetPlayerTime();
-                else player.setPlayerTime(time, false);
 
-                if (weather == null) player.resetPlayerWeather();
-                else player.setPlayerWeather(weather);
+            if (player != null) {
+                if (time == null) {
+                    player.resetPlayerTime();
+                } else {
+                    player.setPlayerTime(time, false);
+                }
+
+                if (weatherType == null) {
+                    player.resetPlayerWeather();
+                } else {
+                    player.setPlayerWeather(weatherType);
+                }
 
                 if (enablePvP && teleportOnPvPEnable && isVisitor(superiorPlayer, false)) {
                     superiorPlayer.teleport(plugin.getGrid().getSpawnIsland());
@@ -4172,112 +4897,160 @@ public class SIsland implements Island {
         plugin.getMenus().refreshSettings(this);
     }
 
-    @Override
-    public void setGeneratorPercentage(Key key, int percentage, Dimension dimension) {
-        setGeneratorPercentage(key, percentage, dimension, null, false);
-    }
+    /*
+     *  Generator related methods
+     */
 
+    @Deprecated
     @Override
-    public boolean setGeneratorPercentage(Key key, int percentage, Dimension dimension,
-                                          @Nullable SuperiorPlayer caller, boolean callEvent) {
-        Preconditions.checkNotNull(key, "key parameter cannot be null.");
+    public Map<String, Integer> getGeneratorAmounts(Dimension dimension) {
         Preconditions.checkNotNull(dimension, "dimension parameter cannot be null.");
 
-        Log.debug(Debug.SET_GENERATOR_PERCENTAGE, owner.getName(), key, percentage, dimension.getName(), caller, callEvent);
+        KeyMap<IntValue> dimensionGeneratorAmounts = this.generatorAmounts.readAndGet(dimension, EnumerateMap::get);
 
-        KeyMap<IntValue> worldGeneratorRates = this.cobbleGeneratorValues.writeAndGet(cobbleGeneratorValues ->
-                cobbleGeneratorValues.computeIfAbsent(dimension, e -> KeyMaps.createConcurrentHashMap(KeyIndicator.MATERIAL)));
-
-        Preconditions.checkArgument(percentage >= 0 && percentage <= 100, "Percentage must be between 0 and 100 - got " + percentage + ".");
-
-        if (percentage == 0) {
-            if (callEvent && !PluginEventsFactory.callIslandRemoveGeneratorRateEvent(this, caller, key, dimension))
-                return false;
-
-            removeGeneratorAmount(key, dimension);
-        } else if (percentage == 100) {
-            KeyMap<IntValue> cobbleGeneratorValuesOriginal = KeyMaps.createConcurrentHashMap(KeyIndicator.MATERIAL);
-            cobbleGeneratorValuesOriginal.putAll(worldGeneratorRates);
-            worldGeneratorRates.clear();
-
-            int generatorRate = 1;
-
-            if (callEvent) {
-                PluginEvent<PluginEventArgs.IslandChangeGeneratorRate> event =
-                        PluginEventsFactory.callIslandChangeGeneratorRateEvent(this, caller, key, dimension, generatorRate);
-                if (event.isCancelled()) {
-                    // Restore the original values
-                    worldGeneratorRates.putAll(cobbleGeneratorValuesOriginal);
-                    return false;
-                }
-                generatorRate = event.getArgs().generatorRate;
-            }
-
-            setGeneratorAmount(key, generatorRate, dimension);
-        } else {
-            //Removing the key from the generator
-            removeGeneratorAmount(key, dimension);
-
-            int totalAmount = getGeneratorTotalAmount(dimension);
-            double realPercentage = percentage / 100D;
-            double amount = (realPercentage * totalAmount) / (1 - realPercentage);
-            if (amount < 1) {
-                worldGeneratorRates.entrySet().forEach(entry -> {
-                    int newAmount = entry.getValue().get() * 10;
-                    if (entry.getValue().isSynced()) {
-                        entry.setValue(IntValue.syncedFixed(newAmount));
-                    } else {
-                        entry.setValue(IntValue.fixed(newAmount));
-                    }
-                });
-                amount *= 10;
-            }
-
-            PluginEvent<PluginEventArgs.IslandChangeGeneratorRate> event =
-                    PluginEventsFactory.callIslandChangeGeneratorRateEvent(this, caller, key, dimension, (int) Math.round(amount));
-
-            if (event.isCancelled())
-                return false;
-
-            setGeneratorAmount(key, event.getArgs().generatorRate, dimension);
+        if (dimensionGeneratorAmounts == null) {
+            return Collections.emptyMap();
         }
 
-        return true;
+        Map<String, Integer> generatorAmountsBuilder = new HashMap<>();
+
+        dimensionGeneratorAmounts.forEach((key, amountValue) ->
+                generatorAmountsBuilder.put(key.toString(), amountValue.get()));
+
+        return generatorAmountsBuilder.isEmpty() ? Collections.emptyMap() : Collections.unmodifiableMap(generatorAmountsBuilder);
     }
 
     @Override
-    public int getGeneratorPercentage(Key key, Dimension dimension) {
+    public Map<Key, Integer> getGeneratorAmountsAsKeys(Dimension dimension) {
+        Preconditions.checkNotNull(dimension, "dimension parameter cannot be null.");
+
+        KeyMap<IntValue> dimensionGeneratorAmounts = this.generatorAmounts.readAndGet(dimension, EnumerateMap::get);
+
+        if (dimensionGeneratorAmounts == null) {
+            return Collections.emptyMap();
+        }
+
+        KeyMap<Integer> generatorAmountsBuilder = KeyMap.createKeyMap();
+
+        dimensionGeneratorAmounts.forEach((key, amountValue) ->
+                generatorAmountsBuilder.put(key, amountValue.get()));
+
+        return generatorAmountsBuilder.isEmpty() ? Collections.emptyMap() : Collections.unmodifiableMap(generatorAmountsBuilder);
+    }
+
+    @Override
+    public Map<Key, Integer> getCustomGeneratorAmounts(Dimension dimension) {
+        Preconditions.checkNotNull(dimension, "dimension parameter cannot be null.");
+
+        KeyMap<IntValue> dimensionGeneratorAmounts = this.generatorAmounts.readAndGet(dimension, EnumerateMap::get);
+
+        if (dimensionGeneratorAmounts == null) {
+            return Collections.emptyMap();
+        }
+
+        Map<Key, Integer> generatorAmountsBuilder = KeyMap.createKeyMap();
+
+        dimensionGeneratorAmounts.forEach((key, amountValue) -> {
+            if (!amountValue.isSynced()) {
+                generatorAmountsBuilder.put(key, amountValue.get());
+            }
+        });
+
+        return generatorAmountsBuilder.isEmpty() ? Collections.emptyMap() : Collections.unmodifiableMap(generatorAmountsBuilder);
+    }
+
+    @Override
+    public int getGeneratorTotalAmount(Dimension dimension) {
+        int totalAmount = 0;
+
+        for (int amount : getGeneratorAmountsAsKeys(dimension).values()) {
+            totalAmount += amount;
+        }
+
+        return totalAmount;
+    }
+
+    @Override
+    public int getGeneratorAmount(Key key, Dimension dimension) {
         Preconditions.checkNotNull(key, "key parameter cannot be null.");
         Preconditions.checkNotNull(dimension, "dimension parameter cannot be null.");
 
-        int totalAmount = getGeneratorTotalAmount(dimension);
-        return totalAmount == 0 ? 0 : (getGeneratorAmount(key, dimension) * 100) / totalAmount;
+        KeyMap<IntValue> dimensionGeneratorAmounts = this.generatorAmounts.readAndGet(dimension, EnumerateMap::get);
+
+        if (dimensionGeneratorAmounts == null) {
+            return 0;
+        }
+
+        IntValue generatorAmount = dimensionGeneratorAmounts.get(key);
+
+        return generatorAmount == null ? 0 : generatorAmount.get();
     }
 
     @Override
-    public Map<String, Integer> getGeneratorPercentages(Dimension dimension) {
+    public int getGeneratorAmountRaw(Key key, Dimension dimension) {
+        Preconditions.checkNotNull(key, "key parameter cannot be null.");
         Preconditions.checkNotNull(dimension, "dimension parameter cannot be null.");
-        return getGeneratorAmounts(dimension).keySet().stream().collect(Collectors.toMap(key -> key,
-                key -> getGeneratorAmount(Keys.ofMaterialAndData(key), dimension)));
+
+        KeyMap<IntValue> dimensionGeneratorAmounts = this.generatorAmounts.readAndGet(dimension, EnumerateMap::get);
+
+        if (dimensionGeneratorAmounts == null) {
+            return IslandUpgradeConstants.SYNCED_VALUE;
+        }
+
+        return IntValue.getNonSynced(dimensionGeneratorAmounts.get(key), IslandUpgradeConstants.SYNCED_VALUE);
+    }
+
+    @Override
+    public int getExactGeneratorAmount(Key key, Dimension dimension) {
+        Preconditions.checkNotNull(key, "key parameter cannot be null.");
+        Preconditions.checkNotNull(dimension, "dimension parameter cannot be null.");
+
+        KeyMap<IntValue> dimensionGeneratorAmounts = this.generatorAmounts.readAndGet(dimension, EnumerateMap::get);
+
+        if (dimensionGeneratorAmounts == null) {
+            return 0;
+        }
+
+        IntValue generatorAmount = dimensionGeneratorAmounts.getRaw(key, null);
+
+        return generatorAmount == null ? 0 : generatorAmount.get();
+    }
+
+    @Override
+    public int getExactGeneratorAmountRaw(Key key, Dimension dimension) {
+        Preconditions.checkNotNull(key, "key parameter cannot be null.");
+        Preconditions.checkNotNull(dimension, "dimension parameter cannot be null.");
+
+        KeyMap<IntValue> dimensionGeneratorAmounts = this.generatorAmounts.readAndGet(dimension, EnumerateMap::get);
+
+        if (dimensionGeneratorAmounts == null) {
+            return IslandUpgradeConstants.SYNCED_VALUE;
+        }
+
+        return IntValue.getNonSynced(dimensionGeneratorAmounts.getRaw(key, null), IslandUpgradeConstants.SYNCED_VALUE);
     }
 
     @Override
     public void setGeneratorAmount(Key key, @Size int amount, Dimension dimension) {
         Preconditions.checkNotNull(key, "key parameter cannot be null.");
         Preconditions.checkNotNull(dimension, "dimension parameter cannot be null.");
-        Preconditions.checkArgument(amount >= 0, "amount parameter must be non-negative.");
 
-        Log.debug(Debug.SET_GENERATOR_RATE, owner.getName(), key, amount, dimension);
+        int finalGeneratorAmount = Math.max(0, amount);
 
-        KeyMap<IntValue> worldGeneratorRates = this.cobbleGeneratorValues.writeAndGet(cobbleGeneratorValues ->
-                cobbleGeneratorValues.computeIfAbsent(dimension, e -> KeyMaps.createConcurrentHashMap(KeyIndicator.MATERIAL)));
+        Log.debug(Debug.SET_GENERATOR_RATE, owner.getName(), key, finalGeneratorAmount, dimension);
 
-        IntValue oldGeneratorRate = worldGeneratorRates.put(key, IntValue.fixed(amount));
+        KeyMap<IntValue> dimensionGeneratorAmount = this.generatorAmounts.writeAndGet(
+                generatorAmounts -> generatorAmounts.computeIfAbsent(dimension,
+                        unused -> KeyMaps.createConcurrentHashMap(KeyIndicator.MATERIAL)));
 
-        if (amount == IntValue.getNonSynced(oldGeneratorRate, IslandUpgradeConstants.SYNCED_VALUE))
+        IntValue oldGeneratorAmount = dimensionGeneratorAmount.put(key, IntValue.fixed(finalGeneratorAmount));
+
+        if (oldGeneratorAmount != null && !oldGeneratorAmount.isSynced() &&
+                finalGeneratorAmount == IntValue.getNonSynced(oldGeneratorAmount, IslandUpgradeConstants.SYNCED_VALUE)) {
             return;
+        }
 
-        IslandsDatabaseBridge.saveGeneratorRate(this, dimension, key, amount);
+        IslandsDatabaseBridge.saveGeneratorRate(this, dimension, key, finalGeneratorAmount);
     }
 
     @Override
@@ -4287,83 +5060,24 @@ public class SIsland implements Island {
 
         Log.debug(Debug.REMOVE_GENERATOR_RATE, owner.getName(), key, dimension);
 
-        KeyMap<IntValue> worldGeneratorRates = this.cobbleGeneratorValues.readAndGet(
-                cobbleGeneratorValues -> cobbleGeneratorValues.get(dimension));
+        KeyMap<IntValue> dimensionGeneratorAmounts = this.generatorAmounts.readAndGet(dimension, EnumerateMap::get);
 
-        if (worldGeneratorRates == null)
+        if (dimensionGeneratorAmounts == null) {
             return;
-
-        IntValue oldGeneratorRate = worldGeneratorRates.get(key);
-
-        if (oldGeneratorRate == null || oldGeneratorRate.get() <= 0)
-            return;
-
-        if (oldGeneratorRate.isSynced()) {
-            // In case the old rate was upgrade-synced, we want to keep it in DB and cache as a 0 rate.
-            IslandsDatabaseBridge.saveGeneratorRate(this, dimension, key, 0);
-            worldGeneratorRates.put(key, IntValue.fixed(0));
-        } else {
-            IslandsDatabaseBridge.removeGeneratorRate(this, dimension, key);
-            worldGeneratorRates.remove(key);
         }
-    }
 
-    @Override
-    public int getGeneratorAmount(Key key, Dimension dimension) {
-        Preconditions.checkNotNull(key, "key parameter cannot be null.");
-        Preconditions.checkNotNull(dimension, "dimension parameter cannot be null.");
+        IntValue oldGeneratorAmount = dimensionGeneratorAmounts.getRaw(key, null);
 
-        KeyMap<IntValue> worldGeneratorRates = this.cobbleGeneratorValues.readAndGet(
-                cobbleGeneratorValues -> cobbleGeneratorValues.get(dimension));
+        if (oldGeneratorAmount == null || oldGeneratorAmount.isSynced()) {
+            return;
+        }
 
-        if (worldGeneratorRates == null)
-            return 0;
+        dimensionGeneratorAmounts.remove(key);
+        IslandsDatabaseBridge.removeGeneratorRate(this, dimension, key);
 
-        IntValue generatorRate = worldGeneratorRates.get(key);
-        return generatorRate == null ? 0 : generatorRate.get();
-    }
-
-    @Override
-    public int getGeneratorTotalAmount(Dimension dimension) {
-        int totalAmount = 0;
-        for (int amt : getGeneratorAmounts(dimension).values())
-            totalAmount += amt;
-        return totalAmount;
-    }
-
-    @Override
-    public Map<String, Integer> getGeneratorAmounts(Dimension dimension) {
-        KeyMap<IntValue> worldGeneratorRates = this.cobbleGeneratorValues.readAndGet(
-                cobbleGeneratorValues -> cobbleGeneratorValues.get(dimension));
-
-        if (worldGeneratorRates == null)
-            return Collections.emptyMap();
-
-        Map<String, Integer> generatorAmountsResult = new HashMap<>();
-
-        worldGeneratorRates.forEach((blockKey, valueAmount) -> {
-            int amount = valueAmount.get();
-            if (amount > 0) {
-                generatorAmountsResult.put(blockKey.toString(), amount);
-            }
-        });
-
-        return generatorAmountsResult.isEmpty() ? Collections.emptyMap() : Collections.unmodifiableMap(generatorAmountsResult);
-    }
-
-    @Override
-    public Map<Key, Integer> getCustomGeneratorAmounts(Dimension dimension) {
-        Preconditions.checkNotNull(dimension, "dimension parameter cannot be null.");
-
-        KeyMap<IntValue> worldGeneratorRates = this.cobbleGeneratorValues.readAndGet(
-                cobbleGeneratorValues -> cobbleGeneratorValues.get(dimension));
-
-        if (worldGeneratorRates == null)
-            return Collections.emptyMap();
-
-        return Collections.unmodifiableMap(worldGeneratorRates.entrySet().stream()
-                .filter(entry -> !entry.getValue().isSynced())
-                .collect(KeyMap.getCollector(Map.Entry::getKey, entry -> entry.getValue().get())));
+        syncGeneratorAmount(DefaultUpgradeLevel.getInstance(), key, dimension);
+        plugin.getUpgrades().getUpgrades().forEach(upgrade ->
+                syncGeneratorAmount((SUpgradeLevel) getUpgradeLevel(upgrade), key, dimension));
     }
 
     @Override
@@ -4372,11 +5086,235 @@ public class SIsland implements Island {
 
         Log.debug(Debug.CLEAR_GENERATOR_RATES, owner.getName(), dimension.getName());
 
-        KeyMap<IntValue> worldGeneratorRates = this.cobbleGeneratorValues.readAndGet(
-                cobbleGeneratorValues -> cobbleGeneratorValues.get(dimension));
-        if (worldGeneratorRates != null && !worldGeneratorRates.isEmpty()) {
-            worldGeneratorRates.clear();
-            IslandsDatabaseBridge.clearGeneratorRates(this, dimension);
+        KeyMap<IntValue> dimensionGeneratorAmounts = this.generatorAmounts.readAndGet(dimension, EnumerateMap::get);
+
+        if (dimensionGeneratorAmounts == null || dimensionGeneratorAmounts.isEmpty()) {
+            return;
+        }
+
+        List<Key> customGeneratorAmounts = new LinkedList<>();
+
+        dimensionGeneratorAmounts.forEach((key, amountValue) -> {
+            if (!amountValue.isSynced()) {
+                customGeneratorAmounts.add(key);
+            }
+        });
+
+        if (customGeneratorAmounts.isEmpty()) {
+            return;
+        }
+
+        customGeneratorAmounts.forEach(dimensionGeneratorAmounts::remove);
+        IslandsDatabaseBridge.clearGeneratorRates(this, dimension);
+
+        for (Key key : customGeneratorAmounts) {
+            syncGeneratorAmount(DefaultUpgradeLevel.getInstance(), key, dimension);
+            plugin.getUpgrades().getUpgrades().forEach(upgrade ->
+                    syncGeneratorAmount((SUpgradeLevel) getUpgradeLevel(upgrade), key, dimension));
+        }
+    }
+
+    @Deprecated
+    @Override
+    public Map<String, Integer> getGeneratorPercentages(Dimension dimension) {
+        Preconditions.checkNotNull(dimension, "dimension parameter cannot be null.");
+
+        KeyMap<IntValue> dimensionGeneratorAmounts = this.generatorAmounts.readAndGet(dimension, EnumerateMap::get);
+
+        if (dimensionGeneratorAmounts == null) {
+            return Collections.emptyMap();
+        }
+
+        Map<String, Integer> generatorPercentagesBuilder = new HashMap<>();
+
+        dimensionGeneratorAmounts.forEach((key, amountValue) -> {
+            generatorPercentagesBuilder.put(key.toString(), getGeneratorPercentage(key, dimension));
+        });
+
+        return generatorPercentagesBuilder.isEmpty() ? Collections.emptyMap() : Collections.unmodifiableMap(generatorPercentagesBuilder);
+    }
+
+    @Override
+    public Map<Key, Integer> getGeneratorPercentagesAsKeys(Dimension dimension) {
+        Preconditions.checkNotNull(dimension, "dimension parameter cannot be null.");
+
+        KeyMap<IntValue> dimensionGeneratorAmounts = this.generatorAmounts.readAndGet(dimension, EnumerateMap::get);
+
+        if (dimensionGeneratorAmounts == null) {
+            return Collections.emptyMap();
+        }
+
+        Map<Key, Integer> generatorPercentagesBuilder = KeyMap.createKeyMap();
+
+        dimensionGeneratorAmounts.forEach((key, amountValue) -> {
+            generatorPercentagesBuilder.put(key, getGeneratorPercentage(key, dimension));
+        });
+
+        return generatorPercentagesBuilder.isEmpty() ? Collections.emptyMap() : Collections.unmodifiableMap(generatorPercentagesBuilder);
+    }
+
+    @Override
+    public int getGeneratorPercentage(Key key, Dimension dimension) {
+        Preconditions.checkNotNull(key, "key parameter cannot be null.");
+        Preconditions.checkNotNull(dimension, "dimension parameter cannot be null.");
+
+        long generatorTotalAmount = IslandUtils.getGeneratorTotalAmount(getGeneratorAmountsAsKeys(dimension));
+
+        return generatorTotalAmount == 0 ? 0 : (int) ((getGeneratorAmount(key, dimension) * 100L) / generatorTotalAmount);
+    }
+
+    @Override
+    public int getExactGeneratorPercentage(Key key, Dimension dimension) {
+        Preconditions.checkNotNull(key, "key parameter cannot be null.");
+        Preconditions.checkNotNull(dimension, "dimension parameter cannot be null.");
+
+        long generatorTotalAmount = IslandUtils.getGeneratorTotalAmount(getGeneratorAmountsAsKeys(dimension));
+
+        return generatorTotalAmount == 0 ? 0 : (int) ((getExactGeneratorAmount(key, dimension) * 100L) / generatorTotalAmount);
+    }
+
+    @Override
+    public void setGeneratorPercentage(Key key, int percentage, Dimension dimension) {
+        setGeneratorPercentage(key, percentage, dimension, null, false);
+    }
+
+    @Override
+    public boolean setGeneratorPercentage(Key key, int percentage, Dimension dimension,
+                                          @Nullable SuperiorPlayer caller, boolean callEvent) {
+        Preconditions.checkNotNull(key, "key parameter cannot be null.");
+        Preconditions.checkArgument(percentage >= 0 && percentage <= 100,
+                "Percentage must be between 0 and 100 - got " + percentage + ".");
+        Preconditions.checkNotNull(dimension, "dimension parameter cannot be null.");
+
+        Log.debug(Debug.SET_GENERATOR_PERCENTAGE, owner.getName(), key, percentage, dimension.getName(), caller, callEvent);
+
+        if (percentage == 0) {
+            // There is nothing to remove if the key is not in the generator, or if its amount is already 0.
+            if (getExactGeneratorAmount(key, dimension) <= 0) {
+                return true;
+            }
+
+            if (callEvent && !PluginEventsFactory.callIslandRemoveGeneratorRateEvent(this, caller, key, dimension)) {
+                return false;
+            }
+
+            zeroGeneratorAmount(key, dimension);
+        } else {
+            // The new amounts are only calculated here, and applied after the event is called.
+            KeyMap<Long> otherGeneratorAmounts = KeyMaps.createHashMap(KeyIndicator.MATERIAL);
+            long otherTotalAmount = 0;
+
+            for (Map.Entry<Key, Integer> entry : getGeneratorAmountsAsKeys(dimension).entrySet()) {
+                if (entry.getValue() > 0 && !entry.getKey().equals(key)) {
+                    otherGeneratorAmounts.put(entry.getKey(), (long) entry.getValue());
+                    otherTotalAmount += entry.getValue();
+                }
+            }
+
+            if (otherTotalAmount == 0) {
+                // There are no other blocks, so the rest of the percentage is given to the default block of the generator.
+                Key defaultBlock = GeneratorType.fromDimension(dimension).getDefaultBlock();
+                if (defaultBlock != null && !defaultBlock.equals(key)) {
+                    otherGeneratorAmounts.put(defaultBlock, 1L);
+                    otherTotalAmount = 1;
+                }
+            }
+
+            KeyMap<Long> newDimensionGeneratorAmounts = KeyMaps.createHashMap(KeyIndicator.MATERIAL);
+            long amount = 1;
+
+            if (otherTotalAmount > 0) {
+                // The exact amounts: the key gets the total amount of the other blocks multiplied by the percentage,
+                // and the other blocks are multiplied by the rest of the percentage.
+                long multiplier = 100 - percentage;
+                amount = otherTotalAmount * percentage;
+                otherGeneratorAmounts.forEach((blockKey, value) -> newDimensionGeneratorAmounts.put(blockKey, value * multiplier));
+
+                long greatestCommonDivisor = getGreatestCommonDivisor(amount, newDimensionGeneratorAmounts);
+
+                long newTotalAmount = amount;
+                for (long value : newDimensionGeneratorAmounts.values()) {
+                    newTotalAmount += value;
+                }
+
+                if (newTotalAmount / greatestCommonDivisor > MAX_GENERATOR_TOTAL_AMOUNT) {
+                    // The exact amounts need a total that is too big, so the key gets its percentage of the max total,
+                    // and the other blocks share the rest of it.
+                    amount = MAX_GENERATOR_TOTAL_AMOUNT * percentage / 100;
+                    shareAmount(otherGeneratorAmounts, otherTotalAmount, MAX_GENERATOR_TOTAL_AMOUNT - amount,
+                            newDimensionGeneratorAmounts);
+                    greatestCommonDivisor = getGreatestCommonDivisor(amount, newDimensionGeneratorAmounts);
+                }
+
+                // Dividing by the greatest common divisor keeps the total amount as small as possible.
+                final long finalGreatestCommonDivisor = greatestCommonDivisor;
+                newDimensionGeneratorAmounts.replaceAll((blockKey, value) -> value / finalGreatestCommonDivisor);
+                amount /= greatestCommonDivisor;
+            }
+
+            int generatorRate = (int) amount;
+
+            if (callEvent) {
+                PluginEvent<PluginEventArgs.IslandChangeGeneratorRate> event =
+                        PluginEventsFactory.callIslandChangeGeneratorRateEvent(this, caller, key, dimension, generatorRate);
+
+                if (event.isCancelled()) {
+                    return false;
+                }
+
+                generatorRate = event.getArgs().generatorRate;
+            }
+
+            newDimensionGeneratorAmounts.forEach((blockKey, value) -> {
+                int newAmount = value.intValue();
+                if (newAmount == 0) {
+                    zeroGeneratorAmount(blockKey, dimension);
+                } else if (getExactGeneratorAmount(blockKey, dimension) != newAmount) {
+                    setGeneratorAmount(blockKey, newAmount, dimension);
+                }
+            });
+
+            setGeneratorAmount(key, generatorRate, dimension);
+        }
+
+        return true;
+    }
+
+    private static long getGreatestCommonDivisor(long a, long b) {
+        return b == 0 ? a : getGreatestCommonDivisor(b, a % b);
+    }
+
+    private static long getGreatestCommonDivisor(long amount, Map<Key, Long> amounts) {
+        long greatestCommonDivisor = amount;
+        for (long value : amounts.values()) {
+            greatestCommonDivisor = getGreatestCommonDivisor(greatestCommonDivisor, value);
+        }
+        return greatestCommonDivisor;
+    }
+
+    // Shares the new total between the blocks by their amounts. Every block gets its share rounded down, and the
+    // amount that is left is given to the blocks with the biggest remainders, so the shares add up to the new total.
+    private static void shareAmount(Map<Key, Long> amounts, long totalAmount, long newTotalAmount,
+                                    Map<Key, Long> sharedAmounts) {
+        List<Map.Entry<Key, Long>> sortedAmounts = new ArrayList<>(amounts.entrySet());
+        sortedAmounts.sort((first, second) -> {
+            int compare = Long.compare(second.getValue() * newTotalAmount % totalAmount,
+                    first.getValue() * newTotalAmount % totalAmount);
+            if (compare == 0)
+                compare = Long.compare(second.getValue(), first.getValue());
+            return compare != 0 ? compare : first.getKey().toString().compareTo(second.getKey().toString());
+        });
+
+        long leftAmount = newTotalAmount;
+
+        for (Map.Entry<Key, Long> entry : sortedAmounts) {
+            long sharedAmount = entry.getValue() * newTotalAmount / totalAmount;
+            sharedAmounts.put(entry.getKey(), sharedAmount);
+            leftAmount -= sharedAmount;
+        }
+
+        for (int i = 0; i < leftAmount; ++i) {
+            sharedAmounts.merge(sortedAmounts.get(i).getKey(), 1L, Long::sum);
         }
     }
 
@@ -4398,28 +5336,31 @@ public class SIsland implements Island {
 
         Log.debug(Debug.GENERATE_BLOCK, owner.getName(), location, dimension.getName(), optimizeDefaultBlock);
 
-        int totalGeneratorAmounts = getGeneratorTotalAmount(dimension);
+        // Calculating the total from the same map, instead of calling getGeneratorTotalAmount which builds it again.
+        Map<Key, Integer> dimensionGeneratorAmounts = getGeneratorAmountsAsKeys(dimension);
 
-        if (totalGeneratorAmounts == 0) {
+        long generatorTotalAmount = IslandUtils.getGeneratorTotalAmount(dimensionGeneratorAmounts);
+
+        if (generatorTotalAmount == 0) {
             Log.debugResult(Debug.GENERATE_BLOCK, "Return No Generator Rates", "null");
             return null;
         }
-
-        Map<String, Integer> generatorAmounts = getGeneratorAmounts(dimension);
 
         GeneratorType generatorType = GeneratorType.fromDimension(dimension);
         Key defaultBlockKey = generatorType.getDefaultBlock();
         Key newStateKey = defaultBlockKey;
 
-        if (totalGeneratorAmounts == 1) {
-            newStateKey = Keys.ofMaterialAndData(generatorAmounts.keySet().iterator().next());
+        if (dimensionGeneratorAmounts.size() == 1 && dimensionGeneratorAmounts.values().iterator().next() > 0) {
+            newStateKey = dimensionGeneratorAmounts.keySet().iterator().next();
         } else {
-            int generatedIndex = ThreadLocalRandom.current().nextInt(totalGeneratorAmounts);
-            int currentIndex = 0;
-            for (Map.Entry<String, Integer> entry : generatorAmounts.entrySet()) {
+            long generatedIndex = ThreadLocalRandom.current().nextLong(generatorTotalAmount);
+            long currentIndex = 0;
+
+            for (Map.Entry<Key, Integer> entry : dimensionGeneratorAmounts.entrySet()) {
                 currentIndex += entry.getValue();
+
                 if (generatedIndex < currentIndex) {
-                    newStateKey = Keys.ofMaterialAndData(entry.getKey());
+                    newStateKey = entry.getKey();
                     break;
                 }
             }
@@ -4466,6 +5407,10 @@ public class SIsland implements Island {
 
         return generatedBlock;
     }
+
+    /*
+     * Schematics related methods
+     */
 
     @Override
     public boolean wasSchematicGenerated(Dimension dimension) {
@@ -4526,6 +5471,9 @@ public class SIsland implements Island {
 
     @Override
     public void setChestRows(int index, int rows) {
+        Preconditions.checkArgument(index >= 0, "index parameter cannot be negative.");
+        Preconditions.checkArgument(rows >= 1 && rows <= 6, "rows parameter must be between 1 and 6.");
+
         IslandChest[] islandChests = this.islandChests.get();
         int oldSize = islandChests.length;
 
@@ -4542,12 +5490,39 @@ public class SIsland implements Island {
 
         IslandChest islandChest = islandChests[index];
 
-        if (!updatedIslandChests && islandChest.getRows() == rows)
+        if (!updatedIslandChests && islandChest.getRows() == rows) {
             return;
+        }
 
         islandChests[index].setRows(rows);
 
         IslandsDatabaseBridge.markIslandChestsToBeSaved(this, islandChests[index]);
+    }
+
+    @Override
+    public void updateChests() {
+        IslandChest[] islandChests = this.islandChests.get();
+
+        for (IslandChest islandChest : islandChests) {
+            islandChest.updateTitle();
+        }
+
+        int defaultPages = plugin.getSettings().getIslandChests().getDefaultPages();
+        if (islandChests.length >= defaultPages) {
+            return;
+        }
+
+        IslandChest[] newIslandChests = Arrays.copyOf(islandChests, defaultPages);
+
+        for (int index = islandChests.length; index < defaultPages; index++) {
+            IslandChest islandChest = new SIslandChest(this, index);
+            islandChest.setRows(plugin.getSettings().getIslandChests().getDefaultSize());
+            newIslandChests[index] = islandChest;
+        }
+
+        this.islandChests.set(newIslandChests);
+
+        plugin.getMenus().refreshIslandChest(this);
     }
 
     private void calcIslandWorthInternal(@Nullable SuperiorPlayer asker, @Nullable Runnable callback) {
@@ -4618,18 +5593,57 @@ public class SIsland implements Island {
         return this.giveInterestFailed;
     }
 
-    private void applyEffectsNoUpgradeCheck(SuperiorPlayer superiorPlayer) {
-        Player player = superiorPlayer.asPlayer();
-        if (player != null) {
-            getPotionEffects().forEach((potionEffectType, level) -> player.addPotionEffect(
-                    new PotionEffect(potionEffectType, Integer.MAX_VALUE, level - 1), true));
+    private void addPotionEffect(@Nullable Player player, PotionEffectType potionEffectType) {
+        if (player == null) {
+            return;
         }
+
+        IntValue effectLevel = this.effectLevels.get(potionEffectType);
+
+        if (effectLevel == null || effectLevel.get() < 1) {
+            return;
+        }
+
+        player.addPotionEffect(new PotionEffect(potionEffectType, Integer.MAX_VALUE, effectLevel.get() - 1), true);
     }
 
-    private void removeEffectsNoUpgradeCheck(SuperiorPlayer superiorPlayer) {
+    private void removePotionEffect(@Nullable Player player, PotionEffectType potionEffectType) {
+        if (player == null) {
+            return;
+        }
+
+        player.removePotionEffect(potionEffectType);
+    }
+
+    private void addPotionEffects(SuperiorPlayer superiorPlayer) {
         Player player = superiorPlayer.asPlayer();
-        if (player != null)
-            getPotionEffects().keySet().forEach(player::removePotionEffect);
+
+        if (player == null) {
+            return;
+        }
+
+        this.effectLevels.forEach((potionEffectType, levelValue) -> {
+            int level = levelValue.get();
+
+            if (level > 0) {
+                player.addPotionEffect(new PotionEffect(potionEffectType, Integer.MAX_VALUE, level - 1), true);
+            }
+        });
+    }
+
+    private void removePotionEffects(SuperiorPlayer superiorPlayer) {
+        Player player = superiorPlayer.asPlayer();
+
+        if (player == null) {
+            return;
+        }
+
+        // A level of 0 doesn't give the effect, so a potion effect of that type is the player's own.
+        this.effectLevels.forEach((potionEffectType, levelValue) -> {
+            if (levelValue.get() > 0) {
+                player.removePotionEffect(potionEffectType);
+            }
+        });
     }
 
     private WarpCategory loadWarpCategory(String name, int slot, @Nullable ItemStack icon) {
@@ -4638,12 +5652,12 @@ public class SIsland implements Island {
         return warpCategory;
     }
 
-    public IslandWarp loadIslandWarp(String name, WorldInfo worldInfo, WorldPosition worldPosition, @Nullable WarpCategory warpCategory,
+    public IslandWarp loadIslandWarp(String name, String worldName, WorldPosition worldPosition, @Nullable WarpCategory warpCategory,
                                      boolean isPrivate, @Nullable ItemStack icon) {
         if (warpCategory == null)
             warpCategory = warpCategories.values().stream().findFirst().orElseGet(() -> createWarpCategory("Default Category"));
 
-        IslandWarp islandWarp = new SIslandWarp(name, worldInfo, worldPosition, warpCategory, isPrivate, icon);
+        IslandWarp islandWarp = new SIslandWarp(name, worldName, worldPosition, warpCategory, isPrivate, icon);
 
         islandWarp.getCategory().getWarps().add(islandWarp);
 
@@ -4655,9 +5669,32 @@ public class SIsland implements Island {
         warpsByName.put(warpName, islandWarp);
 
         this.warpsByLocation.write(warpsByLocation ->
-                warpsByLocation.put(LazyWorldLocation.of(worldInfo, worldPosition), islandWarp));
+                addWarpLocation(warpsByLocation, LazyWorldLocation.of(worldName, worldPosition), islandWarp));
 
         return islandWarp;
+    }
+
+    private static void addWarpLocation(Location2ObjectMap<LinkedList<IslandWarp>> warpsByLocation,
+                                        Location location, IslandWarp islandWarp) {
+        warpsByLocation.computeIfAbsent(location, unused -> new LinkedList<>()).add(islandWarp);
+    }
+
+    private static void removeWarpLocation(Location2ObjectMap<LinkedList<IslandWarp>> warpsByLocation, IslandWarp islandWarp) {
+        // Other warps may be in the same block, therefore we only remove the given warp and not the entire block.
+        Predicate<IslandWarp> warpPredicate = otherWarp -> otherWarp.equals(islandWarp);
+
+        try (ObjectsPools.Wrapper<LazyWorldLocation> wrapper = ObjectsPools.LAZY_LOCATION.obtain()) {
+            Location location = islandWarp.getLocation(wrapper.getHandle());
+            LinkedList<IslandWarp> warps = warpsByLocation.get(location);
+            if (warps != null && warps.removeIf(warpPredicate)) {
+                if (warps.isEmpty())
+                    warpsByLocation.remove(location);
+                return;
+            }
+        }
+
+        // The location of the warp was changed after it was added, so it is still under its old block.
+        warpsByLocation.values().removeIf(warps -> warps.removeIf(warpPredicate) && warps.isEmpty());
     }
 
     @Override
@@ -4750,16 +5787,6 @@ public class SIsland implements Island {
         } else {
             IslandsDatabaseBridge.markBlockCountsToBeSaved(this);
         }
-    }
-
-    public void syncUpgrades(boolean overrideCustom) {
-        clearUpgrades(overrideCustom);
-
-        // We want to sync the default upgrade first, then the actual upgrades
-        syncUpgrade(DefaultUpgradeLevel.getInstance(), overrideCustom);
-
-        // Syncing all real upgrades
-        plugin.getUpgrades().getUpgrades().forEach(upgrade -> syncUpgrade((SUpgradeLevel) getUpgradeLevel(upgrade), overrideCustom));
     }
 
     /*
@@ -4924,10 +5951,6 @@ public class SIsland implements Island {
         return this.uuid.hashCode();
     }
 
-    /*
-     *  Private methods
-     */
-
     @Override
     public boolean equals(Object obj) {
         return obj instanceof Island && (this == obj || this.uuid.equals(((Island) obj).getUniqueId()));
@@ -4949,6 +5972,10 @@ public class SIsland implements Island {
         return getOwner().getName().compareTo(other.getOwner().getName());
     }
 
+    /*
+     *  Private methods
+     */
+
     private IslandChest[] createDefaultIslandChests() {
         IslandChest[] islandChests = new IslandChest[plugin.getSettings().getIslandChests().getDefaultPages()];
         for (int i = 0; i < islandChests.length; i++) {
@@ -4967,11 +5994,10 @@ public class SIsland implements Island {
         int bankInterestInterval = BuiltinModules.BANK.getConfiguration().getBankInterestInterval();
         long currentTime = System.currentTimeMillis() / 1000;
         long ticksToNextInterest = (bankInterestInterval - (currentTime - this.lastInterest)) * 20;
-        if (ticksToNextInterest <= 0) {
-            giveInterest(true);
-        } else {
-            resetBankInterestTask(ticksToNextInterest);
-        }
+
+        // If the interest should already be given, we give it in the next tick and not now. The island is still being
+        // created and its changes are not saved to the database yet, so it would be given again after a restart.
+        resetBankInterestTask(Math.max(1L, ticksToNextInterest));
     }
 
     private void checkMembersDuplication() {
@@ -4987,86 +6013,22 @@ public class SIsland implements Island {
         });
     }
 
-    private void updateOldUpgradeValues() {
-        this.blockLimits.forEach((block, limit) -> {
-            Integer defaultValue = plugin.getSettings().getDefaultValues().getBlockLimits().get(block);
-            if (defaultValue != null && (int) limit.get() == defaultValue)
-                this.blockLimits.put(block, IntValue.syncedFixed(defaultValue));
-        });
+    private void syncUpgrades(boolean overrideCustom) {
+        clearUpgrades(overrideCustom);
 
-        this.entityLimits.forEach((entity, limit) -> {
-            Integer defaultValue = plugin.getSettings().getDefaultValues().getEntityLimits().get(entity);
-            if (defaultValue != null && (int) limit.get() == defaultValue)
-                this.entityLimits.put(entity, IntValue.syncedFixed(defaultValue));
-        });
+        // We want to sync the default upgrade first, then the actual upgrades.
+        syncUpgrade(DefaultUpgradeLevel.getInstance(), overrideCustom);
 
-        this.cobbleGeneratorValues.write(cobbleGeneratorValues -> {
-            for (Dimension dimension : Dimension.values()) {
-                Map<Key, Integer> defaultGenerator = plugin.getSettings().getDefaultValues().getRealGeneratorsMap().get(dimension);
-                if (defaultGenerator != null) {
-                    KeyMap<IntValue> worldGeneratorRates = cobbleGeneratorValues.get(dimension);
-
-                    if (worldGeneratorRates == null)
-                        continue;
-
-                    worldGeneratorRates.forEach((key, rate) -> {
-                        Integer defaultValue = defaultGenerator.get(key);
-                        if (defaultValue != null && (int) rate.get() == defaultValue)
-                            worldGeneratorRates.put(key, IntValue.syncedFixed(defaultValue));
-                    });
-                }
-            }
-        });
-
-        if (getIslandSize() == plugin.getSettings().getDefaultValues().getIslandSize())
-            this.islandSize.set(DefaultUpgradeLevel.getInstance().getBorderSizeUpgradeValue());
-
-        if (getWarpsLimit() == plugin.getSettings().getDefaultValues().getWarpsLimit())
-            this.warpsLimit.set(DefaultUpgradeLevel.getInstance().getWarpsLimitUpgradeValue());
-
-        if (getTeamLimit() == plugin.getSettings().getDefaultValues().getTeamLimit())
-            this.teamLimit.set(DefaultUpgradeLevel.getInstance().getTeamLimitUpgradeValue());
-
-        if (getCoopLimit() == plugin.getSettings().getDefaultValues().getCoopLimit())
-            this.coopLimit.set(DefaultUpgradeLevel.getInstance().getCoopLimitUpgradeValue());
-
-        if (getCropGrowthMultiplier() == plugin.getSettings().getDefaultValues().getCropGrowth())
-            this.cropGrowth.set(DefaultUpgradeLevel.getInstance().getCropGrowthUpgradeValue());
-
-        if (getSpawnerRatesMultiplier() == plugin.getSettings().getDefaultValues().getSpawnerRates())
-            this.spawnerRates.set(DefaultUpgradeLevel.getInstance().getSpawnerRatesUpgradeValue());
-
-        if (getMobDropsMultiplier() == plugin.getSettings().getDefaultValues().getMobDrops())
-            this.mobDrops.set(DefaultUpgradeLevel.getInstance().getMobDropsUpgradeValue());
+        // Syncing all real upgrades.
+        plugin.getUpgrades().getUpgrades().forEach(upgrade -> syncUpgrade((SUpgradeLevel) getUpgradeLevel(upgrade), overrideCustom));
     }
 
     private void clearUpgrades(boolean overrideCustom) {
-        if (overrideCustom || this.islandSize.get().isSynced()) {
+        if (overrideCustom || this.borderSize.get().isSynced()) {
             setIslandSizeInternal(IntValue.syncedFixed(IslandUpgradeConstants.SYNCED_VALUE));
         }
 
-        warpsLimit.set(warpsLimit -> {
-            if (overrideCustom || warpsLimit.isSynced()) {
-                return IntValue.syncedFixed(IslandUpgradeConstants.SYNCED_VALUE);
-            }
-            return warpsLimit;
-        });
-
-        teamLimit.set(teamLimit -> {
-            if (overrideCustom || teamLimit.isSynced()) {
-                return IntValue.syncedFixed(IslandUpgradeConstants.SYNCED_VALUE);
-            }
-            return teamLimit;
-        });
-
-        coopLimit.set(coopLimit -> {
-            if (overrideCustom || coopLimit.isSynced()) {
-                return IntValue.syncedFixed(IslandUpgradeConstants.SYNCED_VALUE);
-            }
-            return coopLimit;
-        });
-
-        cropGrowth.set(cropGrowth -> {
+        this.cropGrowth.set(cropGrowth -> {
             if (overrideCustom || cropGrowth.isSynced()) {
                 notifyCropGrowthChange(IslandUpgradeConstants.SYNCED_VALUE);
 
@@ -5076,58 +6038,162 @@ public class SIsland implements Island {
             return cropGrowth;
         });
 
-        spawnerRates.set(spawnerRates -> {
-            if (overrideCustom || spawnerRates.isSynced()) {
-                return DoubleValue.syncedFixed(IslandUpgradeConstants.SYNCED_VALUE);
-            }
-            return spawnerRates;
-        });
-
-        mobDrops.set(mobDrops -> {
+        this.mobDrops.set(mobDrops -> {
             if (overrideCustom || mobDrops.isSynced()) {
                 return DoubleValue.syncedFixed(IslandUpgradeConstants.SYNCED_VALUE);
             }
+
             return mobDrops;
         });
 
-        bankLimit.set(bankLimit -> {
+        this.spawnerRates.set(spawnerRates -> {
+            if (overrideCustom || spawnerRates.isSynced()) {
+                return DoubleValue.syncedFixed(IslandUpgradeConstants.SYNCED_VALUE);
+            }
+
+            return spawnerRates;
+        });
+
+        this.bankLimit.set(bankLimit -> {
             if (overrideCustom || bankLimit.isSynced()) {
                 return Value.syncedFixed(IslandUpgradeConstants.SYNCED_BANK_LIMIT_VALUE);
             }
+
             return bankLimit;
         });
 
-        clearSyncedMapEntries(blockLimits, overrideCustom);
+        this.coopLimit.set(coopLimit -> {
+            if (overrideCustom || coopLimit.isSynced()) {
+                return IntValue.syncedFixed(IslandUpgradeConstants.SYNCED_VALUE);
+            }
 
-        clearSyncedMapEntries(entityLimits, overrideCustom);
-
-        cobbleGeneratorValues.write(cobbleGeneratorValues -> {
-            cobbleGeneratorValues.values().forEach(cobbleGeneratorValue ->
-                    clearSyncedMapEntries(cobbleGeneratorValue, overrideCustom));
+            return coopLimit;
         });
 
-        clearSyncedMapEntries(islandEffects, overrideCustom);
+        this.teamLimit.set(teamLimit -> {
+            if (overrideCustom || teamLimit.isSynced()) {
+                return IntValue.syncedFixed(IslandUpgradeConstants.SYNCED_VALUE);
+            }
 
-        roleLimits.write(roleLimits -> {
-            Iterator<Int2ObjectMapView.Entry<IntValue>> iterator = roleLimits.entryIterator();
-            while (iterator.hasNext()) {
-                Int2ObjectMapView.Entry<IntValue> entry = iterator.next();
-                if (overrideCustom || entry.getValue().isSynced())
-                    iterator.remove();
+            return teamLimit;
+        });
+
+        this.warpsLimit.set(warpsLimit -> {
+            if (overrideCustom || warpsLimit.isSynced()) {
+                return IntValue.syncedFixed(IslandUpgradeConstants.SYNCED_VALUE);
+            }
+
+            return warpsLimit;
+        });
+
+        this.blockLimits.forEach((key, blockLimit) -> {
+            if (overrideCustom && !blockLimit.isSynced()) {
+                IslandsDatabaseBridge.removeBlockLimit(this, key);
+            }
+
+            if (overrideCustom || blockLimit.isSynced()) {
+                this.blockLimits.remove(key);
             }
         });
 
-        if (overrideCustom)
-            IslandsDatabaseBridge.clearIslandSettings(this);
-    }
+        if (overrideCustom) {
+            this.blockCategoryLimits.forEach((id, blockCategoryLimit) -> {
+                if (!blockCategoryLimit.isSynced()) {
+                    IslandsDatabaseBridge.removeBlockCategoryLimit(this, id);
+                }
+            });
+        }
 
-    private static void clearSyncedMapEntries(Map<?, IntValue> map, boolean overrideCustom) {
-        map.entrySet().removeIf(entry -> overrideCustom || entry.getValue().isSynced());
+        this.blockCategoryLimits.removeIf(blockCategoryLimit -> overrideCustom || blockCategoryLimit.isSynced());
+
+        this.entityLimits.forEach((key, entityLimit) -> {
+            if (overrideCustom && !entityLimit.isSynced()) {
+                IslandsDatabaseBridge.removeEntityLimit(this, key);
+            }
+
+            if (overrideCustom || entityLimit.isSynced()) {
+                this.entityLimits.remove(key);
+            }
+        });
+
+        if (overrideCustom) {
+            this.entityCategoryLimits.forEach((id, entityCategoryLimit) -> {
+                if (!entityCategoryLimit.isSynced()) {
+                    IslandsDatabaseBridge.removeEntityCategoryLimit(this, id);
+                }
+            });
+        }
+
+        this.entityCategoryLimits.removeIf(entityCategoryLimit -> overrideCustom || entityCategoryLimit.isSynced());
+
+        this.roleLimits.write(roleLimits -> {
+            Iterator<Int2ObjectMapView.Entry<IntValue>> iterator = roleLimits.entryIterator();
+
+            while (iterator.hasNext()) {
+                Int2ObjectMapView.Entry<IntValue> entry = iterator.next();
+
+                if (overrideCustom && !entry.getValue().isSynced()) {
+                    PlayerRole playerRole = plugin.getRoles().getPlayerRoleFromId(entry.getKey());
+
+                    if (playerRole != null) {
+                        IslandsDatabaseBridge.removeRoleLimit(this, playerRole);
+                    }
+                }
+
+                if (overrideCustom || entry.getValue().isSynced()) {
+                    iterator.remove();
+                }
+            }
+        });
+
+        this.generatorAmounts.write(generatorAmounts -> {
+            for (Dimension dimension : Dimension.values()) {
+                KeyMap<IntValue> dimensionGeneratorAmounts = generatorAmounts.get(dimension);
+
+                if (dimensionGeneratorAmounts != null) {
+                    Iterator<Map.Entry<Key, IntValue>> iterator = dimensionGeneratorAmounts.entrySet().iterator();
+
+                    while (iterator.hasNext()) {
+                        Map.Entry<Key, IntValue> entry = iterator.next();
+
+                        if (overrideCustom && !entry.getValue().isSynced()) {
+                            IslandsDatabaseBridge.removeGeneratorRate(this, dimension, entry.getKey());
+                        }
+
+                        if (overrideCustom || entry.getValue().isSynced()) {
+                            iterator.remove();
+                        }
+                    }
+                }
+            }
+        });
+
+        this.effectLevels.forEach((potionEffectType, effectLevel) -> {
+            if (overrideCustom && !effectLevel.isSynced()) {
+                IslandsDatabaseBridge.removeIslandEffect(this, potionEffectType);
+            }
+
+            if (overrideCustom || effectLevel.isSynced()) {
+                this.effectLevels.remove(potionEffectType);
+            }
+        });
+
+        if (overrideCustom) {
+            IslandsDatabaseBridge.clearIslandSettings(this);
+        }
     }
 
     private void syncUpgrade(SUpgradeLevel upgradeLevel, boolean overrideCustom) {
+        if (upgradeLevel.hasBorderSize()) {
+            IntValue islandSize = this.borderSize.get();
+
+            if (overrideCustom || islandSize.isSynced()) {
+                setIslandSizeInternal(upgradeLevel.getBorderSizeUpgradeValue());
+            }
+        }
+
         if (upgradeLevel.hasCropGrowth()) {
-            cropGrowth.set(cropGrowth -> {
+            this.cropGrowth.set(cropGrowth -> {
                 if (overrideCustom || cropGrowth.isSynced()) {
                     notifyCropGrowthChange(upgradeLevel.getCropGrowth());
                     return upgradeLevel.getCropGrowthUpgradeValue();
@@ -5137,113 +6203,160 @@ public class SIsland implements Island {
             });
         }
 
-        if (upgradeLevel.hasSpawnerRates()) {
-            spawnerRates.set(spawnerRates -> {
-                if (overrideCustom || spawnerRates.isSynced())
-                    return upgradeLevel.getSpawnerRatesUpgradeValue();
-                return spawnerRates;
-            });
-        }
-
         if (upgradeLevel.hasMobDrops()) {
-            mobDrops.set(mobDrops -> {
-                if (overrideCustom || mobDrops.isSynced())
+            this.mobDrops.set(mobDrops -> {
+                if (overrideCustom || mobDrops.isSynced()) {
                     return upgradeLevel.getMobDropsUpgradeValue();
+                }
+
                 return mobDrops;
             });
         }
 
+        if (upgradeLevel.hasSpawnerRates()) {
+            this.spawnerRates.set(spawnerRates -> {
+                if (overrideCustom || spawnerRates.isSynced()) {
+                    return upgradeLevel.getSpawnerRatesUpgradeValue();
+                }
+
+                return spawnerRates;
+            });
+        }
+
+        if (upgradeLevel.hasBankLimit()) {
+            this.bankLimit.set(bankLimit -> {
+                if (overrideCustom || bankLimit.isSynced()) {
+                    return upgradeLevel.getBankLimitUpgradeValue();
+                }
+
+                return bankLimit;
+            });
+        }
+
+        if (upgradeLevel.hasCoopLimit()) {
+            this.coopLimit.set(coopLimit -> {
+                if (overrideCustom || coopLimit.isSynced()) {
+                    return upgradeLevel.getCoopLimitUpgradeValue();
+                }
+
+                return coopLimit;
+            });
+        }
+
         if (upgradeLevel.hasTeamLimit()) {
-            teamLimit.set(teamLimit -> {
-                if (overrideCustom || teamLimit.isSynced())
+            this.teamLimit.set(teamLimit -> {
+                if (overrideCustom || teamLimit.isSynced()) {
                     return upgradeLevel.getTeamLimitUpgradeValue();
+                }
+
                 return teamLimit;
             });
         }
 
         if (upgradeLevel.hasWarpsLimit()) {
-            warpsLimit.set(warpsLimit -> {
-                if (overrideCustom || warpsLimit.isSynced())
+            this.warpsLimit.set(warpsLimit -> {
+                if (overrideCustom || warpsLimit.isSynced()) {
                     return upgradeLevel.getWarpsLimitUpgradeValue();
+                }
+
                 return warpsLimit;
             });
         }
 
-        if (upgradeLevel.hasCoopLimit()) {
-            coopLimit.set(coopLimit -> {
-                if (overrideCustom || coopLimit.isSynced())
-                    return upgradeLevel.getCoopLimitUpgradeValue();
-                return coopLimit;
-            });
-        }
-
-        if (upgradeLevel.hasBorderSize()) {
-            IntValue islandSize = this.islandSize.get();
-            if (overrideCustom || islandSize.isSynced())
-                setIslandSizeInternal(upgradeLevel.getBorderSizeUpgradeValue());
-        }
-
-        if (upgradeLevel.hasBankLimit()) {
-            bankLimit.set(bankLimit -> {
-                if (overrideCustom || bankLimit.isSynced())
-                    return upgradeLevel.getBankLimitUpgradeValue();
-                return bankLimit;
-            });
-        }
-
         for (Map.Entry<Key, IntValue> entry : upgradeLevel.getBlockLimitsUpgradeValue().entrySet()) {
-            IntValue currentValue = blockLimits.getRaw(entry.getKey(), null);
+            IntValue currentValue = this.blockLimits.getRaw(entry.getKey(), null);
+
             if (currentValue == null || overrideCustom || currentValue.isSynced()) {
                 if (entry.getValue().get() < 0) {
-                    blockLimits.remove(entry.getKey());
+                    this.blockLimits.remove(entry.getKey());
                 } else {
-                    blockLimits.put(entry.getKey(), entry.getValue());
+                    this.blockLimits.put(entry.getKey(), entry.getValue());
+                }
+            }
+        }
+
+        for (Map.Entry<KeyCategoryId, IntValue> entry : upgradeLevel.getBlockCategoryLimitsUpgradeValue().entrySet()) {
+            IntValue currentValue = this.blockCategoryLimits.get(entry.getKey());
+
+            if (currentValue == null || overrideCustom || currentValue.isSynced()) {
+                if (entry.getValue().get() < 0) {
+                    this.blockCategoryLimits.remove(entry.getKey());
+                } else {
+                    this.blockCategoryLimits.put(entry.getKey(), entry.getValue());
                 }
             }
         }
 
         for (Map.Entry<Key, IntValue> entry : upgradeLevel.getEntityLimitsUpgradeValue().entrySet()) {
-            IntValue currentValue = entityLimits.getRaw(entry.getKey(), null);
+            IntValue currentValue = this.entityLimits.getRaw(entry.getKey(), null);
+
             if (currentValue == null || overrideCustom || currentValue.isSynced()) {
                 if (entry.getValue().get() < 0) {
-                    entityLimits.remove(entry.getKey());
+                    this.entityLimits.remove(entry.getKey());
                 } else {
-                    entityLimits.put(entry.getKey(), entry.getValue());
+                    this.entityLimits.put(entry.getKey(), entry.getValue());
                 }
             }
         }
 
-        EnumerateMap<Dimension, Map<Key, IntValue>> upgradeGeneratorRates = upgradeLevel.getGeneratorUpgradeValue();
-        if (!upgradeGeneratorRates.isEmpty()) {
-            this.cobbleGeneratorValues.write(cobbleGeneratorValues -> {
+        for (Map.Entry<KeyCategoryId, IntValue> entry : upgradeLevel.getEntityCategoryLimitsUpgradeValue().entrySet()) {
+            IntValue currentValue = this.entityCategoryLimits.get(entry.getKey());
+
+            if (currentValue == null || overrideCustom || currentValue.isSynced()) {
+                if (entry.getValue().get() < 0) {
+                    this.entityCategoryLimits.remove(entry.getKey());
+                } else {
+                    this.entityCategoryLimits.put(entry.getKey(), entry.getValue());
+                }
+            }
+        }
+
+        this.roleLimits.write(roleLimits -> {
+            for (Map.Entry<PlayerRole, IntValue> entry : upgradeLevel.getRoleLimitsUpgradeValue().entrySet()) {
+                IntValue currentValue = roleLimits.get(entry.getKey().getId());
+
+                if (currentValue == null || overrideCustom || currentValue.isSynced()) {
+                    if (entry.getValue().get() < 0) {
+                        roleLimits.remove(entry.getKey().getId());
+                    } else {
+                        roleLimits.put(entry.getKey().getId(), entry.getValue());
+                    }
+                }
+            }
+        });
+
+        EnumerateMap<Dimension, Map<Key, IntValue>> upgradeGeneratorAmounts = upgradeLevel.getGeneratorUpgradeValue();
+        if (!upgradeGeneratorAmounts.isEmpty()) {
+            this.generatorAmounts.write(generatorAmounts -> {
                 for (Dimension dimension : Dimension.values()) {
-                    Map<Key, IntValue> upgradeLevelGeneratorRates = upgradeGeneratorRates.get(dimension);
+                    Map<Key, IntValue> upgradeDimensionGeneratorAmounts = upgradeGeneratorAmounts.get(dimension);
 
-                    if (upgradeLevelGeneratorRates == null)
+                    if (upgradeDimensionGeneratorAmounts == null) {
                         continue;
-
-                    KeyMap<IntValue> worldGeneratorRates = cobbleGeneratorValues.get(dimension);
-
-                    if (worldGeneratorRates != null && !upgradeLevelGeneratorRates.isEmpty()) {
-                        KeyMap<IntValue> worldGeneratorRatesCopy = worldGeneratorRates;
-                        worldGeneratorRatesCopy.removeIf(key -> worldGeneratorRatesCopy.get(key).isSynced());
                     }
 
-                    for (Map.Entry<Key, IntValue> entry : upgradeLevelGeneratorRates.entrySet()) {
-                        Key block = entry.getKey();
-                        IntValue rate = entry.getValue();
+                    KeyMap<IntValue> dimensionGeneratorAmounts = generatorAmounts.get(dimension);
 
-                        IntValue currentValue = worldGeneratorRates == null ? null : worldGeneratorRates.get(block);
+                    if (dimensionGeneratorAmounts != null && !upgradeDimensionGeneratorAmounts.isEmpty()) {
+                        KeyMap<IntValue> dimensionGeneratorAmountsCopy = dimensionGeneratorAmounts;
+                        dimensionGeneratorAmountsCopy.removeIf(key -> dimensionGeneratorAmountsCopy.get(key).isSynced());
+                    }
+
+                    for (Map.Entry<Key, IntValue> entry : upgradeDimensionGeneratorAmounts.entrySet()) {
+                        IntValue currentValue = dimensionGeneratorAmounts == null ? null : dimensionGeneratorAmounts.getRaw(entry.getKey(), null);
+
                         if (currentValue == null || overrideCustom || currentValue.isSynced()) {
-                            if (rate.get() < 0) {
-                                worldGeneratorRates.remove(block);
+                            if (entry.getValue().get() < 0) {
+                                if (dimensionGeneratorAmounts != null) {
+                                    dimensionGeneratorAmounts.remove(entry.getKey());
+                                }
                             } else {
-                                if (worldGeneratorRates == null) {
-                                    worldGeneratorRates = KeyMaps.createConcurrentHashMap(KeyIndicator.MATERIAL);
-                                    cobbleGeneratorValues.put(dimension, worldGeneratorRates);
+                                if (dimensionGeneratorAmounts == null) {
+                                    dimensionGeneratorAmounts = KeyMaps.createConcurrentHashMap(KeyIndicator.MATERIAL);
+                                    generatorAmounts.put(dimension, dimensionGeneratorAmounts);
                                 }
 
-                                worldGeneratorRates.put(block, rate);
+                                dimensionGeneratorAmounts.put(entry.getKey(), entry.getValue());
                             }
                         }
                     }
@@ -5254,13 +6367,15 @@ public class SIsland implements Island {
         boolean editedIslandEffects = false;
 
         for (Map.Entry<PotionEffectType, IntValue> entry : upgradeLevel.getPotionEffectsUpgradeValue().entrySet()) {
-            IntValue currentValue = islandEffects.get(entry.getKey());
+            IntValue currentValue = this.effectLevels.get(entry.getKey());
+
             if (currentValue == null || overrideCustom || currentValue.isSynced()) {
                 if (entry.getValue().get() < 0) {
-                    islandEffects.remove(entry.getKey());
+                    this.effectLevels.remove(entry.getKey());
                 } else {
-                    islandEffects.put(entry.getKey(), entry.getValue());
+                    this.effectLevels.put(entry.getKey(), entry.getValue());
                 }
+
                 editedIslandEffects = true;
             }
         }
@@ -5268,34 +6383,128 @@ public class SIsland implements Island {
         if (editedIslandEffects) {
             applyEffects();
         }
+    }
 
-        roleLimits.write(roleLimits -> {
-            for (Map.Entry<PlayerRole, IntValue> entry : upgradeLevel.getRoleLimitsUpgradeValue().entrySet()) {
-                IntValue currentValue = roleLimits.get(entry.getKey().getId());
-                if (currentValue == null || overrideCustom || currentValue.isSynced()) {
-                    if (entry.getValue().get() < 0) {
-                        roleLimits.remove(entry.getKey().getId());
-                    } else {
-                        roleLimits.put(entry.getKey().getId(), entry.getValue());
+    private void syncBlockLimit(SUpgradeLevel upgradeLevel, Key key) {
+        IntValue blockLimit = upgradeLevel.getBlockLimitsUpgradeValue().get(key);
+
+        if (blockLimit != null) {
+            if (blockLimit.get() < 0) {
+                this.blockLimits.remove(key);
+            } else {
+                this.blockLimits.put(key, blockLimit);
+            }
+        }
+    }
+
+    private void syncBlockCategoryLimit(SUpgradeLevel upgradeLevel, KeyCategoryId id) {
+        int blockCategoryLimit = upgradeLevel.getBlockCategoryLimitUpgradeValue(id);
+
+        if (blockCategoryLimit != IslandUpgradeConstants.SYNCED_VALUE) {
+            if (blockCategoryLimit < 0) {
+                this.blockCategoryLimits.remove(id);
+            } else {
+                this.blockCategoryLimits.put(id, IntValue.syncedFixed(blockCategoryLimit));
+            }
+        }
+    }
+
+    private void syncEntityLimit(SUpgradeLevel upgradeLevel, Key key) {
+        IntValue entityLimit = upgradeLevel.getEntityLimitsUpgradeValue().get(key);
+
+        if (entityLimit != null) {
+            if (entityLimit.get() < 0) {
+                this.entityLimits.remove(key);
+            } else {
+                this.entityLimits.put(key, entityLimit);
+            }
+        }
+    }
+
+    private void syncEntityCategoryLimit(SUpgradeLevel upgradeLevel, KeyCategoryId id) {
+        int entityCategoryLimit = upgradeLevel.getEntityCategoryLimitUpgradeValue(id);
+
+        if (entityCategoryLimit != IslandUpgradeConstants.SYNCED_VALUE) {
+            if (entityCategoryLimit < 0) {
+                this.entityCategoryLimits.remove(id);
+            } else {
+                this.entityCategoryLimits.put(id, IntValue.syncedFixed(entityCategoryLimit));
+            }
+        }
+    }
+
+    private void syncRoleLimit(SUpgradeLevel upgradeLevel, PlayerRole playerRole) {
+        IntValue roleLimit = upgradeLevel.getRoleLimitsUpgradeValue().get(playerRole);
+
+        if (roleLimit != null) {
+            if (roleLimit.get() < 0) {
+                this.roleLimits.write(roleLimits -> roleLimits.remove(playerRole.getId()));
+            } else {
+                this.roleLimits.write(roleLimits -> roleLimits.put(playerRole.getId(), roleLimit));
+            }
+        }
+    }
+
+    private void syncEffectLevel(SUpgradeLevel upgradeLevel, PotionEffectType potionEffectType) {
+        IntValue effectLevel = upgradeLevel.getPotionEffectsUpgradeValue().get(potionEffectType);
+
+        if (effectLevel != null) {
+            if (effectLevel.get() < 0) {
+                this.effectLevels.remove(potionEffectType);
+            } else {
+                this.effectLevels.put(potionEffectType, effectLevel);
+            }
+        }
+    }
+
+    private void syncGeneratorAmount(SUpgradeLevel upgradeLevel, Key key, Dimension dimension) {
+        Map<Key, IntValue> upgradeDimensionGeneratorAmounts = upgradeLevel.getGeneratorUpgradeValue().get(dimension);
+
+        if (upgradeDimensionGeneratorAmounts == null || upgradeDimensionGeneratorAmounts.isEmpty()) {
+            return;
+        }
+
+        this.generatorAmounts.write(generatorAmounts -> {
+            KeyMap<IntValue> dimensionGeneratorAmounts = generatorAmounts.get(dimension);
+
+            if (dimensionGeneratorAmounts != null) {
+                IntValue currentValue = dimensionGeneratorAmounts.getRaw(key, null);
+
+                if (currentValue != null && currentValue.isSynced()) {
+                    dimensionGeneratorAmounts.remove(key);
+                }
+            }
+
+            IntValue generatorAmount = upgradeDimensionGeneratorAmounts.get(key);
+
+            if (generatorAmount != null) {
+                if (generatorAmount.get() < 0) {
+                    if (dimensionGeneratorAmounts != null) {
+                        dimensionGeneratorAmounts.remove(key);
                     }
+                } else {
+                    if (dimensionGeneratorAmounts == null) {
+                        dimensionGeneratorAmounts = KeyMaps.createConcurrentHashMap(KeyIndicator.MATERIAL);
+                        generatorAmounts.put(dimension, dimensionGeneratorAmounts);
+                    }
+
+                    dimensionGeneratorAmounts.put(key, generatorAmount);
                 }
             }
         });
     }
 
-    private void updateIslandChests() {
-        List<IslandChest> islandChestList = new ArrayList<>(Arrays.asList(this.islandChests.get()));
-        boolean updatedChests = false;
-
-        while (islandChestList.size() < plugin.getSettings().getIslandChests().getDefaultPages()) {
-            IslandChest newIslandChest = new SIslandChest(this, islandChestList.size());
-            newIslandChest.setRows(plugin.getSettings().getIslandChests().getDefaultSize());
-            islandChestList.add(newIslandChest);
-            updatedChests = true;
+    private void zeroGeneratorAmount(Key key, Dimension dimension) {
+        if (getExactGeneratorAmount(key, dimension) <= 0) {
+            return;
         }
 
-        if (updatedChests) {
-            this.islandChests.set(islandChestList.toArray(new IslandChest[0]));
+        removeGeneratorAmount(key, dimension);
+
+        // Removing a custom amount brings back the synced amount of the key, if it has one.
+        // That amount is only known after the removal, so the key is then saved again with a custom amount of 0.
+        if (getExactGeneratorAmount(key, dimension) > 0) {
+            setGeneratorAmount(key, 0, dimension);
         }
     }
 
@@ -5366,9 +6575,23 @@ public class SIsland implements Island {
         }
     }
 
+    // Same as accessBlocksTracker, for a single block change. It is called for every block placed or broken,
+    // so it avoids allocating a capturing lambda.
+    private boolean trackOrUntrackBlock(boolean rawBlocks, boolean track, Key key, BigInteger amount) {
+        if (rawBlocks)
+            this.blocksTracker.setLoadingDataMode(true);
+
+        try {
+            return track ? this.blocksTracker.trackBlock(key, amount) : this.blocksTracker.untrackBlock(key, amount);
+        } finally {
+            if (rawBlocks)
+                this.blocksTracker.setLoadingDataMode(false);
+        }
+    }
+
     private BukkitTask registerTask(@Nullable BukkitTask bukkitTask) {
         if (bukkitTask != null) {
-            this.activeTasks.write(activeTasks -> activeTasks.add(bukkitTask));
+            this.activeTasks.write(bukkitTask, Set::add);
         }
         return bukkitTask;
     }
@@ -5381,7 +6604,7 @@ public class SIsland implements Island {
         DEFAULT_FLAGS_CACHE = new UnparsedEnumerateSet<IslandFlag>(IslandFlag.values()) {
             @Override
             protected IslandFlag parseName(String name) {
-                return IslandFlag.getByName(name);
+                return IslandFlag.getByNameOrNull(name);
             }
 
             @Override
@@ -5418,11 +6641,12 @@ public class SIsland implements Island {
     }
 
     private static class IslandBiome {
+
         private Biome biome;
         private CompletableFuture<Biome> task;
 
         public Biome getBiome() {
-            return biome;
+            return this.biome;
         }
 
         public void setBiome(Biome biome) {
@@ -5430,7 +6654,7 @@ public class SIsland implements Island {
         }
 
         public CompletableFuture<Biome> getTask() {
-            return task;
+            return this.task;
         }
 
         public void setTask(CompletableFuture<Biome> task) {
@@ -5466,7 +6690,7 @@ public class SIsland implements Island {
         }
 
         public long getLastVisitTime() {
-            return lastVisitTime;
+            return this.lastVisitTime;
         }
 
         public void setLastVisitTime(long lastVisitTime) {
@@ -5480,15 +6704,19 @@ public class SIsland implements Island {
 
         @Override
         public int hashCode() {
-            return Objects.hash(superiorPlayer, lastVisitTime);
+            return Objects.hash(this.superiorPlayer, this.lastVisitTime);
         }
 
         @Override
-        public boolean equals(Object o) {
-            if (this == o) return true;
-            if (o == null || getClass() != o.getClass()) return false;
-            UniqueVisitor that = (UniqueVisitor) o;
-            return lastVisitTime == that.lastVisitTime && superiorPlayer.equals(that.superiorPlayer);
+        public boolean equals(Object obj) {
+            if (this == obj) {
+                return true;
+            }
+            if (obj == null || getClass() != obj.getClass()) {
+                return false;
+            }
+            UniqueVisitor that = (UniqueVisitor) obj;
+            return this.lastVisitTime == that.lastVisitTime && this.superiorPlayer.equals(that.superiorPlayer);
         }
 
     }

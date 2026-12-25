@@ -5,16 +5,19 @@
 ##                                                  ##
 ######################################################
 
-# The mission file to use
+# The mission file to use.
 mission-file: BlocksMissions
 
-# Whether the mission should be given when completing all requirements.
+# The display name of the mission.
+display-name: 'Miner IV'
+
+# Should rewards be granted automatically when completing all requirements?
 auto-reward: true
 
 # Should block counts of players get reset when completing the mission?
 reset-after-finish: true
 
-# Whether only naturally spawned blocks should be counted towards the mission or not.
+# Should only naturally generated blocks count toward mission progress?
 only-natural-blocks: true
 
 # Rewards given when completing the mission.
@@ -31,7 +34,7 @@ required-missions:
   - 'miner_2'
   - 'miner_3'
 
-# List of all required blocks must be gathered in order to complete the mission.
+# List of required blocks that must be destroyed in order to complete the mission.
 required-blocks:
   '1':
     types:

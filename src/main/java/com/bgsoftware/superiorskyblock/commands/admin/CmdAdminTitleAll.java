@@ -4,6 +4,8 @@ import com.bgsoftware.common.annotations.Nullable;
 import com.bgsoftware.superiorskyblock.SuperiorSkyblockPlugin;
 import com.bgsoftware.superiorskyblock.api.island.Island;
 import com.bgsoftware.superiorskyblock.api.wrappers.SuperiorPlayer;
+import com.bgsoftware.superiorskyblock.commands.BulkChange;
+import com.bgsoftware.superiorskyblock.commands.ChangeResult;
 import com.bgsoftware.superiorskyblock.commands.IAdminIslandCommand;
 import com.bgsoftware.superiorskyblock.commands.arguments.CommandArguments;
 import com.bgsoftware.superiorskyblock.commands.arguments.NumberArgument;
@@ -69,18 +71,21 @@ public class CmdAdminTitleAll implements IAdminIslandCommand {
     public void execute(SuperiorSkyblockPlugin plugin, CommandSender sender, @Nullable SuperiorPlayer targetPlayer, List<Island> islands, String[] args) {
         NumberArgument<Integer> fadeIn = CommandArguments.getInterval(sender, args[3]);
 
-        if (!fadeIn.isSucceed())
+        if (!fadeIn.isSucceed()) {
             return;
+        }
 
         NumberArgument<Integer> duration = CommandArguments.getInterval(sender, args[4]);
 
-        if (!duration.isSucceed())
+        if (!duration.isSucceed()) {
             return;
+        }
 
         NumberArgument<Integer> fadeOut = CommandArguments.getInterval(sender, args[5]);
 
-        if (!fadeOut.isSucceed())
+        if (!fadeOut.isSucceed()) {
             return;
+        }
 
         Map<String, String> parsedArguments = CommandArguments.parseArguments(args);
 
@@ -92,14 +97,14 @@ public class CmdAdminTitleAll implements IAdminIslandCommand {
             return;
         }
 
-        islands.forEach(island -> island.sendTitle(title == null ? null : Formatters.COLOR_FORMATTER.format(title),
-                subtitle == null ? null : Formatters.COLOR_FORMATTER.format(subtitle),
-                fadeIn.getNumber(), duration.getNumber(), fadeOut.getNumber()));
+        BulkChange<Island> change = BulkChange.ofIslands(islands, island -> {
+            island.sendTitle(title == null ? null : Formatters.COLOR_FORMATTER.format(title),
+                    subtitle == null ? null : Formatters.COLOR_FORMATTER.format(subtitle),
+                    fadeIn.getNumber(), duration.getNumber(), fadeOut.getNumber());
+            return ChangeResult.APPLIED;
+        });
 
-        if (targetPlayer == null)
-            Message.GLOBAL_TITLE_SENT_NAME.send(sender, islands.size() == 1 ? islands.get(0).getName() : "all");
-        else
-            Message.GLOBAL_TITLE_SENT.send(sender, targetPlayer.getName());
+        change.sendSummary(sender, args);
     }
 
 }
