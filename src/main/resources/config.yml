@@ -89,11 +89,14 @@ default-values:
   # Set the default crop-growth multiplier of all islands.
   crop-growth: 1
 
-  # Set the default spawner-rates multiplier of all islands.
-  spawner-rates: 1
+  # Set the default experience-drops multiplier of all islands.
+  experience-drops: 1
 
   # Set the default mob-drops multiplier of all islands.
   mob-drops: 1
+
+  # Set the default spawner-rates multiplier of all islands.
+  spawner-rates: 1
 
   # Set the default bank limit of all islands.
   bank-limit: -1

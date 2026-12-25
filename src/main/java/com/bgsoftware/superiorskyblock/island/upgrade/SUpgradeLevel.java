@@ -59,6 +59,7 @@ public class SUpgradeLevel implements UpgradeLevel {
     private final Set<UpgradeRequirement> requirements;
     private final Value<OptionalDouble> cropGrowth;
     private final Value<OptionalDouble> spawnerRates;
+    private final Value<OptionalDouble> experienceDrops;
     private final Value<OptionalDouble> mobDrops;
     private final Value<OptionalInt> teamLimit;
     private final Value<OptionalInt> warpsLimit;
@@ -83,8 +84,8 @@ public class SUpgradeLevel implements UpgradeLevel {
 
     public SUpgradeLevel(int level, List<UpgradeCost> costs, List<String> commands, String permission, Set<UpgradeRequirement> requirements,
                          Value<OptionalDouble> cropGrowth, Value<OptionalDouble> spawnerRates, Value<OptionalDouble> mobDrops,
-                         Value<OptionalInt> teamLimit, Value<OptionalInt> warpsLimit, Value<OptionalInt> coopLimit,
-                         Value<OptionalInt> borderSize, Value<KeyMap<Integer>> blockLimits,
+                         Value<OptionalDouble> experienceDrops, Value<OptionalInt> teamLimit, Value<OptionalInt> warpsLimit,
+                         Value<OptionalInt> coopLimit, Value<OptionalInt> borderSize, Value<KeyMap<Integer>> blockLimits,
                          Value<EnumerateMap<KeyCategoryId, Integer>> blockCategoryLimits, Value<KeyMap<Integer>> entityLimits,
                          Value<EnumerateMap<KeyCategoryId, Integer>> entityCategoryLimits,
                          Value<EnumerateMap<Dimension, Map<Key, Integer>>> generatorRates,
@@ -98,6 +99,7 @@ public class SUpgradeLevel implements UpgradeLevel {
         this.cropGrowth = cropGrowth;
         this.spawnerRates = spawnerRates;
         this.mobDrops = mobDrops;
+        this.experienceDrops = experienceDrops;
         this.teamLimit = teamLimit;
         this.warpsLimit = warpsLimit;
         this.coopLimit = coopLimit;
@@ -188,6 +190,16 @@ public class SUpgradeLevel implements UpgradeLevel {
     @Override
     public double getMobDrops() {
         return mobDrops.get().orElse(IslandUpgradeConstants.NO_LIMIT_VALUE);
+    }
+
+    @Override
+    public boolean hasExperienceDrops() {
+        return experienceDrops.get().isPresent();
+    }
+
+    @Override
+    public double getExperienceDrops() {
+        return experienceDrops.get().orElse(IslandUpgradeConstants.NO_LIMIT_VALUE);
     }
 
     @Override
@@ -380,6 +392,10 @@ public class SUpgradeLevel implements UpgradeLevel {
 
     public DoubleValue getMobDropsUpgradeValue() {
         return DoubleValue.syncedSupplied(() -> mobDrops.get().orElse(IslandUpgradeConstants.NO_LIMIT_VALUE));
+    }
+
+    public DoubleValue getExperienceDropsUpgradeValue() {
+        return DoubleValue.syncedSupplied(() -> experienceDrops.get().orElse(IslandUpgradeConstants.NO_LIMIT_VALUE));
     }
 
     public Map<Key, IntValue> getBlockLimitsUpgradeValue() {

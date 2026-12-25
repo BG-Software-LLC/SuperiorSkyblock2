@@ -11,7 +11,7 @@ previous-menu: true
 pattern:
   - '$ $ $ $ $ $ $ $ $'
   - '# # @ # % # ^ # #'
-  - '# # # ! # + # # #'
+  - '# # - # ! # + # #'
   - '# # * # ~ # & # #'
   - '$ $ $ $ $ $ $ $ $'
 
@@ -470,6 +470,146 @@ upgrades:
           - '&7level of the spawner rates!'
         flags:
           - HIDE_ATTRIBUTES
+        sound:
+          type: ANVIL_LAND
+          volume: 0.2
+          pitch: 0.2
+  experience-drops:
+    item: '-'
+    '1':
+      has-next-level:
+        type: EXP_BOTTLE
+        name: '&a&lExperience Drops &a(Available)'
+        lore:
+          - '&7'
+          - '&aNext Level: 2'
+          - '&7'
+          - '&7Purchasing the experience upgrade'
+          - '&7gives all actions within your island'
+          - '&7increased experience drops.'
+          - '&7'
+          - '&aAmount: &fx2 Drops'
+          - '&aPrice: &f$500,000'
+          - '&7'
+          - '&aClick to purchase upgrade.'
+        sound:
+          type: ORB_PICKUP
+          volume: 0.2
+          pitch: 0.2
+      no-next-level:
+        type: EXP_BOTTLE
+        name: '&a&lExperience Drops &c(Unavailable)'
+        lore:
+          - '&7'
+          - '&aNext Level: 2'
+          - '&7'
+          - '&7Purchasing the experience upgrade'
+          - '&7gives all actions within your island'
+          - '&7increased experience drops.'
+          - '&7'
+          - '&aAmount: &fx2 Drops'
+          - '&aPrice: &f$500,000'
+          - '&7'
+          - '&aClick to purchase upgrade.'
+        sound:
+          type: ANVIL_LAND
+          volume: 0.2
+          pitch: 0.2
+    '2':
+      has-next-level:
+        type: EXP_BOTTLE
+        name: '&a&lExperience Drops &a(Available)'
+        lore:
+          - '&7'
+          - '&aNext Level: 3'
+          - '&7'
+          - '&7Purchasing the experience upgrade'
+          - '&7gives all actions within your island'
+          - '&7increased experience drops.'
+          - '&7'
+          - '&aAmount: &fx3 Drops'
+          - '&aPrice: &f$1,000,000'
+          - '&7'
+          - '&aClick to purchase upgrade.'
+        sound:
+          type: ORB_PICKUP
+          volume: 0.2
+          pitch: 0.2
+      no-next-level:
+        type: EXP_BOTTLE
+        name: '&a&lExperience Drops &c(Unavailable)'
+        lore:
+          - '&7'
+          - '&aNext Level: 3'
+          - '&7'
+          - '&7Purchasing the experience upgrade'
+          - '&7gives all actions within your island'
+          - '&7increased experience drops.'
+          - '&7'
+          - '&aAmount: &fx3 Drops'
+          - '&aPrice: &f$1,000,000'
+          - '&7'
+          - '&aClick to purchase upgrade.'
+        sound:
+          type: ANVIL_LAND
+          volume: 0.2
+          pitch: 0.2
+    '3':
+      has-next-level:
+        type: EXP_BOTTLE
+        name: '&a&lExperience Drops &a(Available)'
+        lore:
+          - '&7'
+          - '&aNext Level: 4'
+          - '&7'
+          - '&7Purchasing the experience upgrade'
+          - '&7gives all actions within your island'
+          - '&7increased experience drops.'
+          - '&7'
+          - '&aAmount: &fx4 Drops'
+          - '&aPrice: &f$2,500,000'
+          - '&7'
+          - '&aClick to purchase upgrade.'
+        sound:
+          type: ORB_PICKUP
+          volume: 0.2
+          pitch: 0.2
+      no-next-level:
+        type: EXP_BOTTLE
+        name: '&a&lExperience Drops &c(Unavailable)'
+        lore:
+          - '&7'
+          - '&aNext Level: 4'
+          - '&7'
+          - '&7Purchasing the experience upgrade'
+          - '&7gives all actions within your island'
+          - '&7increased experience drops.'
+          - '&7'
+          - '&aAmount: &fx4 Drops'
+          - '&aPrice: &f$2,500,000'
+          - '&7'
+          - '&aClick to purchase upgrade.'
+        sound:
+          type: ANVIL_LAND
+          volume: 0.2
+          pitch: 0.2
+    '4':
+      has-next-level:
+        type: EXP_BOTTLE
+        name: '&c&lMAX LEVEL'
+        lore:
+          - '&7You have reached the maximum'
+          - '&7level of the experience drops!'
+        sound:
+          type: ANVIL_LAND
+          volume: 0.2
+          pitch: 0.2
+      no-next-level:
+        type: EXP_BOTTLE
+        name: '&c&lMAX LEVEL'
+        lore:
+          - '&7You have reached the maximum'
+          - '&7level of the experience drops!'
         sound:
           type: ANVIL_LAND
           volume: 0.2

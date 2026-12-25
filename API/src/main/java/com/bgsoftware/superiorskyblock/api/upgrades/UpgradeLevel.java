@@ -83,6 +83,16 @@ public interface UpgradeLevel {
     double getMobDrops();
 
     /**
+     * Checks if this level has a custom experience drops multiplier.
+     */
+    boolean hasExperienceDrops();
+
+    /**
+     * Get the experience drops multiplier of this level.
+     */
+    double getExperienceDrops();
+
+    /**
      * Get the limit of a block for this level.
      *
      * @param key The block to check.

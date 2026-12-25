@@ -12,6 +12,8 @@ import com.bgsoftware.superiorskyblock.module.generators.commands.CmdAdminSetGen
 import com.bgsoftware.superiorskyblock.module.generators.listeners.GeneratorsListener;
 import org.bukkit.event.Listener;
 
+import java.io.File;
+
 public class GeneratorsModule extends BuiltinModule<GeneratorsModule.Configuration> {
 
     public GeneratorsModule() {
@@ -50,7 +52,7 @@ public class GeneratorsModule extends BuiltinModule<GeneratorsModule.Configurati
     }
 
     @Override
-    protected Configuration createConfigFile(CommentedConfiguration config) {
+    protected Configuration createConfigFile(File unused, CommentedConfiguration config) {
         return new Configuration(config);
     }
 

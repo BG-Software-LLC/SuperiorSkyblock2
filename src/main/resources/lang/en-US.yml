@@ -125,6 +125,7 @@ COMMAND_DESCRIPTION_ADMIN_ADD_CROP_GROWTH: 'Increase the crop growth multiplier 
 COMMAND_DESCRIPTION_ADMIN_ADD_EFFECT: 'Add an island effect for another player''s island.'
 COMMAND_DESCRIPTION_ADMIN_ADD_ENTITY_CATEGORY_LIMIT: 'Increase entity category limit for another player''s island.'
 COMMAND_DESCRIPTION_ADMIN_ADD_ENTITY_LIMIT: 'Increase entity limit for another player''s island.'
+COMMAND_DESCRIPTION_ADMIN_ADD_EXPERIENCE_DROPS: 'Increase the experience drops multiplier for another player''s island.'
 COMMAND_DESCRIPTION_ADMIN_ADD_GENERATOR: 'Add percentage of a material for the cobblestone generator.'
 COMMAND_DESCRIPTION_ADMIN_ADD_MOB_DROPS: 'Increase the mob drops multiplier for another player''s island.'
 COMMAND_DESCRIPTION_ADMIN_ADD_ROLE_LIMIT: 'Increase role limit for another player''s island.'
@@ -186,6 +187,7 @@ COMMAND_DESCRIPTION_ADMIN_SET_DISBANDS: 'Set a player''s amount of island disban
 COMMAND_DESCRIPTION_ADMIN_SET_EFFECT: 'Set the island effect level of another player''s island.'
 COMMAND_DESCRIPTION_ADMIN_SET_ENTITY_CATEGORY_LIMIT: 'Set entity category limit for another player''s island.'
 COMMAND_DESCRIPTION_ADMIN_SET_ENTITY_LIMIT: 'Set entity limit for another player''s island.'
+COMMAND_DESCRIPTION_ADMIN_SET_EXPERIENCE_DROPS: 'Set the experience drops multiplier for another player''s island.'
 COMMAND_DESCRIPTION_ADMIN_SET_ISLAND_PREVIEW: 'Set the preview location for an island.'
 COMMAND_DESCRIPTION_ADMIN_SET_LEADER: 'Transfer an island to someone else.'
 COMMAND_DESCRIPTION_ADMIN_SET_MOB_DROPS: 'Set the mob drops multiplier for another player''s island.'
@@ -443,6 +445,7 @@ ISLAND_INFO_ADMIN_ENTITY_CATEGORIES_LIMITS: |-
   &e&lIsland | &7Entity Categories Limits:
   {0}
 ISLAND_INFO_ADMIN_ENTITY_CATEGORIES_LIMITS_LINE: '&e&lIsland | &7  {0}: {1}'
+ISLAND_INFO_ADMIN_EXPERIENCE_MULTIPLIER: '&e&lIsland | &7Experience Multiplier: {0}'
 ISLAND_INFO_ADMIN_GENERATOR_RATES: |-
   &e&lIsland | &7Generator Rates ({1}):
   {0}

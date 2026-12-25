@@ -1460,6 +1460,21 @@ public class DelegateIsland implements Island {
     }
 
     @Override
+    public double getExperienceDropsMultiplier() {
+        return this.handle.getExperienceDropsMultiplier();
+    }
+
+    @Override
+    public double getExperienceDropsRaw() {
+        return this.handle.getExperienceDropsRaw();
+    }
+
+    @Override
+    public void setExperienceDropsMultiplier(double experienceDrops) {
+        this.handle.setExperienceDropsMultiplier(experienceDrops);
+    }
+
+    @Override
     public double getCropGrowthRaw() {
         return this.handle.getCropGrowthRaw();
     }

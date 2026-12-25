@@ -241,6 +241,7 @@ public class SIsland implements Island {
     private final Synchronized<IntValue> teamLimit = Synchronized.of(IntValue.syncedFixed(IslandUpgradeConstants.SYNCED_VALUE));
     private final Synchronized<IntValue> warpsLimit = Synchronized.of(IntValue.syncedFixed(IslandUpgradeConstants.SYNCED_VALUE));
     private final Synchronized<DoubleValue> cropGrowth = Synchronized.of(DoubleValue.syncedFixed(IslandUpgradeConstants.SYNCED_VALUE));
+    private final Synchronized<DoubleValue> experienceDrops = Synchronized.of(DoubleValue.syncedFixed(IslandUpgradeConstants.SYNCED_VALUE));
     private final Synchronized<DoubleValue> mobDrops = Synchronized.of(DoubleValue.syncedFixed(IslandUpgradeConstants.SYNCED_VALUE));
     private final Synchronized<DoubleValue> spawnerRates = Synchronized.of(DoubleValue.syncedFixed(IslandUpgradeConstants.SYNCED_VALUE));
     private final Synchronized<Value<BigDecimal>> bankLimit = Synchronized.of(Value.syncedFixed(IslandUpgradeConstants.SYNCED_BANK_LIMIT_VALUE));
@@ -362,12 +363,13 @@ public class SIsland implements Island {
         this.roleLimits.write(roleLimits -> roleLimits.putAll(builder.roleLimits));
         this.visitorHomes.set(builder.visitorHomes);
         this.borderSize.set(builder.islandSize);
+        this.coopLimit.set(builder.coopLimit);
         this.teamLimit.set(builder.teamLimit);
         this.warpsLimit.set(builder.warpsLimit);
         this.cropGrowth.set(builder.cropGrowth);
-        this.spawnerRates.set(builder.spawnerRates);
+        this.experienceDrops.set(builder.experienceDrops);
         this.mobDrops.set(builder.mobDrops);
-        this.coopLimit.set(builder.coopLimit);
+        this.spawnerRates.set(builder.spawnerRates);
         this.bankLimit.set(builder.bankLimit);
         this.lastInterest = builder.lastInterestTime;
 
@@ -3984,6 +3986,32 @@ public class SIsland implements Island {
     }
 
     @Override
+    public double getExperienceDropsMultiplier() {
+        return this.experienceDrops.readAndGet(DoubleValue::get);
+    }
+
+    @Override
+    public double getExperienceDropsRaw() {
+        return this.experienceDrops.readAndGet(experienceDrops -> experienceDrops.getNonSynced(IslandUpgradeConstants.SYNCED_VALUE));
+    }
+
+    @Override
+    public void setExperienceDropsMultiplier(double experienceDrops) {
+        double finalExperienceDrops = Math.max(1, experienceDrops);
+
+        Log.debug(Debug.SET_EXPERIENCE_DROPS, owner.getName(), finalExperienceDrops);
+
+        DoubleValue oldExperienceDrops = this.experienceDrops.set(DoubleValue.fixed(finalExperienceDrops));
+
+        if (!oldExperienceDrops.isSynced() &&
+                finalExperienceDrops == DoubleValue.getNonSynced(oldExperienceDrops, IslandUpgradeConstants.SYNCED_VALUE)) {
+            return;
+        }
+
+        IslandsDatabaseBridge.saveExperienceDrops(this);
+    }
+
+    @Override
     public double getMobDropsMultiplier() {
         return this.mobDrops.readAndGet(DoubleValue::get);
     }
@@ -6038,6 +6066,14 @@ public class SIsland implements Island {
             return cropGrowth;
         });
 
+        this.experienceDrops.set(experienceDrops -> {
+            if (overrideCustom || experienceDrops.isSynced()) {
+                return DoubleValue.syncedFixed(IslandUpgradeConstants.SYNCED_VALUE);
+            }
+
+            return experienceDrops;
+        });
+
         this.mobDrops.set(mobDrops -> {
             if (overrideCustom || mobDrops.isSynced()) {
                 return DoubleValue.syncedFixed(IslandUpgradeConstants.SYNCED_VALUE);
@@ -6200,6 +6236,16 @@ public class SIsland implements Island {
                 }
 
                 return cropGrowth;
+            });
+        }
+
+        if (upgradeLevel.hasExperienceDrops()) {
+            this.experienceDrops.set(experienceDrops -> {
+                if (overrideCustom || experienceDrops.isSynced()) {
+                    return upgradeLevel.getExperienceDropsUpgradeValue();
+                }
+
+                return experienceDrops;
             });
         }
 

@@ -13,6 +13,7 @@ import com.bgsoftware.superiorskyblock.api.upgrades.cost.UpgradeCost;
 import com.bgsoftware.superiorskyblock.api.upgrades.cost.UpgradeCostLoadException;
 import com.bgsoftware.superiorskyblock.api.upgrades.cost.UpgradeCostLoader;
 import com.bgsoftware.superiorskyblock.api.world.Dimension;
+import com.bgsoftware.superiorskyblock.core.EnumHelper;
 import com.bgsoftware.superiorskyblock.core.collections.ArrayMap;
 import com.bgsoftware.superiorskyblock.core.collections.CollectionsFactory;
 import com.bgsoftware.superiorskyblock.core.collections.EnumerateMap;
@@ -23,6 +24,7 @@ import com.bgsoftware.superiorskyblock.core.key.Keys;
 import com.bgsoftware.superiorskyblock.core.key.category.KeyCategoryId;
 import com.bgsoftware.superiorskyblock.core.key.map.KeyMaps;
 import com.bgsoftware.superiorskyblock.core.key.set.KeySets;
+import com.bgsoftware.superiorskyblock.core.logging.Log;
 import com.bgsoftware.superiorskyblock.core.value.Value;
 import com.bgsoftware.superiorskyblock.island.upgrade.IslandUpgradeConstants;
 import com.bgsoftware.superiorskyblock.island.upgrade.SUpgrade;
@@ -41,6 +43,7 @@ import com.bgsoftware.superiorskyblock.module.upgrades.type.IUpgradeType;
 import com.bgsoftware.superiorskyblock.module.upgrades.type.UpgradeTypeBlockLimits;
 import com.bgsoftware.superiorskyblock.module.upgrades.type.UpgradeTypeCropGrowth;
 import com.bgsoftware.superiorskyblock.module.upgrades.type.UpgradeTypeEntityLimits;
+import com.bgsoftware.superiorskyblock.module.upgrades.type.UpgradeTypeExperienceDrops;
 import com.bgsoftware.superiorskyblock.module.upgrades.type.UpgradeTypeIslandEffects;
 import com.bgsoftware.superiorskyblock.module.upgrades.type.UpgradeTypeMobDrops;
 import com.bgsoftware.superiorskyblock.module.upgrades.type.UpgradeTypeSpawnerRates;
@@ -52,6 +55,7 @@ import java.io.File;
 import java.math.BigDecimal;
 import java.util.ArrayList;
 import java.util.Collections;
+import java.util.EnumSet;
 import java.util.HashSet;
 import java.util.IdentityHashMap;
 import java.util.LinkedList;
@@ -168,9 +172,9 @@ public class UpgradesModule extends BuiltinModule<UpgradesModule.Configuration> 
     }
 
     @Override
-    protected Configuration createConfigFile(CommentedConfiguration config) {
+    protected Configuration createConfigFile(File configFile, CommentedConfiguration config) {
         this.classToUpgrade.clear();
-        Configuration configuration = new Configuration(config);
+        Configuration configuration = new Configuration(configFile.getName(), config);
         for (IUpgradeType enabledUpgrade : configuration.enabledUpgrades) {
             this.classToUpgrade.put(enabledUpgrade.getClass(), enabledUpgrade);
         }
@@ -194,13 +198,15 @@ public class UpgradesModule extends BuiltinModule<UpgradesModule.Configuration> 
         private final int cropGrowthInterval;
         private final KeySet cropGrowthWhitelistedCrops;
         private final List<String> cropGrowthWhitelistedCropsNames;
+        private final EnumSet<UpgradeTypeExperienceDrops.SpawnReason> experienceDropsWhitelistedSpawnReasons;
+        private final EnumSet<UpgradeTypeExperienceDrops.SpawnReason> experienceDropsBlacklistedSpawnReasons;
         private final boolean mobDropsOnlyPlayerKills;
         private final KeySet mobDropsWhitelistedItems;
         private final KeySet mobDropsBlacklistedItems;
         private final KeySet mobDropsWhitelistedEntities;
         private final KeySet mobDropsBlacklistedEntities;
 
-        Configuration(CommentedConfiguration config) {
+        Configuration(String fileName, CommentedConfiguration config) {
             this.enabled = config.getBoolean("enabled", true);
 
             this.cropGrowthInterval = config.getInt("crop-growth.interval", 5);
@@ -209,6 +215,30 @@ public class UpgradesModule extends BuiltinModule<UpgradesModule.Configuration> 
                     new ArrayList<>(config.getStringList("crop-growth.whitelisted-crops")));
             this.cropGrowthWhitelistedCrops = KeySets.unmodifiableKeySet(
                     KeySets.createHashSet(KeyIndicator.MATERIAL, this.cropGrowthWhitelistedCropsNames));
+
+            this.experienceDropsWhitelistedSpawnReasons = EnumSet.noneOf(UpgradeTypeExperienceDrops.SpawnReason.class);
+            for (String spawnReasonName : config.getStringList("experience-drops.whitelisted-spawn-reasons")) {
+                UpgradeTypeExperienceDrops.SpawnReason spawnReason = EnumHelper.getEnum(
+                        UpgradeTypeExperienceDrops.SpawnReason.class, spawnReasonName.toUpperCase(Locale.ENGLISH));
+
+                if (spawnReason == null) {
+                    Log.warnFromFile(fileName, "Invalid experience-drops spawn reason `" + spawnReasonName + "`, skipping...");
+                } else {
+                    this.experienceDropsWhitelistedSpawnReasons.add(spawnReason);
+                }
+            }
+
+            this.experienceDropsBlacklistedSpawnReasons = EnumSet.noneOf(UpgradeTypeExperienceDrops.SpawnReason.class);
+            for (String spawnReasonName : config.getStringList("experience-drops.blacklisted-spawn-reasons")) {
+                UpgradeTypeExperienceDrops.SpawnReason spawnReason = EnumHelper.getEnum(
+                        UpgradeTypeExperienceDrops.SpawnReason.class, spawnReasonName.toUpperCase(Locale.ENGLISH));
+
+                if (spawnReason == null) {
+                    Log.warnFromFile(fileName, "Invalid experience-drops spawn reason `" + spawnReasonName + "`, skipping...");
+                } else {
+                    this.experienceDropsBlacklistedSpawnReasons.add(spawnReason);
+                }
+            }
 
             this.mobDropsOnlyPlayerKills = config.getBoolean("mob-drops.only-player-kills", false);
             this.mobDropsWhitelistedItems = KeySets.unmodifiableKeySet(
@@ -240,6 +270,14 @@ public class UpgradesModule extends BuiltinModule<UpgradesModule.Configuration> 
             return this.cropGrowthWhitelistedCropsNames;
         }
 
+        public EnumSet<UpgradeTypeExperienceDrops.SpawnReason> getExperienceDropsWhitelistedSpawnReasons() {
+            return this.experienceDropsWhitelistedSpawnReasons;
+        }
+
+        public EnumSet<UpgradeTypeExperienceDrops.SpawnReason> getExperienceDropsBlacklistedSpawnReasons() {
+            return this.experienceDropsBlacklistedSpawnReasons;
+        }
+
         public boolean isMobDropsOnlyPlayerKills() {
             return this.mobDropsOnlyPlayerKills;
         }
@@ -267,6 +305,8 @@ public class UpgradesModule extends BuiltinModule<UpgradesModule.Configuration> 
 
             if (config.getBoolean("crop-growth.enabled", true))
                 enabledUpgrades.add(new UpgradeTypeCropGrowth(plugin));
+            if (config.getBoolean("experience-drops.enabled", true))
+                enabledUpgrades.add(new UpgradeTypeExperienceDrops(plugin));
             if (config.getBoolean("mob-drops.enabled", true))
                 enabledUpgrades.add(new UpgradeTypeMobDrops(plugin));
             if (config.getBoolean("spawner-rates", true))
@@ -319,6 +359,7 @@ public class UpgradesModule extends BuiltinModule<UpgradesModule.Configuration> 
         Value<OptionalDouble> cropGrowth = Value.syncedFixed(readDouble(levelSection, "crop-growth"));
         Value<OptionalDouble> spawnerRates = Value.syncedFixed(readDouble(levelSection, "spawner-rates"));
         Value<OptionalDouble> mobDrops = Value.syncedFixed(readDouble(levelSection, "mob-drops"));
+        Value<OptionalDouble> experienceDrops = Value.syncedFixed(readDouble(levelSection, "experience-drops"));
         Value<OptionalInt> teamLimit = Value.syncedFixed(readInt(levelSection, "team-limit"));
         Value<OptionalInt> warpsLimit = Value.syncedFixed(readInt(levelSection, "warps-limit"));
         Value<OptionalInt> coopLimit = Value.syncedFixed(readInt(levelSection, "coop-limit"));
@@ -381,7 +422,7 @@ public class UpgradesModule extends BuiltinModule<UpgradesModule.Configuration> 
         }
 
         SUpgradeLevel upgradeLevel = new SUpgradeLevel(level, upgradeCosts, commands, permission, requirements,
-                cropGrowth, spawnerRates, mobDrops, teamLimit, warpsLimit, coopLimit, borderSize,
+                cropGrowth, spawnerRates, mobDrops, experienceDrops, teamLimit, warpsLimit, coopLimit, borderSize,
                 Value.syncedFixed(blockLimits), Value.syncedFixed(blockCategoryLimits),
                 Value.syncedFixed(entityLimits), Value.syncedFixed(entityCategoryLimits),
                 Value.syncedFixed(generatorRates), Value.syncedFixed(islandEffects), bankLimit,

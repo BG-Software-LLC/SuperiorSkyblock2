@@ -15,6 +15,7 @@ import com.bgsoftware.superiorskyblock.module.bank.commands.CmdDeposit;
 import com.bgsoftware.superiorskyblock.module.bank.commands.CmdWithdraw;
 import org.bukkit.event.Listener;
 
+import java.io.File;
 import java.math.BigDecimal;
 
 public class BankModule extends BuiltinModule<BankModule.Configuration> {
@@ -55,7 +56,7 @@ public class BankModule extends BuiltinModule<BankModule.Configuration> {
     }
 
     @Override
-    protected Configuration createConfigFile(CommentedConfiguration config) {
+    protected Configuration createConfigFile(File unused, CommentedConfiguration config) {
         return new Configuration(config);
     }
 

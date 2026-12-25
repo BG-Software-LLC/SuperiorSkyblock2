@@ -137,6 +137,7 @@ COMMAND_DESCRIPTION_ADMIN_ADD_EFFECT: Başka bir oyuncunun adası için bir ada 
 COMMAND_DESCRIPTION_ADMIN_ADD_ENTITY_CATEGORY_LIMIT: 'Increase entity category limit for another player''s island.'
 COMMAND_DESCRIPTION_ADMIN_ADD_ENTITY_LIMIT: Başka bir oyuncunun adası için varlık
   limitini artır.
+COMMAND_DESCRIPTION_ADMIN_ADD_EXPERIENCE_DROPS: 'Increase the experience drops multiplier for another player''s island.'
 COMMAND_DESCRIPTION_ADMIN_ADD_GENERATOR: Çakıl taşı jeneratörü için bir materyalin
   yüzdesini ekle.
 COMMAND_DESCRIPTION_ADMIN_ADD_MOB_DROPS: Başka bir oyuncunun adası için mob düşürme
@@ -213,6 +214,7 @@ COMMAND_DESCRIPTION_ADMIN_SET_EFFECT: Başka bir oyuncunun adasının ada efekt 
 COMMAND_DESCRIPTION_ADMIN_SET_ENTITY_CATEGORY_LIMIT: 'Set entity category limit for another player''s island.'
 COMMAND_DESCRIPTION_ADMIN_SET_ENTITY_LIMIT: Başka bir oyuncunun adası için varlık
   limitini ayarla.
+COMMAND_DESCRIPTION_ADMIN_SET_EXPERIENCE_DROPS: 'Set the experience drops multiplier for another player''s island.'
 COMMAND_DESCRIPTION_ADMIN_SET_ISLAND_PREVIEW: 'Set the preview location for an island.'
 COMMAND_DESCRIPTION_ADMIN_SET_LEADER: Bir adayı başkasına devret.
 COMMAND_DESCRIPTION_ADMIN_SET_MOB_DROPS: Başka bir oyuncunun adası için mob düşürme
@@ -488,6 +490,7 @@ ISLAND_INFO_ADMIN_ENTITY_CATEGORIES_LIMITS: |-
   &e&lIsland | &7Entity Categories Limits:
   {0}
 ISLAND_INFO_ADMIN_ENTITY_CATEGORIES_LIMITS_LINE: '&e&lIsland | &7  {0}: {1}'
+ISLAND_INFO_ADMIN_EXPERIENCE_MULTIPLIER: '&e&lIsland | &7Experience Multiplier: {0}'
 ISLAND_INFO_ADMIN_GENERATOR_RATES: |-
   &e&lAda | &7Jeneratör Oranları ({1}):
   {0}

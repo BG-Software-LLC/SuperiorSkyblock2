@@ -133,7 +133,7 @@ public class EmptyParameterGuardDeserializer implements IDeserializer {
 
     @Override
     public String deserializeDirtyChunks(String dirtyChunksParam) {
-        return checkParam(dirtyChunksParam, () -> "[]");
+        return checkParam(dirtyChunksParam, () -> "{}");
     }
 
 }

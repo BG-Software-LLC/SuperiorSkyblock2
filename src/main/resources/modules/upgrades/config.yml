@@ -65,6 +65,22 @@ crop-growth:
     - 'WEEPING_VINES'
     - 'WHEAT'
 
+# Settings related to the experience-drops multiplier.
+experience-drops:
+  # Whether the experience-drops multiplier should be enabled.
+  # When disabled, the plugin will not alter experience drops.
+  enabled: true
+
+  # List of whitelisted spawn reasons whose drops will be multiplied.
+  # When the list is empty ('whitelisted-spawn-reasons: []'), drops of all spawn reasons are multiplied.
+  # Available spawn reasons: BLOCK_BREAK, BREED, ENTITY_DEATH, EXP_BOTTLE, FISHING, FURNACE, VILLAGER_TRADE
+  whitelisted-spawn-reasons: [ ]
+
+  # List of blacklisted spawn reasons whose drops won't be multiplied.
+  # A spawn reason that is in both lists does not get its drops multiplied.
+  # Available spawn reasons: BLOCK_BREAK, BREED, ENTITY_DEATH, EXP_BOTTLE, FISHING, FURNACE, VILLAGER_TRADE
+  blacklisted-spawn-reasons: [ ]
+
 # Settings related to the mob-drops multiplier.
 mob-drops:
   # Whether the mob-drops multiplier should be enabled.
@@ -76,18 +92,22 @@ mob-drops:
 
   # List of whitelisted items that will be multiplied.
   # When the list is empty ('whitelisted-items: []'), all items are multiplied.
+  # You can find a list of materials here: https://bg-software.com/materials/
   whitelisted-items: [ ]
 
   # List of blacklisted items that won't be multiplied.
   # An item that is in both lists is not multiplied.
+  # You can find a list of materials here: https://bg-software.com/materials/
   blacklisted-items: [ ]
 
   # List of whitelisted entities whose drops will be multiplied.
   # When the list is empty ('whitelisted-entities: []'), drops of all entities are multiplied.
+  # You can find a list of entities here: https://bg-software.com/entities/
   whitelisted-entities: [ ]
 
   # List of blacklisted entities whose drops won't be multiplied.
   # An entity that is in both lists does not get its drops multiplied.
+  # You can find a list of entities here: https://bg-software.com/entities/
   blacklisted-entities: [ ]
 
 # Whether the spawner-rates multiplier should be enabled.
@@ -197,6 +217,33 @@ upgrades:
       spawner-rates: 4
       commands:
         - 'island admin msg %player% &e&lUpgrades | &7You have reached the maximum upgrade for spawner-rates.'
+  experience-drops:
+    '1':
+      price: 500000.0
+      price-type: "Money"
+      experience-drops: 1
+      commands:
+        - 'island admin setupgrade %player% experience-drops 2'
+        - 'island admin msgall %player% &e&lUpgrades | &7Your experience-drops multiplier was increased to x2!'
+    '2':
+      price: 1000000.0
+      price-type: "Money"
+      experience-drops: 2
+      commands:
+        - 'island admin setupgrade %player% experience-drops 3'
+        - 'island admin msgall %player% &e&lUpgrades | &7Your experience-drops multiplier was increased to x3!'
+    '3':
+      price: 2500000.0
+      price-type: "Money"
+      experience-drops: 3
+      commands:
+        - 'island admin setupgrade %player% experience-drops 4'
+        - 'island admin msgall %player% &e&lUpgrades | &7Your experience-drops multiplier was increased to x4!'
+    '4':
+      price: 0.0
+      experience-drops: 4
+      commands:
+        - 'island admin msg %player% &e&lUpgrades | &7You have reached the maximum upgrade for experience-drops.'
   mob-drops:
     '1':
       price: 1000000.0

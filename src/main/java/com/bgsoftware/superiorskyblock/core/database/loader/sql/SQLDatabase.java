@@ -8,6 +8,7 @@ import com.bgsoftware.superiorskyblock.core.database.loader.sql.upgrade.v2.Datab
 import com.bgsoftware.superiorskyblock.core.database.loader.sql.upgrade.v3.DatabaseUpgrade_V3;
 import com.bgsoftware.superiorskyblock.core.database.loader.sql.upgrade.v4.DatabaseUpgrade_V4;
 import com.bgsoftware.superiorskyblock.core.database.loader.sql.upgrade.v5.DatabaseUpgrade_V5;
+import com.bgsoftware.superiorskyblock.core.database.loader.sql.upgrade.v6.DatabaseUpgrade_V6;
 import com.bgsoftware.superiorskyblock.core.database.sql.DBSession;
 import com.bgsoftware.superiorskyblock.core.mutable.MutableBoolean;
 import com.bgsoftware.superiorskyblock.core.mutable.MutableInt;
@@ -22,7 +23,8 @@ public class SQLDatabase {
             DatabaseUpgrade_V2.INSTANCE,
             DatabaseUpgrade_V3.INSTANCE,
             DatabaseUpgrade_V4.INSTANCE,
-            DatabaseUpgrade_V5.INSTANCE
+            DatabaseUpgrade_V5.INSTANCE,
+            DatabaseUpgrade_V6.INSTANCE
     };
 
     private SQLDatabase() {
@@ -233,7 +235,8 @@ public class SQLDatabase {
                 new Column("warps_limit", "INTEGER"),
                 new Column("crop_growth_multiplier", "DECIMAL"),
                 new Column("spawner_rates_multiplier", "DECIMAL"),
-                new Column("mob_drops_multiplier", "DECIMAL")
+                new Column("mob_drops_multiplier", "DECIMAL"),
+                new Column("experience_drops_multiplier", "DECIMAL")
         );
 
         DBSession.createTable("islands_upgrades",

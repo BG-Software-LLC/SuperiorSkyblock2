@@ -1627,6 +1627,21 @@ public class SpawnIsland implements Island {
     }
 
     @Override
+    public double getExperienceDropsMultiplier() {
+        return 1;
+    }
+
+    @Override
+    public double getExperienceDropsRaw() {
+        return 1;
+    }
+
+    @Override
+    public void setExperienceDropsMultiplier(double experienceDrops) {
+        // Do nothing.
+    }
+
+    @Override
     public double getCropGrowthRaw() {
         return 1;
     }

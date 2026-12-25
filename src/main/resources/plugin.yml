@@ -208,6 +208,8 @@ permissions:
             description: Increase entity category limit for another player's island.
           superior.admin.addentitylimit:
             description: Increase entity limit for another player's island.
+          superior.admin.addexperiencedrops:
+            description: Increase the experience drops multiplier for another player's island.
           superior.admin.addgenerator:
             description: Add percentage of a material for the cobblestone generator.
           superior.admin.addmobdrops:
@@ -336,6 +338,8 @@ permissions:
             description: Set entity category limit for another player's island.
           superior.admin.setentitylimit:
             description: Set entity limit for another player's island.
+          superior.admin.setexperiencedrops:
+            description: Set the experience drops multiplier for another player's island.
           superior.admin.setgenerator:
             description: Change percentage of a material for the cobblestone generator.
           superior.admin.setislandpreview:

@@ -125,6 +125,7 @@ COMMAND_DESCRIPTION_ADMIN_ADD_CROP_GROWTH: 'Zwieksz mnoznik wzrostu plonów na w
 COMMAND_DESCRIPTION_ADMIN_ADD_EFFECT: 'Dodaj efekt wyspy dla wyspy innego gracza.'
 COMMAND_DESCRIPTION_ADMIN_ADD_ENTITY_CATEGORY_LIMIT: 'Zwieksz limit kategorii jednostek dla wyspy innego gracza.'
 COMMAND_DESCRIPTION_ADMIN_ADD_ENTITY_LIMIT: 'Zwieksz limit jednostek dla wyspy innego gracza.'
+COMMAND_DESCRIPTION_ADMIN_ADD_EXPERIENCE_DROPS: 'Zwieksz mnoznik dropów doswiadczenia dla wyspy innego gracza'
 COMMAND_DESCRIPTION_ADMIN_ADD_GENERATOR: 'Dodaj procent materialu do generatora kostki brukowej.'
 COMMAND_DESCRIPTION_ADMIN_ADD_MOB_DROPS: 'Zwieksz mnoznik dropów z mobów dla wyspy innego gracza.'
 COMMAND_DESCRIPTION_ADMIN_ADD_ROLE_LIMIT: 'Zwieksz limit roli dla wyspy innego gracza.'
@@ -186,6 +187,7 @@ COMMAND_DESCRIPTION_ADMIN_SET_DISBANDS: 'Ustaw ilosc rozwiazanych wysp dla gracz
 COMMAND_DESCRIPTION_ADMIN_SET_EFFECT: 'Ustaw level wyspy innego gracza'
 COMMAND_DESCRIPTION_ADMIN_SET_ENTITY_CATEGORY_LIMIT: 'Ustaw limit kategorii jednostek dla wyspy innego gracza.'
 COMMAND_DESCRIPTION_ADMIN_SET_ENTITY_LIMIT: 'Ustaw limit jednostek dla wyspy innego gracza.'
+COMMAND_DESCRIPTION_ADMIN_SET_EXPERIENCE_DROPS: 'Ustaw mnoznik dropów doswiadczenia dla wyspy innego gracza.'
 COMMAND_DESCRIPTION_ADMIN_SET_ISLAND_PREVIEW: 'Ustaw lokalizacje podgladu dla wyspy.'
 COMMAND_DESCRIPTION_ADMIN_SET_LEADER: 'Przenies wyspe komus innemu.'
 COMMAND_DESCRIPTION_ADMIN_SET_MOB_DROPS: 'Ustaw mnoznik dropów mobów dla wyspy innego gracza.'
@@ -443,6 +445,7 @@ ISLAND_INFO_ADMIN_ENTITY_CATEGORIES_LIMITS: |-
   &e&lIsland | &7Limity kategorii jednostek:
   {0}
 ISLAND_INFO_ADMIN_ENTITY_CATEGORIES_LIMITS_LINE: '&e&lWyspa | &7  {0}: {1}'
+ISLAND_INFO_ADMIN_EXPERIENCE_MULTIPLIER: '&e&lWyspa | &7Mnoznik doswiadczenia: {0}'
 ISLAND_INFO_ADMIN_GENERATOR_RATES: |
   &e&lWyspa | &7Ceny generatora ({1}):
   {0}

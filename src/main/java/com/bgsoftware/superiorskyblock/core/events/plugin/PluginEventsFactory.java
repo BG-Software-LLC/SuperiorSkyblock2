@@ -274,6 +274,18 @@ public class PluginEventsFactory {
         return fireEvent(ISLAND_CHANGE_ENTITY_LIMIT_EVENT, islandChangeEntityLimit);
     }
 
+    public static PluginEvent<IslandChangeExperienceDrops> callIslandChangeExperienceDropsEvent(Island island, CommandSender commandSender, double experienceDrops) {
+        return callIslandChangeExperienceDropsEvent(island, commandSenderToSuperiorPlayer(commandSender), experienceDrops);
+    }
+
+    public static PluginEvent<IslandChangeExperienceDrops> callIslandChangeExperienceDropsEvent(Island island, @Nullable SuperiorPlayer superiorPlayer, double experienceDrops) {
+        IslandChangeExperienceDrops islandChangeExperienceDrops = new IslandChangeExperienceDrops();
+        islandChangeExperienceDrops.island = island;
+        islandChangeExperienceDrops.superiorPlayer = superiorPlayer;
+        islandChangeExperienceDrops.experienceDrops = experienceDrops;
+        return fireEvent(ISLAND_CHANGE_EXPERIENCE_DROPS_EVENT, islandChangeExperienceDrops);
+    }
+
     public static PluginEvent<IslandChangeGeneratorRate> callIslandChangeGeneratorRateEvent(Island island, CommandSender commandSender,
                                                                                             Key block, Dimension dimension, int generatorRate) {
         return callIslandChangeGeneratorRateEvent(island, commandSenderToSuperiorPlayer(commandSender), block, dimension, generatorRate);

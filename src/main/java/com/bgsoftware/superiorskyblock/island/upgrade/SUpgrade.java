@@ -29,6 +29,7 @@ public class SUpgrade implements Upgrade {
             Value.syncedFixed(OptionalDouble.empty()),
             Value.syncedFixed(OptionalDouble.empty()),
             Value.syncedFixed(OptionalDouble.empty()),
+            Value.syncedFixed(OptionalDouble.empty()),
             Value.syncedFixed(OptionalInt.empty()),
             Value.syncedFixed(OptionalInt.empty()),
             Value.syncedFixed(OptionalInt.empty()),
