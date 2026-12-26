@@ -20,6 +20,7 @@ import com.bgsoftware.superiorskyblock.core.logging.Log;
 import com.bgsoftware.superiorskyblock.core.threads.BukkitExecutor;
 import com.bgsoftware.superiorskyblock.external.slimefun.ProtectionModule_Dev999;
 import com.bgsoftware.superiorskyblock.external.slimefun.ProtectionModule_RC13;
+import com.bgsoftware.superiorskyblock.external.slimefun.Slimefun5Hook;
 import com.bgsoftware.superiorskyblock.island.flag.IslandFlags;
 import com.bgsoftware.superiorskyblock.service.region.ProtectionHelper;
 import com.bgsoftware.superiorskyblock.service.stackedblocks.StackedBlocksServiceHelper;
@@ -33,6 +34,7 @@ import org.bukkit.Bukkit;
 import org.bukkit.Location;
 import org.bukkit.OfflinePlayer;
 import org.bukkit.World;
+import org.bukkit.block.Block;
 import org.bukkit.event.EventHandler;
 import org.bukkit.event.EventPriority;
 import org.bukkit.event.Listener;
@@ -73,9 +75,13 @@ public class SlimefunHook {
         } else if (isClassLoaded("io.github.thebusybiscuit.slimefun4.implementation.SlimefunPlugin")) {
             // Dev 744 version, which is the one we use here.
             new ProtectionModuleImpl(plugin).register();
+        } else if (isClassLoaded("io.github.thebusybiscuit.slimefun5.implementation.Slimefun")) {
+            Slimefun5Hook.register(plugin, SlimefunHook::checkPermission,
+                    SlimefunHook::onSlimefunAndroidMine, SlimefunHook::onSlimefunBlockPlace);
         }
 
-        plugin.getServer().getPluginManager().registerEvents(new AndroidMineListener(), plugin);
+        if (isClassLoaded("io.github.thebusybiscuit.slimefun4.api.events.AndroidMineEvent"))
+            plugin.getServer().getPluginManager().registerEvents(new AndroidMineListener(), plugin);
 
         if (isClassLoaded("io.github.thebusybiscuit.slimefun4.api.events.BlockPlacerPlaceEvent"))
             plugin.getServer().getPluginManager().registerEvents(new AutoPlacerPlaceListener(), plugin);
@@ -140,20 +146,31 @@ public class SlimefunHook {
         return true;
     }
 
+    private static boolean onSlimefunAndroidMine(Block block) {
+        try (ObjectsPools.Wrapper<Location> wrapper = ObjectsPools.LOCATION.obtain()) {
+            Log.debug(Debug.BLOCK_BREAK, block.getLocation(wrapper.getHandle()), block.getType());
+        }
+
+        InteractionResult interactionResult = stackedBlocksInteractionService.get()
+                .handleStackedBlockBreak(block, null);
+        if (StackedBlocksServiceHelper.shouldCancelOriginalEvent(interactionResult)) {
+            return true;
+        }
+
+        worldRecordService.get().recordBlockBreak(block, REGULAR_RECORD_FLAGS);
+        return false;
+    }
+
+    private static void onSlimefunBlockPlace(Block block) {
+        worldRecordService.get().recordBlockPlace(block, 1, null, REGULAR_RECORD_FLAGS);
+    }
+
     private static class AndroidMineListener implements Listener {
 
         @EventHandler(priority = EventPriority.HIGHEST, ignoreCancelled = true)
         public void onAndroidMiner(AndroidMineEvent e) {
-            try (ObjectsPools.Wrapper<Location> wrapper = ObjectsPools.LOCATION.obtain()) {
-                Log.debug(Debug.BLOCK_BREAK, e.getBlock().getLocation(wrapper.getHandle()), e.getBlock().getType());
-            }
-
-            InteractionResult interactionResult = stackedBlocksInteractionService.get()
-                    .handleStackedBlockBreak(e.getBlock(), null);
-            if (StackedBlocksServiceHelper.shouldCancelOriginalEvent(interactionResult)) {
+            if (onSlimefunAndroidMine(e.getBlock())) {
                 e.setCancelled(true);
-            } else {
-                worldRecordService.get().recordBlockBreak(e.getBlock(), REGULAR_RECORD_FLAGS);
             }
         }
 
@@ -163,7 +180,7 @@ public class SlimefunHook {
 
         @EventHandler(priority = EventPriority.MONITOR, ignoreCancelled = true)
         public void onAutoPlacerPlaceBlock(BlockPlacerPlaceEvent e) {
-            worldRecordService.get().recordBlockPlace(e.getBlock(), 1, null, REGULAR_RECORD_FLAGS);
+            onSlimefunBlockPlace(e.getBlock());
         }
 
     }
