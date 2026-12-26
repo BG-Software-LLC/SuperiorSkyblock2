@@ -6,6 +6,7 @@ dependencies {
     compileOnly project(":API")
     compileOnly project(":Hooks:Slimefun:ProtectionModule_RC13")
     compileOnly project(":Hooks:Slimefun:ProtectionModule_Dev999")
+    compileOnly project(":Hooks:Slimefun:Slimefun5")
     compileOnly project(":")
 }
 
