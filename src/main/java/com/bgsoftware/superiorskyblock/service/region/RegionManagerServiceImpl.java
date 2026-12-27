@@ -30,6 +30,7 @@ import com.bgsoftware.superiorskyblock.core.logging.Debug;
 import com.bgsoftware.superiorskyblock.core.logging.Log;
 import com.bgsoftware.superiorskyblock.core.messages.Message;
 import com.bgsoftware.superiorskyblock.core.threads.BukkitExecutor;
+import com.bgsoftware.superiorskyblock.island.IslandUtils;
 import com.bgsoftware.superiorskyblock.island.flag.IslandFlags;
 import com.bgsoftware.superiorskyblock.island.privilege.IslandPrivileges;
 import com.bgsoftware.superiorskyblock.service.IService;
@@ -838,6 +839,14 @@ public class RegionManagerServiceImpl implements RegionManagerService, IService 
             PluginEventsFactory.callIslandRestrictMoveEvent(toIsland, superiorPlayer, IslandRestrictMoveEvent.RestrictReason.BANNED_FROM_ISLAND);
             Message.BANNED_FROM_ISLAND.send(superiorPlayer);
             return MoveResult.BANNED_FROM_ISLAND;
+        }
+
+        // Checking if the player owns another profile of the island.
+        if (!plugin.getSettings().getProfiles().isEnterOwnIslands() && !toIsland.isMember(superiorPlayer) &&
+                !superiorPlayer.hasBypassModeEnabled() && IslandUtils.hasOtherProfile(toIsland, superiorPlayer)) {
+            PluginEventsFactory.callIslandRestrictMoveEvent(toIsland, superiorPlayer, IslandRestrictMoveEvent.RestrictReason.ENTER_EVENT_CANCELLED);
+            Message.PROFILE_OWN_ISLAND.send(superiorPlayer);
+            return MoveResult.ENTER_EVENT_CANCELLED;
         }
 
         // Checking if the player is locked to visitors.

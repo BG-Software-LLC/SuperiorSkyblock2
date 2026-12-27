@@ -11,6 +11,7 @@ import com.bgsoftware.superiorskyblock.core.events.plugin.PluginEventsFactory;
 import com.bgsoftware.superiorskyblock.core.messages.Message;
 import com.bgsoftware.superiorskyblock.island.IslandUtils;
 import com.bgsoftware.superiorskyblock.island.privilege.IslandPrivileges;
+import com.bgsoftware.superiorskyblock.player.PlayerNames;
 
 import java.util.Arrays;
 import java.util.Collections;
@@ -90,6 +91,11 @@ public class CmdCoop implements IPermissibleCommand {
             return;
         }
 
+        if (!IslandUtils.canShareIsland(island, targetPlayer)) {
+            Message.PROFILE_SAME_ISLAND.send(superiorPlayer);
+            return;
+        }
+
         int coopLimit = island.getCoopLimit();
         if (coopLimit >= 0 && island.getCoopPlayers().size() >= coopLimit) {
             Message.COOP_LIMIT_EXCEED.send(superiorPlayer);
@@ -101,10 +107,10 @@ public class CmdCoop implements IPermissibleCommand {
 
         island.addCoop(targetPlayer);
 
-        IslandUtils.sendMessage(island, Message.COOP_ANNOUNCEMENT, Collections.emptyList(), superiorPlayer.getName(), targetPlayer.getName());
+        IslandUtils.sendMessage(island, Message.COOP_ANNOUNCEMENT, Collections.emptyList(), PlayerNames.display(superiorPlayer), PlayerNames.display(targetPlayer));
 
         if (island.getName().isEmpty())
-            Message.JOINED_ISLAND_AS_COOP.send(targetPlayer, superiorPlayer.getName());
+            Message.JOINED_ISLAND_AS_COOP.send(targetPlayer, PlayerNames.display(superiorPlayer));
         else
             Message.JOINED_ISLAND_AS_COOP_NAME.send(targetPlayer, island.getName());
     }

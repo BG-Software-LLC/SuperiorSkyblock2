@@ -1,6 +1,7 @@
 package com.bgsoftware.superiorskyblock.core.factory;
 
 import com.bgsoftware.common.annotations.Nullable;
+import com.bgsoftware.superiorskyblock.SuperiorSkyblockPlugin;
 import com.bgsoftware.superiorskyblock.api.data.DatabaseBridge;
 import com.bgsoftware.superiorskyblock.api.enums.BankAction;
 import com.bgsoftware.superiorskyblock.api.factory.BanksFactory;
@@ -54,7 +55,6 @@ import org.bukkit.Sound;
 
 import java.math.BigDecimal;
 import java.util.UUID;
-import java.util.function.Supplier;
 
 public class FactoriesManagerImpl implements FactoriesManager {
 
@@ -130,7 +130,8 @@ public class FactoriesManagerImpl implements FactoriesManager {
     @Override
     public SuperiorPlayer createPlayer(UUID playerUUID) {
         Preconditions.checkNotNull(playerUUID, "playerUUID parameter cannot be null.");
-        OfflinePlayer offlinePlayer = Bukkit.getOfflinePlayer(playerUUID);
+        OfflinePlayer offlinePlayer = Bukkit.getOfflinePlayer(
+                SuperiorSkyblockPlugin.getPlugin().getProviders().getProfilesProvider().getAccount(playerUUID));
         SuperiorPlayer.Builder builder = createPlayerBuilder()
                 .setUniqueId(playerUUID);
 
@@ -214,8 +215,8 @@ public class FactoriesManagerImpl implements FactoriesManager {
         return new SchematicOptionsBuilderImpl(schematicName);
     }
 
-    public IslandBank createIslandBank(Island island, Supplier<Boolean> isGiveInterestFailed) {
-        return banksFactory.createIslandBank(island, new SIslandBank(island, isGiveInterestFailed));
+    public IslandBank createIslandBank(Island island) {
+        return banksFactory.createIslandBank(island, new SIslandBank(island));
     }
 
     public IslandCalculationAlgorithm createIslandCalculationAlgorithm(Island island) {

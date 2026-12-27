@@ -946,3 +946,32 @@ help-on-invalid-command: true
 # Should players receive a help instead of a `NO_COMMAND_PERMISSION` message
 # when using a command they don't have permission for?
 help-on-no-permission: false
+
+# Settings for the profiles of players. They are only used when NovaProfil is installed:
+# every profile then has its own island, members, invitations and missions.
+profiles:
+  # How players are shown in messages and menus: {player} is their name, {profile} is the name of their profile.
+  # Commands also accept Name:Profile to target a specific profile.
+  display-format: '{player} ({profile})'
+  # Should the display format also be used in the placeholders that return names of players?
+  display-in-placeholders: false
+  # Should banning a player from an island affect all the profiles of their account?
+  # When disabled, only the banned profile cannot enter the island.
+  ban-whole-account: true
+  # Can players enter the islands of their other profiles?
+  enter-own-islands: false
+  # Should players be teleported to their island after switching to a profile that has one?
+  # When disabled, the destination configured in NovaProfil is used.
+  teleport-to-island: true
+  # Should the island of a profile be disbanded for all of its members when the profile is deleted?
+  # The bank is never refunded, its balance is only written in the archive.
+  disband-on-delete: true
+  # Information about the islands that were disbanded with their profile, kept in the `archives` folder.
+  archives:
+    retention-days: 180
+  # What happens to the members and to the islands, kept in the `journal` folder.
+  journal:
+    retention-days: 360
+  # Should archives and journals older than their retention time be deleted automatically?
+  # When disabled, use /is admin profile purge.
+  automatic-purge: false

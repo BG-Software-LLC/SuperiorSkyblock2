@@ -21,6 +21,7 @@ class-depends:
   - LuckPerms
   - MergedSpawner
   - MVdWPlaceholderAPI
+  - NovaProfil
   - Oraxen
   - PlaceholderAPI
   - ProtocolLib
@@ -224,6 +225,8 @@ permissions:
             description: Increase the warps limit of an island.
           superior.admin.ban.bypass:
             description: Bypass island ban when entering an island.
+          superior.admin.banklogs:
+            description: Check the bank logs of an island.
           superior.admin.bonus:
             description: Grant a bonus to a player.
           superior.admin.bypass:
@@ -232,6 +235,8 @@ permissions:
             description: Bypass command cooldowns.
           superior.admin.bypass.warmup:
             description: Bypass teleport warmup
+          superior.admin.cancelupgrade:
+            description: Cancel the works of an island.
           superior.admin.chest:
             description: Open island's chest of another island.
           superior.admin.cleargenerator:
@@ -278,6 +283,12 @@ permissions:
             description: Open an island to the public.
           superior.admin.openmenu:
             description: Open a custom menu for a player.
+          superior.admin.openupgrades:
+            description: Open the upgrades menu for a player.
+          superior.admin.profile:
+            description: Get information about a profile.
+          superior.admin.profile.purge:
+            description: Delete old archives and journals of islands.
           superior.admin.promote:
             description: Promote a member in another player's island.
           superior.admin.purge:
@@ -314,6 +325,8 @@ permissions:
             description: Create schematics for the plugin.
           superior.admin.setbanklimit:
             description: Set the bank limit for another player's island.
+          superior.admin.setbanktier:
+            description: Set the bank tier of an island.
           superior.admin.setbiome:
             description: Set the biome of an island.
           superior.admin.setblockamount:
@@ -370,6 +383,8 @@ permissions:
             description: Get information about an island.
           superior.admin.spawn:
             description: Teleport to the spawn location.
+          superior.admin.speedupgrade:
+            description: Speed up the works of an island.
           superior.admin.spy:
             description: Toggle chat spy mode.
           superior.admin.stats:
@@ -386,6 +401,10 @@ permissions:
             description: Send a title message to all island members.
           superior.admin.unignore:
             description: Unignore an island from top islands.
+          superior.admin.upgrades.bypass:
+            description: Use the upgrades commands when they are disabled for players.
+          superior.admin.upgradeseditor:
+            description: Edit the upgrades in the game.
           superior.admin.withdraw:
             description: Withdraw money from another player's island bank.
           superior.admin.world:

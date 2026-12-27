@@ -31,6 +31,7 @@ import com.bgsoftware.superiorskyblock.island.IslandUtils;
 import com.bgsoftware.superiorskyblock.island.privilege.IslandPrivileges;
 import com.bgsoftware.superiorskyblock.island.role.SPlayerRole;
 import com.bgsoftware.superiorskyblock.player.PlayerLocales;
+import com.bgsoftware.superiorskyblock.player.PlayerNames;
 import com.bgsoftware.superiorskyblock.player.chat.ChatStates;
 import com.bgsoftware.superiorskyblock.service.IService;
 import com.google.common.base.Preconditions;
@@ -170,7 +171,7 @@ public class PlaceholdersServiceImpl implements PlaceholdersService, IService {
                     .put("bans_count", (island, superiorPlayer) ->
                             String.valueOf(island.getBannedPlayers().size()))
                     .put("bans_list", (island, superiorPlayer) ->
-                            Formatters.COMMA_FORMATTER.format(island.getBannedPlayers().stream().map(SuperiorPlayer::getName)))
+                            Formatters.COMMA_FORMATTER.format(island.getBannedPlayers().stream().map(PlayerNames::placeholder)))
                     .put("biome", (island, superiorPlayer) ->
                             Formatters.CAPITALIZED_FORMATTER.format(island.getBiome(getDefaultWorldDimension()).name()))
                     .put("bonus_level", (island, superiorPlayer) ->
@@ -202,7 +203,7 @@ public class PlaceholdersServiceImpl implements PlaceholdersService, IService {
                     .put("coop_limit", (island, superiorPlayer) ->
                             String.valueOf(island.getCoopLimit()))
                     .put("coop_list", (island, superiorPlayer) ->
-                            Formatters.COMMA_FORMATTER.format(island.getCoopPlayers().stream().map(SuperiorPlayer::getName)))
+                            Formatters.COMMA_FORMATTER.format(island.getCoopPlayers().stream().map(PlayerNames::placeholder)))
                     .put("coop_size", (island, superiorPlayer) ->
                             String.valueOf(island.getCoopPlayers().size()))
                     .put("creation_time", (island, superiorPlayer) ->
@@ -244,7 +245,7 @@ public class PlaceholdersServiceImpl implements PlaceholdersService, IService {
                     .put("last_time_updated", (island, superiorPlayer) ->
                             Formatters.TIME_FORMATTER.format(Duration.ofSeconds(island.getLastTimeUpdate()), getLocale(superiorPlayer)))
                     .put("leader", (island, superiorPlayer) ->
-                            island.getOwner().getName())
+                            PlayerNames.placeholder(island.getOwner()))
                     .put("level", (island, superiorPlayer) ->
                             Formatters.NUMBER_FORMATTER.format(island.getIslandLevel()))
                     .put("level_format", (island, superiorPlayer) ->
@@ -262,7 +263,7 @@ public class PlaceholdersServiceImpl implements PlaceholdersService, IService {
                     .put("name_formatted", (island, superiorPlayer) ->
                             island.getFormattedName())
                     .put("name_leader", (island, superiorPlayer) ->
-                            island.getName().isEmpty() ? island.getOwner().getName() : island.getName())
+                            island.getName().isEmpty() ? PlayerNames.placeholder(island.getOwner()) : island.getName())
                     .put("name_stripped", (island, superiorPlayer) ->
                             island.getStrippedName())
                     .put("paypal", (island, superiorPlayer) ->
@@ -273,7 +274,7 @@ public class PlaceholdersServiceImpl implements PlaceholdersService, IService {
                     .put("players_count", (island, superiorPlayer) ->
                             String.valueOf(island.getAllPlayersInside().size()))
                     .put("players_list", (island, superiorPlayer) ->
-                            Formatters.COMMA_FORMATTER.format(island.getAllPlayersInside().stream().map(SuperiorPlayer::getName)))
+                            Formatters.COMMA_FORMATTER.format(island.getAllPlayersInside().stream().map(PlayerNames::placeholder)))
                     .put("radius", (island, superiorPlayer) ->
                             String.valueOf(island.getIslandSize()))
                     .put("rating", (island, superiorPlayer) ->
@@ -341,7 +342,7 @@ public class PlaceholdersServiceImpl implements PlaceholdersService, IService {
                     .put("team_limit", (island, superiorPlayer) ->
                             String.valueOf(island.getTeamLimit()))
                     .put("team_list", (island, superiorPlayer) ->
-                            Formatters.COMMA_FORMATTER.format(island.getIslandMembers(true).stream().map(SuperiorPlayer::getName)))
+                            Formatters.COMMA_FORMATTER.format(island.getIslandMembers(true).stream().map(PlayerNames::placeholder)))
                     .put("team_size", (island, superiorPlayer) ->
                             String.valueOf(island.getIslandMembers(true).size()))
                     .put("team_size_online", (island, superiorPlayer) ->
@@ -349,13 +350,13 @@ public class PlaceholdersServiceImpl implements PlaceholdersService, IService {
                     .put("unique_visitors_count", (island, superiorPlayer) ->
                             String.valueOf(island.getUniqueVisitors().size()))
                     .put("unique_visitors_list", (island, superiorPlayer) ->
-                            Formatters.COMMA_FORMATTER.format(island.getUniqueVisitors().stream().map(SuperiorPlayer::getName)))
+                            Formatters.COMMA_FORMATTER.format(island.getUniqueVisitors().stream().map(PlayerNames::placeholder)))
                     .put("uuid", (island, superiorPlayer) ->
                             String.valueOf(island.getUniqueId()))
                     .put("visitors_count", (island, superiorPlayer) ->
                             String.valueOf(island.getIslandVisitors(false).size()))
                     .put("visitors_list", (island, superiorPlayer) ->
-                            Formatters.COMMA_FORMATTER.format(island.getIslandVisitors(false).stream().map(SuperiorPlayer::getName)))
+                            Formatters.COMMA_FORMATTER.format(island.getIslandVisitors(false).stream().map(PlayerNames::placeholder)))
                     .put("visitors_location", (island, superiorPlayer) -> {
                         WorldInfo worldInfo = getDefaultWorldInfo(island);
                         WorldPosition visitorsPosition = island.getVisitorsPosition(null /*unused*/);
@@ -480,7 +481,7 @@ public class PlaceholdersServiceImpl implements PlaceholdersService, IService {
 
     public String handlePluginPlaceholder(@Nullable OfflinePlayer offlinePlayer, String placeholder) {
         SuperiorPlayer superiorPlayer = offlinePlayer == null ? null :
-                plugin.getPlayers().getSuperiorPlayer(offlinePlayer.getUniqueId());
+                plugin.getPlayers().getPlayerOfAccount(offlinePlayer.getUniqueId());
 
         Optional<String> placeholderResult = Optional.empty();
 
@@ -1013,14 +1014,14 @@ public class PlaceholdersServiceImpl implements PlaceholdersService, IService {
                     .map(Formatters.NUMBER_FORMATTER::format)
                     .orElse(null);
         } else if ((matcher = TOP_LEADER_PLACEHOLDER_PATTERN.matcher(loweredPlaceholderValue)).matches()) {
-            function = targetIsland -> targetIsland.getOwner().getName();
+            function = targetIsland -> PlayerNames.placeholder(targetIsland.getOwner());
         } else if ((matcher = TOP_CUSTOM_PLACEHOLDER_PATTERN.matcher(placeholderValue)).matches()) {
             String customPlaceholder = matcher.group(2);
             function = targetIsland -> parsePlaceholdersForIsland(targetIsland, superiorPlayer,
                     customPlaceholder).orElse(null);
         } else {
             function = targetIsland -> targetIsland.getName().isEmpty() ?
-                    targetIsland.getOwner().getName() : targetIsland.getName();
+                    PlayerNames.placeholder(targetIsland.getOwner()) : targetIsland.getName();
         }
 
         // Positions start from 1, so 0 also stands for an invalid position.

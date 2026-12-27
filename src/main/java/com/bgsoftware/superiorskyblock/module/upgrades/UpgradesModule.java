@@ -13,6 +13,7 @@ import com.bgsoftware.superiorskyblock.api.upgrades.cost.UpgradeCost;
 import com.bgsoftware.superiorskyblock.api.upgrades.cost.UpgradeCostLoadException;
 import com.bgsoftware.superiorskyblock.api.upgrades.cost.UpgradeCostLoader;
 import com.bgsoftware.superiorskyblock.api.world.Dimension;
+import com.bgsoftware.superiorskyblock.api.world.GameSound;
 import com.bgsoftware.superiorskyblock.core.collections.ArrayMap;
 import com.bgsoftware.superiorskyblock.core.collections.CollectionsFactory;
 import com.bgsoftware.superiorskyblock.core.collections.EnumerateMap;
@@ -24,6 +25,7 @@ import com.bgsoftware.superiorskyblock.core.key.category.KeyCategoryId;
 import com.bgsoftware.superiorskyblock.core.key.map.KeyMaps;
 import com.bgsoftware.superiorskyblock.core.key.set.KeySets;
 import com.bgsoftware.superiorskyblock.core.value.Value;
+import com.bgsoftware.superiorskyblock.core.menu.parser.MenuParserUtils;
 import com.bgsoftware.superiorskyblock.island.upgrade.IslandUpgradeConstants;
 import com.bgsoftware.superiorskyblock.island.upgrade.SUpgrade;
 import com.bgsoftware.superiorskyblock.island.upgrade.SUpgradeLevel;
@@ -32,9 +34,13 @@ import com.bgsoftware.superiorskyblock.island.upgrade.container.IslandUpgrades;
 import com.bgsoftware.superiorskyblock.island.upgrade.cost.EmptyUpgradeCost;
 import com.bgsoftware.superiorskyblock.module.BuiltinModule;
 import com.bgsoftware.superiorskyblock.module.IModuleConfiguration;
+import com.bgsoftware.superiorskyblock.module.upgrades.commands.CmdAdminCancelUpgrade;
+import com.bgsoftware.superiorskyblock.module.upgrades.commands.CmdAdminOpenUpgrades;
 import com.bgsoftware.superiorskyblock.module.upgrades.commands.CmdAdminRankup;
 import com.bgsoftware.superiorskyblock.module.upgrades.commands.CmdAdminSetUpgrade;
+import com.bgsoftware.superiorskyblock.module.upgrades.commands.CmdAdminSpeedUpgrade;
 import com.bgsoftware.superiorskyblock.module.upgrades.commands.CmdAdminSyncUpgrades;
+import com.bgsoftware.superiorskyblock.module.upgrades.commands.CmdAdminUpgradesEditor;
 import com.bgsoftware.superiorskyblock.module.upgrades.commands.CmdRankup;
 import com.bgsoftware.superiorskyblock.module.upgrades.commands.CmdUpgrade;
 import com.bgsoftware.superiorskyblock.module.upgrades.type.IUpgradeType;
@@ -44,6 +50,8 @@ import com.bgsoftware.superiorskyblock.module.upgrades.type.UpgradeTypeEntityLim
 import com.bgsoftware.superiorskyblock.module.upgrades.type.UpgradeTypeIslandEffects;
 import com.bgsoftware.superiorskyblock.module.upgrades.type.UpgradeTypeMobDrops;
 import com.bgsoftware.superiorskyblock.module.upgrades.type.UpgradeTypeSpawnerRates;
+import com.bgsoftware.superiorskyblock.module.upgrades.works.LevelRequirements;
+import com.bgsoftware.superiorskyblock.module.upgrades.works.UpgradeWorks;
 import org.bukkit.configuration.ConfigurationSection;
 import org.bukkit.event.Listener;
 import org.bukkit.potion.PotionEffectType;
@@ -70,8 +78,10 @@ public class UpgradesModule extends BuiltinModule<UpgradesModule.Configuration> 
 
     private static final String[] IGNORED_SECTIONS = new String[]{"upgrades"};
     private static final int MAX_UPGRADES_NAME_LENGTH = 255;
+    private static final String CONFIG_FILE = "modules/upgrades/config.yml";
 
     private final Map<Class<?>, IUpgradeType> classToUpgrade = new IdentityHashMap<>();
+    private final UpgradeWorks works = new UpgradeWorks();
 
     public UpgradesModule() {
         super("upgrades");
@@ -124,12 +134,39 @@ public class UpgradesModule extends BuiltinModule<UpgradesModule.Configuration> 
 
     @Override
     public void onDisable(SuperiorSkyblockPlugin plugin) {
-        // Do nothing.
+        this.works.stop();
     }
 
     @Override
     public void loadData(SuperiorSkyblockPlugin plugin) {
-        // Do nothing.
+        // The islands are loaded at this point.
+        if (isEnabled()) {
+            this.works.start();
+        } else {
+            this.works.stop();
+        }
+    }
+
+    public UpgradeWorks getWorks() {
+        return this.works;
+    }
+
+    /**
+     * Follow a change of a level in the config that was already saved.
+     *
+     * @return Whether the level is valid. If not, nothing changes.
+     */
+    public boolean updateLevel(String upgradeName, int level, ConfigurationSection levelSection) {
+        SUpgrade upgrade = (SUpgrade) plugin.getUpgrades().getUpgrade(upgradeName);
+        SUpgradeLevel upgradeLevel = upgrade == null ? null : (SUpgradeLevel) upgrade.getUpgradeLevel(level);
+        LevelRequirements requirements = LevelRequirements.fromConfig(CONFIG_FILE, levelSection);
+        List<UpgradeCost> upgradeCosts = upgradeLevel == null ? Collections.emptyList() : loadUpgradeCosts(upgrade, level, levelSection);
+
+        if (requirements == null || upgradeCosts.isEmpty())
+            return false;
+
+        upgradeLevel.setWorks(upgradeCosts, requirements, levelSection);
+        return true;
     }
 
     @Override
@@ -155,9 +192,13 @@ public class UpgradesModule extends BuiltinModule<UpgradesModule.Configuration> 
                 .flatMap(List::stream)
                 .collect(Collectors.toList());
 
+        adminCommands.add(new CmdAdminCancelUpgrade());
+        adminCommands.add(new CmdAdminOpenUpgrades());
         adminCommands.add(new CmdAdminRankup());
         adminCommands.add(new CmdAdminSetUpgrade());
+        adminCommands.add(new CmdAdminSpeedUpgrade());
         adminCommands.add(new CmdAdminSyncUpgrades());
+        adminCommands.add(new CmdAdminUpgradesEditor());
 
         return adminCommands.toArray(new SuperiorCommand[0]);
     }
@@ -199,6 +240,14 @@ public class UpgradesModule extends BuiltinModule<UpgradesModule.Configuration> 
         private final KeySet mobDropsBlacklistedItems;
         private final KeySet mobDropsWhitelistedEntities;
         private final KeySet mobDropsBlacklistedEntities;
+        private final boolean playerCommands;
+        private final int maxWorks;
+        private final boolean confirmClick;
+        private final boolean bankOpenDuringWorks;
+        private final boolean refundOnDisband;
+        private final boolean cancelWhenPayerLeaves;
+        @Nullable
+        private final GameSound completionSound;
 
         Configuration(CommentedConfiguration config) {
             this.enabled = config.getBoolean("enabled", true);
@@ -219,6 +268,14 @@ public class UpgradesModule extends BuiltinModule<UpgradesModule.Configuration> 
                     KeySets.createHashSet(KeyIndicator.ENTITY_TYPE, config.getStringList("mob-drops.whitelisted-entities")));
             this.mobDropsBlacklistedEntities = KeySets.unmodifiableKeySet(
                     KeySets.createHashSet(KeyIndicator.ENTITY_TYPE, config.getStringList("mob-drops.blacklisted-entities")));
+
+            this.playerCommands = config.getBoolean("works.player-commands", false);
+            this.maxWorks = Math.max(0, config.getInt("works.max-works", 1));
+            this.confirmClick = config.getBoolean("works.confirm-click", true);
+            this.bankOpenDuringWorks = config.getBoolean("works.bank-open", true);
+            this.refundOnDisband = config.getBoolean("works.refund-on-disband", false);
+            this.cancelWhenPayerLeaves = config.getBoolean("works.cancel-when-payer-leaves", false);
+            this.completionSound = MenuParserUtils.getSound(config.getConfigurationSection("works.completion-sound"));
 
             loadUpgrades(config);
         }
@@ -258,6 +315,38 @@ public class UpgradesModule extends BuiltinModule<UpgradesModule.Configuration> 
 
         public KeySet getMobDropsBlacklistedEntities() {
             return this.mobDropsBlacklistedEntities;
+        }
+
+        /**
+         * Whether players can open the upgrades with commands, and not only with an admin command such as the one of an NPC.
+         */
+        public boolean isPlayerCommands() {
+            return this.playerCommands;
+        }
+
+        public int getMaxWorks() {
+            return this.maxWorks;
+        }
+
+        public boolean isConfirmClick() {
+            return this.confirmClick;
+        }
+
+        public boolean isBankOpenDuringWorks() {
+            return this.bankOpenDuringWorks;
+        }
+
+        public boolean isRefundOnDisband() {
+            return this.refundOnDisband;
+        }
+
+        public boolean isCancelWhenPayerLeaves() {
+            return this.cancelWhenPayerLeaves;
+        }
+
+        @Nullable
+        public GameSound getCompletionSound() {
+            return this.completionSound;
         }
 
         private void loadUpgrades(CommentedConfiguration config) {
@@ -304,6 +393,12 @@ public class UpgradesModule extends BuiltinModule<UpgradesModule.Configuration> 
         List<UpgradeCost> upgradeCosts = loadUpgradeCosts(upgrade, level, levelSection);
         if (upgradeCosts.isEmpty()) {
             this.logger().w("Upgrade by name " + upgrade.getName() + " (level " + level + ") has no price. Skipping...");
+            return;
+        }
+
+        LevelRequirements worksRequirements = LevelRequirements.fromConfig(CONFIG_FILE, levelSection);
+        if (worksRequirements == null) {
+            this.logger().w("Upgrade by name " + upgrade.getName() + " (level " + level + ") is invalid. Skipping...");
             return;
         }
 
@@ -387,6 +482,7 @@ public class UpgradesModule extends BuiltinModule<UpgradesModule.Configuration> 
                 Value.syncedFixed(generatorRates), Value.syncedFixed(islandEffects), bankLimit,
                 Value.syncedFixed(rolesLimits));
 
+        upgradeLevel.setWorks(upgradeCosts, worksRequirements, levelSection);
         upgrade.addUpgradeLevel(level, upgradeLevel);
     }
 

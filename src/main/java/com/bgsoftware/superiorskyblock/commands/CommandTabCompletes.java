@@ -19,6 +19,8 @@ import com.bgsoftware.superiorskyblock.core.Materials;
 import com.bgsoftware.superiorskyblock.core.SequentialListBuilder;
 import com.bgsoftware.superiorskyblock.core.menu.MenuIdentifiers;
 import com.bgsoftware.superiorskyblock.nms.NMSAlgorithms;
+import com.bgsoftware.superiorskyblock.player.PlayerNames;
+import com.bgsoftware.superiorskyblock.player.SuperiorNPCPlayer;
 import com.bgsoftware.superiorskyblock.world.BukkitEntities;
 import org.bukkit.Bukkit;
 import org.bukkit.World;
@@ -101,7 +103,7 @@ public class CommandTabCompletes {
 
         for (Player player : Bukkit.getOnlinePlayers()) {
             SuperiorPlayer onlinePlayer = plugin.getPlayers().getSuperiorPlayer(player);
-            if (!hideVanish || onlinePlayer.isShownAsOnline()) {
+            if (!(onlinePlayer instanceof SuperiorNPCPlayer) && (!hideVanish || onlinePlayer.isShownAsOnline())) {
                 Island onlineIsland = onlinePlayer.getIsland();
                 if (onlineIsland != null && (predicate == null || predicate.test(onlinePlayer, onlineIsland))) {
                     if (onlinePlayer.getName().toLowerCase(Locale.ENGLISH).contains(lowerArgument))
@@ -295,7 +297,7 @@ public class CommandTabCompletes {
 
     public static List<String> getRatedPlayers(SuperiorSkyblockPlugin plugin, Island island, String argument) {
         return filterByArgument(island.getRatings().keySet(),
-                playerUUID -> plugin.getPlayers().getSuperiorPlayer(playerUUID).getName(),
+                playerUUID -> PlayerNames.argument(plugin.getPlayers().getSuperiorPlayer(playerUUID)),
                 argument.toLowerCase(Locale.ENGLISH));
     }
 
@@ -327,19 +329,20 @@ public class CommandTabCompletes {
     }
 
     private static List<String> getPlayers(Collection<SuperiorPlayer> players, String argument) {
-        return filterByArgument(players, SuperiorPlayer::getName, argument.toLowerCase(Locale.ENGLISH));
+        return filterByArgument(players, PlayerNames::argument, argument.toLowerCase(Locale.ENGLISH));
     }
 
     private static List<String> getPlayers(Collection<SuperiorPlayer> players, String argument, Predicate<SuperiorPlayer> predicate) {
         String lowerArgument = argument.toLowerCase(Locale.ENGLISH);
         return new SequentialListBuilder<SuperiorPlayer>()
-                .filter(player -> predicate.test(player) && player.getName().toLowerCase(Locale.ENGLISH).contains(lowerArgument))
-                .map(players, SuperiorPlayer::getName);
+                .filter(player -> predicate.test(player) && PlayerNames.argument(player).toLowerCase(Locale.ENGLISH).contains(lowerArgument))
+                .map(players, PlayerNames::argument);
     }
 
     private static List<SuperiorPlayer> getOnlineSuperiorPlayers(SuperiorSkyblockPlugin plugin) {
         return new SequentialListBuilder<SuperiorPlayer>()
                 .mutable()
+                .filter(superiorPlayer -> !(superiorPlayer instanceof SuperiorNPCPlayer))
                 .build(Bukkit.getOnlinePlayers(), player -> plugin.getPlayers().getSuperiorPlayer(player));
     }
 

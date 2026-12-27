@@ -10,6 +10,7 @@ import com.bgsoftware.superiorskyblock.core.formatting.Formatters;
 import com.bgsoftware.superiorskyblock.core.messages.Message;
 import com.bgsoftware.superiorskyblock.island.IslandUtils;
 import com.bgsoftware.superiorskyblock.module.BuiltinModules;
+import com.bgsoftware.superiorskyblock.player.PlayerNames;
 import org.bukkit.command.CommandSender;
 
 import java.math.BigDecimal;
@@ -70,7 +71,7 @@ public class CmdAdminDisband implements IAdminIslandCommand {
         if (targetPlayer == null)
             Message.DISBANDED_ISLAND_OTHER_NAME.send(sender, island.getName());
         else
-            Message.DISBANDED_ISLAND_OTHER.send(sender, targetPlayer.getName());
+            Message.DISBANDED_ISLAND_OTHER.send(sender, PlayerNames.display(targetPlayer));
 
         if (BuiltinModules.BANK.getConfiguration().hasDisbandRefund()) {
             BigDecimal disbandRefund = BuiltinModules.BANK.getConfiguration().getDisbandRefund();

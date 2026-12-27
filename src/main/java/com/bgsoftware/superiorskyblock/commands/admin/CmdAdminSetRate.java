@@ -11,6 +11,7 @@ import com.bgsoftware.superiorskyblock.commands.arguments.CommandArguments;
 import com.bgsoftware.superiorskyblock.core.events.plugin.PluginEventsFactory;
 import com.bgsoftware.superiorskyblock.core.formatting.Formatters;
 import com.bgsoftware.superiorskyblock.core.messages.Message;
+import com.bgsoftware.superiorskyblock.player.PlayerNames;
 import org.bukkit.command.CommandSender;
 
 import java.util.Collections;
@@ -77,11 +78,11 @@ public class CmdAdminSetRate implements IAdminIslandCommand {
         if (rating == Rating.UNKNOWN) {
             if (PluginEventsFactory.callIslandRemoveRatingEvent(island, sender, superiorPlayer)) {
                 island.removeRating(targetPlayer);
-                Message.RATE_REMOVE_ALL.send(sender, targetPlayer.getName());
+                Message.RATE_REMOVE_ALL.send(sender, PlayerNames.display(targetPlayer));
             }
         } else if (PluginEventsFactory.callIslandRateEvent(island, sender, superiorPlayer, rating)) {
             island.setRating(targetPlayer, rating);
-            Message.RATE_CHANGE_OTHER.send(sender, targetPlayer.getName(), Formatters.CAPITALIZED_FORMATTER.format(rating.name()));
+            Message.RATE_CHANGE_OTHER.send(sender, PlayerNames.display(targetPlayer), Formatters.CAPITALIZED_FORMATTER.format(rating.name()));
         }
     }
 

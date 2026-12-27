@@ -26,6 +26,7 @@ import com.bgsoftware.superiorskyblock.config.section.IslandNamesSection;
 import com.bgsoftware.superiorskyblock.config.section.IslandPreviewsSection;
 import com.bgsoftware.superiorskyblock.config.section.IslandRolesSection;
 import com.bgsoftware.superiorskyblock.config.section.LegacyEntityCategoriesSection;
+import com.bgsoftware.superiorskyblock.config.section.ProfilesSection;
 import com.bgsoftware.superiorskyblock.config.section.SpawnSection;
 import com.bgsoftware.superiorskyblock.config.section.StackedBlocksSection;
 import com.bgsoftware.superiorskyblock.config.section.VisitorsSignSection;
@@ -75,6 +76,7 @@ public class SettingsManagerImpl extends Manager implements SettingsManager {
     private final WorldsSection worlds = new WorldsSection();
     private final SpawnSection spawn = new SpawnSection();
     private final VoidTeleportSection voidTeleport = new VoidTeleportSection();
+    private final ProfilesSection profiles = new ProfilesSection();
     private final IslandNamesSection islandNames = new IslandNamesSection();
     private final AFKIntegrationsSection afkIntegrations = new AFKIntegrationsSection();
     private final DefaultContainersSection defaultContainers = new DefaultContainersSection();
@@ -253,6 +255,11 @@ public class SettingsManagerImpl extends Manager implements SettingsManager {
     @Override
     public VoidTeleport getVoidTeleport() {
         return this.voidTeleport;
+    }
+
+    @Override
+    public Profiles getProfiles() {
+        return this.profiles;
     }
 
     @Override
@@ -841,6 +848,7 @@ public class SettingsManagerImpl extends Manager implements SettingsManager {
         this.worlds.setContainer(container);
         this.spawn.setContainer(container);
         this.voidTeleport.setContainer(container);
+        this.profiles.setContainer(container);
         this.islandNames.setContainer(container);
         this.afkIntegrations.setContainer(container);
         this.defaultContainers.setContainer(container);

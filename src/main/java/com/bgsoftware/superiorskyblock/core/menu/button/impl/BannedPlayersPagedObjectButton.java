@@ -8,6 +8,7 @@ import com.bgsoftware.superiorskyblock.core.menu.button.AbstractPagedMenuButton;
 import com.bgsoftware.superiorskyblock.core.menu.button.PagedMenuTemplateButtonImpl;
 import com.bgsoftware.superiorskyblock.core.menu.impl.MenuIslandBannedPlayers;
 import com.bgsoftware.superiorskyblock.api.menu.button.click.ButtonClickContext;
+import com.bgsoftware.superiorskyblock.player.PlayerNames;
 import org.bukkit.inventory.ItemStack;
 
 public class BannedPlayersPagedObjectButton extends AbstractPagedMenuButton<MenuIslandBannedPlayers.View, SuperiorPlayer> {
@@ -18,13 +19,13 @@ public class BannedPlayersPagedObjectButton extends AbstractPagedMenuButton<Menu
 
     @Override
     public void onButtonClick(ButtonClickContext<MenuIslandBannedPlayers.View> context) {
-        plugin.getCommands().dispatchSubCommand(context.getPlayer(), "unban", pagedObject.getName());
+        plugin.getCommands().dispatchSubCommand(context.getPlayer(), "unban", PlayerNames.argument(pagedObject));
     }
 
     @Override
     public ItemStack modifyViewItem(ItemBuilder itemBuilder) {
         return itemBuilder
-                .replaceAll("{0}", pagedObject.getName())
+                .replaceAll("{0}", PlayerNames.display(pagedObject))
                 .replaceAll("{1}", pagedObject.getPlayerRole() + "")
                 .asSkullOf(pagedObject)
                 .build(pagedObject);

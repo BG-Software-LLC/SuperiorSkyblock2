@@ -20,13 +20,29 @@ ADMIN_HELP_FOOTER: '&e&lSuperiorSkyblock &7由 Ome_R 开发'
 ADMIN_HELP_HEADER: '&e&lSuperiorSkyblock &7管理员命令列表[{0}/{1}]:'
 ADMIN_HELP_LINE: '&e/{0} &f- &7{1}'
 ADMIN_HELP_NEXT_PAGE: '&e&lSuperiorSkyblock &7使用 /is admin {0} 来翻到下一页.'
+ADMIN_PROFILE_INFO: |-
+  &e&l岛屿 | &7玩家: {0}
+  &e* &7档案: {1} ({2})
+  &e* &7账号: {3}
+  &e* &7状态: {4}
+  &e* &7创建时间: {5}
+  &e* &7岛屿: {6}
+ADMIN_PROFILE_PURGE_CONFIRM: '&e&l岛屿 | &7将删除 {0} 个旧文件. 使用 /is admin profile purge confirm 确认.'
+ADMIN_PROFILE_PURGED: '&e&l岛屿 | &7已删除 {0} 个旧文件.'
 ALREADY_IN_ISLAND: '&c&l错误 | &7你已经处于一个岛屿中了.'
 ALREADY_IN_ISLAND_OTHER: '&c&l错误 | &7此玩家已经是其他的岛屿成员了.'
 BAN_ANNOUNCEMENT: '&e&l岛屿 | &7{0} 已被 {1} 从该岛屿封禁.'
 BAN_PLAYERS_WITH_LOWER_ROLE: '&c&l错误 | &7你只能封禁等级低于你的玩家.'
+BANK_CLOSED_FOR_WORKS: '&c&lError | &7The bank is closed during the works.'
 BANK_DEPOSIT_CUSTOM: '&e&l银行 | &7输入你需要存入的货币数量:'
 BANK_DEPOSIT_COMPLETED: '存入成功'
+BANK_INTEREST_COMPLETED: 'Interest Received'
 BANK_LIMIT_EXCEED: '&c&l错误 | &7你已经达到了银行存量上限.'
+BANK_LOGS_EMPTY: '&e&lBank | &7There are no bank logs for the island of {0}.'
+BANK_LOGS_HEADER: '&e&lBank | &7Logs of {0}''s island &8({1}) &7[{2}/{3}]:'
+BANK_LOGS_LINE: '&e#{0} &8[{1}] &7{2} &f{3} &e${4} &c{5}'
+BANK_UPGRADE_ANNOUNCEMENT: '&e&lBank | &7{0} upgraded the island bank to tier {1} for ${2}!'
+BANK_UPGRADE_COMPLETED: 'Tier Upgraded'
 BANK_WITHDRAW_CUSTOM: '&e&l银行 | &7输入你需要取出的货币数量:'
 BANK_WITHDRAW_COMPLETED: '取出成功'
 BANNED_FROM_ISLAND: '&c&l错误 | &7你已被该岛屿封禁.'
@@ -53,6 +69,9 @@ CHANGE_PERMISSION_FOR_HIGHER_ROLE: '&c&l错误 | &7你只能修改等级低于�
 CHANGED_BANK_LIMIT: '&e&l升级 | &7成功更新了玩家 {0} 的岛屿银行存款上限.'
 CHANGED_BANK_LIMIT_ALL: '&e&l升级 | &7成功更新了所有岛屿的银行存款上限.'
 CHANGED_BANK_LIMIT_NAME: '&e&l升级 | &7成功更新了 {0} 的岛屿银行上限.'
+CHANGED_BANK_TIER: '&e&lBank | &7Successfully updated the bank tier of {0}''s island to {1}.'
+CHANGED_BANK_TIER_ALL: '&e&lBank | &7Successfully updated the bank tier of all the islands to {0}.'
+CHANGED_BANK_TIER_NAME: '&e&lBank | &7Successfully updated the bank tier of {0} to {1}.'
 CHANGED_BIOME: '&e&lIsland | &7Successfully changed biome to {0} in {1} dimension.'
 CHANGED_BIOME_ALL: '&e&lIsland | &7Successfully changed biome to {0} in {1} dimension for all the islands.'
 CHANGED_BIOME_NAME: '&e&lIsland | &7Successfully changed biome to {0} in {2} dimension for the island {1}.'
@@ -158,6 +177,7 @@ COMMAND_ARGUMENT_SCHEMATIC_NAME: '结构名称'
 COMMAND_ARGUMENT_SCHEMATIC_SAVE_AIR: 'save-air'
 COMMAND_ARGUMENT_SETTINGS: '设置'
 COMMAND_ARGUMENT_SIZE: '大小'
+COMMAND_ARGUMENT_TIER: 'tier'
 COMMAND_ARGUMENT_TIME: '事件'
 COMMAND_ARGUMENT_TITLE_DURATION: '持续时间'
 COMMAND_ARGUMENT_TITLE_FADE_IN: '淡入时间'
@@ -187,8 +207,10 @@ COMMAND_DESCRIPTION_ADMIN_ADD_SIZE: '提升指定玩家的岛屿大小.'
 COMMAND_DESCRIPTION_ADMIN_ADD_SPAWNER_RATES: '为指定玩家的岛屿提升刷怪笼刷怪倍率.'
 COMMAND_DESCRIPTION_ADMIN_ADD_TEAM_LIMIT: '为指定玩家的岛屿增加团队上限.'
 COMMAND_DESCRIPTION_ADMIN_ADD_WARPS_LIMIT: '为指定玩家的岛屿设置传送点数量上限.'
+COMMAND_DESCRIPTION_ADMIN_BANK_LOGS: 'Check the bank logs of an island.'
 COMMAND_DESCRIPTION_ADMIN_BONUS: '使指定玩家获得奖励.'
 COMMAND_DESCRIPTION_ADMIN_BYPASS: '切换绕过模式.'
+COMMAND_DESCRIPTION_ADMIN_CANCEL_UPGRADE: 'Cancel the works of an island, with or without a refund.'
 COMMAND_DESCRIPTION_ADMIN_CHEST: '打开指定岛屿的仓库.'
 COMMAND_DESCRIPTION_ADMIN_CLEAR_GENERATOR: '为指定岛屿清除生成器几率.'
 COMMAND_DESCRIPTION_ADMIN_CLOSE: '将指定岛屿设置为私有.'
@@ -212,6 +234,8 @@ COMMAND_DESCRIPTION_ADMIN_MSG_ALL: '向岛屿上的所有玩家发送不带前�
 COMMAND_DESCRIPTION_ADMIN_NAME: '修改指定岛屿的名称.'
 COMMAND_DESCRIPTION_ADMIN_OPEN: '将指定岛屿设置为公开状态.'
 COMMAND_DESCRIPTION_ADMIN_OPEN_MENU: '为指定玩家打开自定义菜单.'
+COMMAND_DESCRIPTION_ADMIN_OPEN_UPGRADES: 'Open the upgrades menu for a player (for NPCs).'
+COMMAND_DESCRIPTION_ADMIN_PROFILE: '查看档案信息或删除旧的存档.'
 COMMAND_DESCRIPTION_ADMIN_PROMOTE: '将岛屿中的指定玩家升职.'
 COMMAND_DESCRIPTION_ADMIN_PURGE: '转化岛屿.'
 COMMAND_DESCRIPTION_ADMIN_RANKUP: '为指定岛屿提升等级.'
@@ -230,6 +254,7 @@ COMMAND_DESCRIPTION_ADMIN_RESET_SETTINGS: '重置指定岛屿的所有设置.'
 COMMAND_DESCRIPTION_ADMIN_RESET_WORLD: '重置指定岛屿所在的世界.'
 COMMAND_DESCRIPTION_ADMIN_SCHEMATIC: '从插件创建结构文件.'
 COMMAND_DESCRIPTION_ADMIN_SET_BANK_LIMIT: '设置指定玩家的岛屿银行存款上限.'
+COMMAND_DESCRIPTION_ADMIN_SET_BANK_TIER: 'Set the bank tier of an island.'
 COMMAND_DESCRIPTION_ADMIN_SET_BIOME: '设置指定岛屿的生物群系.'
 COMMAND_DESCRIPTION_ADMIN_SET_BLOCK_AMOUNT: '设置指定位置的方块数量.'
 COMMAND_DESCRIPTION_ADMIN_SET_BLOCK_CATEGORY_LIMIT: 'Set block category limit for another player''s island.'
@@ -258,6 +283,7 @@ COMMAND_DESCRIPTION_ADMIN_SET_WARPS_LIMIT: '设置指定岛屿的传送点数量
 COMMAND_DESCRIPTION_ADMIN_SETTINGS: '打开插件的设置编辑器.'
 COMMAND_DESCRIPTION_ADMIN_SHOW: '获取岛屿有关信息.'
 COMMAND_DESCRIPTION_ADMIN_SPAWN: '传送至出生点.'
+COMMAND_DESCRIPTION_ADMIN_SPEED_UPGRADE: 'Speed up or finish the works of an island.'
 COMMAND_DESCRIPTION_ADMIN_SPY: '切换聊天窃听模式'
 COMMAND_DESCRIPTION_ADMIN_STATS: '显示有关插件的信息.'
 COMMAND_DESCRIPTION_ADMIN_SYNC_BONUS: '同步指定岛屿与指定世界的奖励.'
@@ -267,6 +293,7 @@ COMMAND_DESCRIPTION_ADMIN_TITLE: '向玩家发送标题消息.'
 COMMAND_DESCRIPTION_ADMIN_TITLE_ALL: '向指定岛屿的所有成员发送标题消息.'
 COMMAND_DESCRIPTION_ADMIN_UNIGNORE: '将指定岛屿重新设置为参与排行榜排名.'
 COMMAND_DESCRIPTION_ADMIN_UNLOCK_WORLD: '解锁指定岛屿的世界.'
+COMMAND_DESCRIPTION_ADMIN_UPGRADES_EDITOR: 'Edit the prices, items and durations of the upgrades.'
 COMMAND_DESCRIPTION_ADMIN_WITHDRAW: '从指定岛屿的银行中取款.'
 COMMAND_DESCRIPTION_BALANCE: '检查指定岛屿银行中的存款.'
 COMMAND_DESCRIPTION_BAN: '将指定玩家从你的岛屿上封禁.'
@@ -404,7 +431,7 @@ GOT_INVITE:
   0:
     text: '&e&l岛屿 | &7{0} 邀请了你至他的岛屿.'
     tooltip: '&7点击该消息来同意请求.'
-    command: '/is accept {0}'
+    command: '/is accept {1}'
 GOT_KICKED: '&e&l岛屿 | &7你被玩家 {0} 踢出了岛屿.'
 GOT_PROMOTED: '&e&l岛屿 | &7你在你的岛屿中被升职为 {0} 角色.'
 GOT_REVOKED: '&e&l岛屿 | &7{0} 撤回了对你的邀请.'
@@ -416,11 +443,13 @@ IGNORED_ISLAND_ALL: '&e&lIsland | &7Successfully ignored all islands from top is
 IGNORED_ISLAND_NAME: '&e&l岛屿 | &7岛屿 {0} 现在已不参与岛屿排行榜计算.'
 INTERACT_OUTSIDE_ISLAND: '&c&l错误 | &7你不能在保护范围外进行交互.'
 INVALID_AMOUNT: '&c&l错误 | &7无效数量 {0}.'
+INVALID_BANK_TIER: '&c&lError | &7Invalid bank tier {0}. Available tiers: {1}.'
 INVALID_BIOME: '&c&l错误 | &7无效生物群系 {0}.'
 INVALID_BLOCK: '&c&l错误 | &7无效方块位置 {0}.'
 INVALID_BLOCK_CATEGORY: '&c&lError | &7Invalid block category {0}.'
 INVALID_BORDER_COLOR: '&c&l错误 | &7无效边界颜色 {0}.'
 INVALID_COMMAND: '&c&l错误 | &7无效命令 {0}.'
+INVALID_DURATION: '&c&lError | &7Invalid duration {0}. Examples: 30m, 6h, 2d.'
 INVALID_EFFECT: '&c&l错误 | &7无效效果 {0}.'
 INVALID_ENTITY: '&c&l错误 | &7无效实体 {0}.'
 INVALID_ENTITY_CATEGORY: '&c&lError | &7Invalid entity category {0}.'
@@ -720,6 +749,9 @@ PLAYER_NOT_COOP: '&c&l错误 | &7该玩家不是合作成员.'
 PLAYER_NOT_INSIDE_ISLAND: '&c&l错误 | &7该玩家不在你的岛屿内.'
 PLAYER_NOT_ONLINE: '&c&l错误 | &7该玩家不在线!'
 PLAYER_QUIT_ANNOUNCEMENT: '&e&l岛屿 | &7{0} 离开了服务器.'
+PROFILE_NOT_ACTIVE: '&c&l错误 | &7你必须先选择一个档案.'
+PROFILE_OWN_ISLAND: '&c&l错误 | &7你不能进入你其他档案的岛屿.'
+PROFILE_SAME_ISLAND: '&c&l错误 | &7该档案无法加入这个岛屿: 同一玩家, 或档案模式不兼容.'
 PROMOTE_PLAYERS_WITH_LOWER_ROLE: '&c&l错误 | &7你只能升职职位低于你的玩家.'
 PROMOTED_MEMBER: '&e&l岛屿 | &7你将玩家 {0} 的职位提升到了 {1}.'
 PURGE_CLEAR: '&e&l岛屿 | &7成功清除了位于队列中的所有岛屿.'
@@ -833,6 +865,69 @@ UNSAFE_WARP: '&e&l岛屿 | &7&o看起来该传送点不安全. 请尝试使用�
 UPDATED_PERMISSION: '&e&l岛屿 | &7更新了 {0} 的权限.'
 UPDATED_SETTINGS: '&e&l岛屿 | &7更新了岛屿设置 {0}.'
 UPGRADE_COOLDOWN_FORMAT: '&c&l错误 | &7你只能在 {0} 之后才可继续进行升级操作.'
+UPGRADE_ITEMS_KEPT: '&e&lUpgrades | &7Some items are waiting for you, you will get them once you have space in your inventory.'
+UPGRADE_ITEMS_MISSING: '&c&lError | &7You are missing items: {0} &7({1}/{2}).'
+UPGRADE_ITEMS_RETURNED: '&e&lUpgrades | &7The items of your works were returned to you.'
+UPGRADE_REQUIREMENT_MISSING: '&c&lError | &7{0}'
+UPGRADE_WORKS_ALREADY_STARTED: '&c&lError | &7{0}: works are already in progress.'
+UPGRADE_WORKS_CANCELLED: '&e&lUpgrades | &7{0}: the works were cancelled by an administrator.'
+UPGRADE_WORKS_CANCELLED_REFUND: '&e&lUpgrades | &7{0}: the works were cancelled, {1} was refunded.'
+UPGRADE_WORKS_CHANGED: '&e&lUpgrades | &7{0}: done.'
+UPGRADE_WORKS_COMPLETED: '&e&lUpgrades | &7{0}: your island is now level {1}!'
+UPGRADE_WORKS_LIMIT: '&c&lError | &7You cannot have more than {0} works at the same time.'
+UPGRADE_WORKS_NONE: '&c&lError | &7There are no works named {0}. In progress: {1}.'
+UPGRADE_WORKS_STARTED: '&e&lUpgrades | &7{0} started the works of {1} to level {2}. Duration: {3}.'
+UPGRADES_COMMAND_DISABLED: '&c&lError | &7Go see the engineer at spawn to upgrade your island!'
+UPGRADES_EDITOR_ADD_ITEM: |-
+  &aAdd an item
+  &7Click on an item of your
+  &7inventory to add it here.
+  &8The item is not taken.
+UPGRADES_EDITOR_ASK_DURATION: '&e&lUpgrades | &7Type the duration: 30m, 6h, 2d, or 0 for no duration (- to cancel).'
+UPGRADES_EDITOR_ASK_PERMISSION: '&e&lUpgrades | &7Type the permission, then its text. Example: &fskill.woodcutter.2 Requires Woodcutter 2 &7(- to cancel).'
+UPGRADES_EDITOR_ASK_PRICE: '&e&lUpgrades | &7Type the price (- to cancel).'
+UPGRADES_EDITOR_BACK: '&cBack'
+UPGRADES_EDITOR_DURATION: |-
+  &bDuration of the works
+  &7Current: &b{0}
+  &7
+  &eClick to type the duration!
+  &8Examples: 30m, 6h, 2d, or 0
+UPGRADES_EDITOR_FAILED: '&c&lError | &7The change couldn''t be saved. Check the console.'
+UPGRADES_EDITOR_ITEM: |-
+  &7
+  &7Amount: &f{0}
+  &eLeft click: &f+1   &eRight click: &f-1
+  &eShift + click: &f+16 / -16
+  &eDrop key: &fremove the item
+UPGRADES_EDITOR_LEVEL: |-
+  &aLevel {0} to {1}
+  &eClick to edit it!
+UPGRADES_EDITOR_PERMISSIONS: |-
+  &aRequired permissions
+  &eClick: &fadd one
+  &eDrop key: &fremove the last one
+  &7
+UPGRADES_EDITOR_PRICE: |-
+  &6Price
+  &7Current: &6{0}
+  &7
+  &eClick to type the price!
+UPGRADES_EDITOR_PRICE_LOCKED: |-
+  &6Price
+  &7This price is not money:
+  &7edit it in the config.
+UPGRADES_EDITOR_SIGN: |-
+  ^^^^^^^^
+  Write on the
+  first line
+UPGRADES_EDITOR_TIER: |-
+  &aTier {0}
+  &eClick to edit it!
+UPGRADES_EDITOR_TITLE: '&8Editor: {0} {1}'
+UPGRADES_EDITOR_UPGRADE: |-
+  &a{0}
+  &eClick to see its levels!
 VAULT_NOT_INSTALLED: '&c&l错误 | &7服务器未安装 Vault 插件, 交易功能已禁用.'
 VISITOR_BLOCK_COMMAND: '&c&l错误 | &7你不能对其他岛屿使用该命令.'
 WARP_ALREADY_EXIST: '&c&l错误 | &7已存在同名传送点.'

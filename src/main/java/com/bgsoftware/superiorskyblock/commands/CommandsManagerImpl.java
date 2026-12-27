@@ -370,9 +370,19 @@ public class CommandsManagerImpl extends Manager implements CommandsManager {
             super(islandCommandLabel);
         }
 
+        private boolean hasNoActiveProfile(CommandSender sender) {
+            return sender instanceof Player &&
+                    plugin.getProviders().getProfilesProvider().getActiveProfile(((Player) sender).getUniqueId()) == null;
+        }
+
         @Override
         public boolean execute(CommandSender sender, String label, String[] args) {
             java.util.Locale locale = PlayerLocales.getLocale(sender);
+
+            if (hasNoActiveProfile(sender)) {
+                Message.PROFILE_NOT_ACTIVE.send(sender, locale);
+                return false;
+            }
 
             String executedSubCommand;
 
@@ -407,7 +417,7 @@ public class CommandsManagerImpl extends Manager implements CommandsManager {
 
                     if (sender instanceof Player) {
                         UUID uuid = ((Player) sender).getUniqueId();
-                        SuperiorPlayer superiorPlayer = plugin.getPlayers().getSuperiorPlayer(uuid);
+                        SuperiorPlayer superiorPlayer = plugin.getPlayers().getSuperiorPlayer(sender);
                         if (!superiorPlayer.hasPermission("superior.admin.bypass.cooldowns")) {
                             Pair<Integer, String> commandCooldown = getCooldown(command);
                             if (commandCooldown != null) {
@@ -469,6 +479,9 @@ public class CommandsManagerImpl extends Manager implements CommandsManager {
 
         @Override
         public List<String> tabComplete(CommandSender sender, String label, String[] args) {
+            if (hasNoActiveProfile(sender))
+                return Collections.emptyList();
+
             if (args.length > 0) {
                 SuperiorCommand command = playerCommandsMap.getCommand(args[0]);
                 if (command != null) {

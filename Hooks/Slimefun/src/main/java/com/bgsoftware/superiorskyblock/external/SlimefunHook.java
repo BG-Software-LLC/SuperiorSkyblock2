@@ -104,7 +104,11 @@ public class SlimefunHook {
             return false;
         }
 
-        SuperiorPlayer superiorPlayer = plugin.getPlayers().getSuperiorPlayer(offlinePlayer.getUniqueId());
+        SuperiorPlayer superiorPlayer = plugin.getPlayers().getPlayerOfAccount(offlinePlayer.getUniqueId());
+
+        if (superiorPlayer == null) {
+            return false;
+        }
 
         if (protectableAction.equals("PVP") || protectableAction.equals("ATTACK_PLAYER")) {
             return island.hasSettingsEnabled(IslandFlags.PVP);

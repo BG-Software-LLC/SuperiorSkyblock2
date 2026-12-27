@@ -20,13 +20,29 @@ ADMIN_HELP_FOOTER: '&e&lSkyblock'
 ADMIN_HELP_HEADER: '&e&lSkyblock | &7Liste des Commandes Admin [{0}/{1}]:'
 ADMIN_HELP_LINE: '&e/{0} &f- &7{1}'
 ADMIN_HELP_NEXT_PAGE: '&e&lSkyblock | &7Utilisez /is admin {0} pour la page suivante.'
+ADMIN_PROFILE_INFO: |-
+  &e&lIle | &7Joueur: {0}
+  &e* &7Profil: {1} ({2})
+  &e* &7Compte: {3}
+  &e* &7État: {4}
+  &e* &7Créé le: {5}
+  &e* &7Île: {6}
+ADMIN_PROFILE_PURGE_CONFIRM: '&e&lIle | &7{0} anciens fichiers seront supprimés. Confirmez avec /is admin profile purge confirm.'
+ADMIN_PROFILE_PURGED: '&e&lIle | &7{0} anciens fichiers ont été supprimés.'
 ALREADY_IN_ISLAND: '&c&lErreur | &7Vous êtes déjà membre d''une île.'
 ALREADY_IN_ISLAND_OTHER: '&c&lErreur | &7Ce joueur est déjà membre de votre île.'
 BAN_ANNOUNCEMENT: '&e&lIle | &7{0} a été BANNI de l''île par {1}.'
 BAN_PLAYERS_WITH_LOWER_ROLE: '&c&lErreur | &7Vous ne pouvez bannir que les joueurs d''un rôle d''île inférieur au votre.'
+BANK_CLOSED_FOR_WORKS: '&c&lErreur | &7La banque est fermée pendant les travaux.'
 BANK_DEPOSIT_CUSTOM: '&e&lBanque | &7Entrez le montant que vous souhaitez déposer:'
 BANK_DEPOSIT_COMPLETED: Dépot Effectué
+BANK_INTEREST_COMPLETED: 'Intérêts Reçus'
 BANK_LIMIT_EXCEED: '&c&lErreur | &7Vous avez dépassé votre cota bancaire.'
+BANK_LOGS_EMPTY: '&e&lBanque | &7Aucun journal bancaire pour l''île de {0}.'
+BANK_LOGS_HEADER: '&e&lBanque | &7Journaux de l''île de {0} &8({1}) &7[{2}/{3}] :'
+BANK_LOGS_LINE: '&e#{0} &8[{1}] &7{2} &f{3} &e{4}$ &c{5}'
+BANK_UPGRADE_ANNOUNCEMENT: '&e&lBanque | &7{0} a amélioré la banque de l''île au palier {1} pour {2}$ !'
+BANK_UPGRADE_COMPLETED: 'Palier Amélioré'
 BANK_WITHDRAW_CUSTOM: '&e&lBanque | &7Entrez le montant que vous souhaitez retirer:'
 BANK_WITHDRAW_COMPLETED: Retrait Effectué
 BANNED_FROM_ISLAND: '&c&lErreur | &7Vous êtes banni de cette île.'
@@ -53,6 +69,9 @@ CHANGE_PERMISSION_FOR_HIGHER_ROLE: '&c&lErreur | &7Vous pouvez uniquement change
 CHANGED_BANK_LIMIT: '&e&lAméliorations | &7Mise à jour de la limite bancaire de l''île de {0}.'
 CHANGED_BANK_LIMIT_ALL: '&e&lAméliorations | &7Mise à jour de la limite bancaire de toutes les îles.'
 CHANGED_BANK_LIMIT_NAME: '&e&lAméliorations | &7Mise à jour de la limite bancaire de {0}.'
+CHANGED_BANK_TIER: '&e&lBanque | &7Le palier bancaire de l''île de {0} est maintenant {1}.'
+CHANGED_BANK_TIER_ALL: '&e&lBanque | &7Le palier bancaire de toutes les îles est maintenant {0}.'
+CHANGED_BANK_TIER_NAME: '&e&lBanque | &7Le palier bancaire de {0} est maintenant {1}.'
 CHANGED_BIOME: '&e&lIsland | &7Successfully changed biome to {0} in {1} dimension.'
 CHANGED_BIOME_ALL: '&e&lIsland | &7Successfully changed biome to {0} in {1} dimension for all the islands.'
 CHANGED_BIOME_NAME: '&e&lIsland | &7Successfully changed biome to {0} in {2} dimension for the island {1}.'
@@ -133,6 +152,7 @@ COMMAND_ARGUMENT_EFFECT: effet-de-potion
 COMMAND_ARGUMENT_EMAIL: email
 COMMAND_ARGUMENT_ENTITY_CATEGORY: 'entity-category'
 COMMAND_ARGUMENT_ENTITY: entité
+COMMAND_ARGUMENT_TIER: 'palier'
 COMMAND_ARGUMENT_TIME: temps
 COMMAND_ARGUMENT_TITLE_DURATION: 'durée'
 COMMAND_ARGUMENT_TITLE_FADE_IN: 'apparition-graduelle'
@@ -194,8 +214,10 @@ COMMAND_DESCRIPTION_ADMIN_TITLE: 'Envoyer un titre au joueur.'
 COMMAND_DESCRIPTION_ADMIN_TITLE_ALL: 'Envoyer un titre à tous les membres de l''île.'
 COMMAND_DESCRIPTION_ADMIN_PURGE: Purger les îles.
 COMMAND_DESCRIPTION_ADMIN_RANKUP: Augmenter une amélioration pour l'île spécifiée.
+COMMAND_DESCRIPTION_ADMIN_BANK_LOGS: 'Consulter les journaux bancaires d''une île.'
 COMMAND_DESCRIPTION_ADMIN_BONUS: Octroyer un bonus à un joueur.
 COMMAND_DESCRIPTION_ADMIN_BYPASS: Activer/Désactiver le mode bypass.
+COMMAND_DESCRIPTION_ADMIN_CANCEL_UPGRADE: 'Annuler des travaux d''une île, avec ou sans remboursement.'
 COMMAND_DESCRIPTION_ADMIN_CHEST: Ouvrir le stockage de l'île spécifiée.
 COMMAND_DESCRIPTION_ADMIN_CLEAR_GENERATOR: Réinitialiser le taux des générateurs pour l'île spécifié.
 COMMAND_DESCRIPTION_ADMIN_CLOSE: Fermer une île au public.
@@ -217,6 +239,8 @@ COMMAND_DESCRIPTION_ADMIN_MSG_ALL: Envoyer un message sans aucun préfixe à tou
 COMMAND_DESCRIPTION_ADMIN_NAME: Changer le nom d'une île.
 COMMAND_DESCRIPTION_ADMIN_OPEN: Ouvrir une île au public.
 COMMAND_DESCRIPTION_ADMIN_OPEN_MENU: Ouvrir un menu personnalisé au joueur spécifié.
+COMMAND_DESCRIPTION_ADMIN_OPEN_UPGRADES: 'Ouvrir le menu des améliorations à un joueur (pour les PNJ).'
+COMMAND_DESCRIPTION_ADMIN_PROFILE: 'Obtenir des informations sur un profil ou supprimer les anciennes archives.'
 COMMAND_DESCRIPTION_ADMIN_PROMOTE: Promouvoir un membre d'une île.
 COMMAND_DESCRIPTION_ADMIN_RECALC: Re-calculer la valeur d'une île.
 COMMAND_DESCRIPTION_ADMIN_RELOAD: Recharger toutes les configurations du plugin.
@@ -233,6 +257,7 @@ COMMAND_DESCRIPTION_ADMIN_RESET_SETTINGS: 'Reset all island settings for a speci
 COMMAND_DESCRIPTION_ADMIN_RESET_WORLD: Réinitialiser l'île d'un monde précis pour l'île spécifiée.
 COMMAND_DESCRIPTION_ADMIN_SCHEMATIC: Créer des schematics pour le plugin.
 COMMAND_DESCRIPTION_ADMIN_SET_BANK_LIMIT: 'Set the bank limit for another player''s island.'
+COMMAND_DESCRIPTION_ADMIN_SET_BANK_TIER: 'Définir le palier bancaire d''une île.'
 COMMAND_DESCRIPTION_ADMIN_SET_BIOME: Définir le biome de l'île spécifiée.
 COMMAND_DESCRIPTION_ADMIN_SET_BLOCK_AMOUNT: Définir la quantité de blocs sur une position spécifique.
 COMMAND_DESCRIPTION_ADMIN_SET_BLOCK_CATEGORY_LIMIT: 'Set block category limit for another player''s island.'
@@ -261,12 +286,14 @@ COMMAND_DESCRIPTION_ADMIN_SET_WARPS_LIMIT: Définir la limite de warps d'une îl
 COMMAND_DESCRIPTION_ADMIN_SETTINGS: Ouvrir l'éditeur des options du plugin.
 COMMAND_DESCRIPTION_ADMIN_SHOW: Obtenir des informations sur une île.
 COMMAND_DESCRIPTION_ADMIN_SPAWN: Se téléporter à l'emplacement de spawn.
+COMMAND_DESCRIPTION_ADMIN_SPEED_UPGRADE: 'Accélérer ou terminer des travaux d''une île.'
 COMMAND_DESCRIPTION_ADMIN_SPY: Activer/Désactiver le mode espion du chat
 COMMAND_DESCRIPTION_ADMIN_STATS: Afficher les statistiques du plugin.
 COMMAND_DESCRIPTION_ADMIN_SYNC_BONUS: 'Sync the bonus of an island with the generated worlds.'
 COMMAND_DESCRIPTION_ADMIN_SYNC_UPGRADES: Synchroniser les valeurs des améliorations d'une île.
 COMMAND_DESCRIPTION_ADMIN_UNIGNORE: Réafficher une île dans le top des îles.
 COMMAND_DESCRIPTION_ADMIN_UNLOCK_WORLD: Dévérouiller un mode pour une île.
+COMMAND_DESCRIPTION_ADMIN_UPGRADES_EDITOR: 'Modifier en jeu les prix, objets et durées des améliorations.'
 COMMAND_DESCRIPTION_ADMIN_WITHDRAW: Retirer de l'argent de la banque d'île d'un joueur.
 COMMAND_DESCRIPTION_BALANCE: Vérifier la quantité d'argent dans le coffre de l'île spécifiée.
 COMMAND_DESCRIPTION_BAN: Bannir un joueur de votre île.
@@ -404,7 +431,7 @@ GOT_INVITE:
   0:
     text: '&e&lIle | &7{0} vous a invité sur son île.'
     tooltip: '&7Cliquez sur ce message afin d''accepter l''invitation.'
-    command: '/is accept {0}'
+    command: '/is accept {1}'
 GOT_KICKED: '&e&lIle | &7Vous avez été éjecté de votre île par {0}.'
 GOT_PROMOTED: '&e&lIle | &7Vous avez été promu au rôle de {0} sur votre île.'
 GOT_REVOKED: '&e&lIle | &7{0} a révoqué votre invitation sur son île.'
@@ -416,11 +443,13 @@ IGNORED_ISLAND_ALL: '&e&lIsland | &7Successfully ignored all islands from top is
 IGNORED_ISLAND_NAME: '&e&lIle | &7L''île {0} est désormais masquée du top des îles.'
 INTERACT_OUTSIDE_ISLAND: '&c&lErreur | &7Vous ne pouvez pas interagir en dehors de votre île.'
 INVALID_AMOUNT: '&c&lErreur | &7Nombre invalide {0}.'
+INVALID_BANK_TIER: '&c&lErreur | &7Palier bancaire invalide {0}. Paliers disponibles : {1}.'
 INVALID_BIOME: '&c&lErreur | &7Biome invalide {0}.'
 INVALID_BLOCK: '&c&lErreur | &7Emplacement {0} du bloc invalide.'
 INVALID_BLOCK_CATEGORY: '&c&lError | &7Invalid block category {0}.'
 INVALID_BORDER_COLOR: '&c&lError | &7Invalid border color {0}.'
 INVALID_COMMAND: '&c&lError | &7Invalid command {0}.'
+INVALID_DURATION: '&c&lErreur | &7Durée invalide : {0}. Exemples : 30m, 6h, 2d.'
 INVALID_EFFECT: '&c&lErreur | &7Effet invalide {0}.'
 INVALID_ENTITY: '&c&lErreur | &7Entité invalide {0}.'
 INVALID_ENTITY_CATEGORY: '&c&lError | &7Invalid entity category {0}.'
@@ -722,6 +751,9 @@ PLAYER_NOT_COOP: '&c&lErreur | &7Ce joueur n''est pas coopérateur.'
 PLAYER_NOT_INSIDE_ISLAND: '&c&lErreur | &7Ce joueur n''est pas sur votre île.'
 PLAYER_NOT_ONLINE: '&c&lErreur | &7Ce joueur n''est pas connecté !'
 PLAYER_QUIT_ANNOUNCEMENT: '&e&lIle | &7{0} a quitté le serveur.'
+PROFILE_NOT_ACTIVE: '&c&lErreur | &7Vous devez d''abord choisir un profil.'
+PROFILE_OWN_ISLAND: '&c&lErreur | &7Vous ne pouvez pas entrer sur une île d''un autre de vos profils.'
+PROFILE_SAME_ISLAND: '&c&lErreur | &7Ce profil ne peut pas rejoindre cette île : même joueur, ou mode de profil incompatible.'
 PROMOTE_PLAYERS_WITH_LOWER_ROLE: '&c&lErreur | &7Vous ne pouvez uniquement promouvoir les joueurs ayant un rôle inférieur au votre.'
 PROMOTED_MEMBER: '&e&lIle | &7Vous avez promu {0} {1} sur l''île.'
 PURGE_CLEAR: '&e&lIle | &7Toutes les îles en attente de purge ont été purgées.'
@@ -835,6 +867,69 @@ UNSAFE_WARP: '&e&lIle | &7&oIl semblerait que ce warp ne soit pas sécurisé. Ve
 UPDATED_PERMISSION: '&e&lIle | &7Permission mise à jour pour {0}.'
 UPDATED_SETTINGS: '&e&lIle | &7Paramètre de l''île mit à jour {0}.'
 UPGRADE_COOLDOWN_FORMAT: '&c&lErreur | &7Vous devez patienter {0} afin d''effectuer une nouvelle amélioration.'
+UPGRADE_ITEMS_KEPT: '&e&lAméliorations | &7Des objets vous attendent : ils vous seront rendus quand vous aurez de la place.'
+UPGRADE_ITEMS_MISSING: '&c&lErreur | &7Il vous manque des objets : {0} &7({1}/{2}).'
+UPGRADE_ITEMS_RETURNED: '&e&lAméliorations | &7Les objets de vos travaux vous ont été rendus.'
+UPGRADE_REQUIREMENT_MISSING: '&c&lErreur | &7{0}'
+UPGRADE_WORKS_ALREADY_STARTED: '&c&lErreur | &7{0} : des travaux sont déjà en cours.'
+UPGRADE_WORKS_CANCELLED: '&e&lAméliorations | &7{0} : les travaux ont été annulés par un administrateur.'
+UPGRADE_WORKS_CANCELLED_REFUND: '&e&lAméliorations | &7{0} : les travaux ont été annulés, {1} est remboursé.'
+UPGRADE_WORKS_CHANGED: '&e&lAméliorations | &7{0} : c''est fait.'
+UPGRADE_WORKS_COMPLETED: '&e&lAméliorations | &7{0} : votre île est maintenant au niveau {1} !'
+UPGRADE_WORKS_LIMIT: '&c&lErreur | &7Vous ne pouvez pas avoir plus de {0} chantier(s) en même temps.'
+UPGRADE_WORKS_NONE: '&c&lErreur | &7Pas de travaux nommés {0}. En cours : {1}.'
+UPGRADE_WORKS_STARTED: '&e&lAméliorations | &7{0} a lancé les travaux « {1} » vers le niveau {2}. Durée : {3}.'
+UPGRADES_COMMAND_DISABLED: '&c&lErreur | &7Allez voir l''ingénieur au spawn pour améliorer votre île !'
+UPGRADES_EDITOR_ADD_ITEM: |-
+  &aAjouter un objet
+  &7Cliquez sur un objet de votre
+  &7inventaire pour l'ajouter ici.
+  &8L'objet n'est pas consommé.
+UPGRADES_EDITOR_ASK_DURATION: '&e&lAméliorations | &7Écrivez la durée : 30m, 6h, 2d, ou 0 pour un effet immédiat (- pour annuler).'
+UPGRADES_EDITOR_ASK_PERMISSION: '&e&lAméliorations | &7Écrivez la permission, puis son texte. Exemple : &fskill.bucheron.2 Requiert le skill Bûcheron 2 &7(- pour annuler).'
+UPGRADES_EDITOR_ASK_PRICE: '&e&lAméliorations | &7Écrivez le prix (- pour annuler).'
+UPGRADES_EDITOR_BACK: '&cRetour'
+UPGRADES_EDITOR_DURATION: |-
+  &bDurée des travaux
+  &7Actuelle : &b{0}
+  &7
+  &eCliquez pour écrire la durée !
+  &8Exemples : 30m, 6h, 2d, ou 0
+UPGRADES_EDITOR_FAILED: '&c&lErreur | &7La modification n''a pas pu être enregistrée. Regardez la console.'
+UPGRADES_EDITOR_ITEM: |-
+  &7
+  &7Quantité : &f{0}
+  &eClic gauche : &f+1   &eClic droit : &f-1
+  &eMaj + clic : &f+16 / -16
+  &eTouche jeter : &fretirer l'objet
+UPGRADES_EDITOR_LEVEL: |-
+  &aNiveau {0} vers {1}
+  &eCliquez pour le modifier !
+UPGRADES_EDITOR_PERMISSIONS: |-
+  &aPermissions requises
+  &eClic : &fen ajouter une
+  &eTouche jeter : &fretirer la dernière
+  &7
+UPGRADES_EDITOR_PRICE: |-
+  &6Prix en argent
+  &7Actuel : &6{0}
+  &7
+  &eCliquez pour écrire le prix !
+UPGRADES_EDITOR_PRICE_LOCKED: |-
+  &6Prix
+  &7Ce prix n'est pas en argent :
+  &7modifiez-le dans la configuration.
+UPGRADES_EDITOR_SIGN: |-
+  ^^^^^^^^
+  Écrivez sur la
+  première ligne
+UPGRADES_EDITOR_TIER: |-
+  &aPalier {0}
+  &eCliquez pour le modifier !
+UPGRADES_EDITOR_TITLE: '&8Éditeur : {0} {1}'
+UPGRADES_EDITOR_UPGRADE: |-
+  &a{0}
+  &eCliquez pour voir les niveaux !
 VAULT_NOT_INSTALLED: '&c&lError | &7Server doesn''t have vault installed so transactions are disabled.'
 VISITOR_BLOCK_COMMAND: '&c&lErreur | &7Vous ne pouvez pas utiliser cette commande sur d''autres îles.'
 WARP_ALREADY_EXIST: '&c&lErreur | &7Un warp portant ce nom éxiste déjà.'

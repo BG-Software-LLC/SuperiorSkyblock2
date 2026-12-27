@@ -175,6 +175,9 @@ public class GameEventArgs implements IEventArgs {
 
     public static class PlayerJoinEvent extends PlayerEvent {
 
+        // The player didn't join the server, and is about to be teleported.
+        public boolean isProfileSwitch;
+
     }
 
     public static class PlayerQuitEvent extends PlayerEvent {

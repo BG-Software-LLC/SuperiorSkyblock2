@@ -15,6 +15,7 @@ import com.bgsoftware.superiorskyblock.core.events.plugin.PluginEventsFactory;
 import com.bgsoftware.superiorskyblock.core.messages.Message;
 import com.bgsoftware.superiorskyblock.island.IslandUtils;
 import com.bgsoftware.superiorskyblock.island.upgrade.IslandUpgradeConstants;
+import com.bgsoftware.superiorskyblock.player.PlayerNames;
 import org.bukkit.command.CommandSender;
 
 import java.util.Collections;
@@ -125,7 +126,7 @@ public class CmdAdminAddRoleLimit implements IAdminIslandCommand {
         } else if (targetPlayer == null) {
             Message.CHANGED_ROLE_LIMIT_NAME.send(sender, playerRole, changedIsland.getName());
         } else {
-            Message.CHANGED_ROLE_LIMIT.send(sender, playerRole, targetPlayer.getName());
+            Message.CHANGED_ROLE_LIMIT.send(sender, playerRole, PlayerNames.display(targetPlayer));
         }
     }
 

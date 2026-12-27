@@ -14,6 +14,7 @@ import com.bgsoftware.superiorskyblock.core.events.plugin.PluginEvent;
 import com.bgsoftware.superiorskyblock.core.events.plugin.PluginEventsFactory;
 import com.bgsoftware.superiorskyblock.core.formatting.Formatters;
 import com.bgsoftware.superiorskyblock.core.messages.Message;
+import com.bgsoftware.superiorskyblock.player.PlayerNames;
 import org.bukkit.command.CommandSender;
 
 import java.util.Collections;
@@ -100,7 +101,7 @@ public class CmdAdminSetBlockCategoryLimit implements IAdminIslandCommand {
         } else if (targetPlayer == null) {
             Message.CHANGED_BLOCK_CATEGORY_LIMIT_NAME.send(sender, Formatters.CAPITALIZED_FORMATTER.format(blockCategory.getName()), islands.get(0).getName());
         } else {
-            Message.CHANGED_BLOCK_CATEGORY_LIMIT.send(sender, Formatters.CAPITALIZED_FORMATTER.format(blockCategory.getName()), targetPlayer.getName());
+            Message.CHANGED_BLOCK_CATEGORY_LIMIT.send(sender, Formatters.CAPITALIZED_FORMATTER.format(blockCategory.getName()), PlayerNames.display(targetPlayer));
         }
     }
 

@@ -16,6 +16,7 @@ import com.bgsoftware.superiorskyblock.core.GameSoundImpl;
 import com.bgsoftware.superiorskyblock.core.formatting.Formatters;
 import com.bgsoftware.superiorskyblock.core.messages.Message;
 import com.bgsoftware.superiorskyblock.core.threads.BukkitExecutor;
+import com.bgsoftware.superiorskyblock.island.bank.SIslandBank;
 import com.bgsoftware.superiorskyblock.island.privilege.IslandPrivileges;
 import org.bukkit.Bukkit;
 import org.bukkit.Location;
@@ -51,6 +52,9 @@ public class MenuActions {
                     case "Exceed bank limit":
                         Message.BANK_LIMIT_EXCEED.send(superiorPlayer);
                         break;
+                    case SIslandBank.CLOSED_FOR_WORKS:
+                        Message.BANK_CLOSED_FOR_WORKS.send(superiorPlayer);
+                        break;
                     case "Vault is not installed":
                         Message.VAULT_NOT_INSTALLED.send(superiorPlayer);
                         break;
@@ -81,6 +85,9 @@ public class MenuActions {
                         break;
                     case "Bank is empty":
                         Message.ISLAND_BANK_EMPTY.send(superiorPlayer);
+                        break;
+                    case SIslandBank.CLOSED_FOR_WORKS:
+                        Message.BANK_CLOSED_FOR_WORKS.send(superiorPlayer);
                         break;
                     case "Vault is not installed":
                         Message.VAULT_NOT_INSTALLED.send(superiorPlayer);

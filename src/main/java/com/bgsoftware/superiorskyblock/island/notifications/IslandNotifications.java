@@ -4,7 +4,7 @@ import com.bgsoftware.superiorskyblock.api.island.Island;
 import com.bgsoftware.superiorskyblock.api.wrappers.SuperiorPlayer;
 import com.bgsoftware.superiorskyblock.core.messages.Message;
 import com.bgsoftware.superiorskyblock.island.IslandUtils;
-import com.bgsoftware.superiorskyblock.module.BuiltinModules;
+import com.bgsoftware.superiorskyblock.player.PlayerNames;
 
 import java.util.Collections;
 
@@ -22,7 +22,7 @@ public class IslandNotifications {
         if (island == null)
             return;
 
-        IslandUtils.sendMessage(island, Message.PLAYER_QUIT_ANNOUNCEMENT, Collections.singletonList(superiorPlayer.getUniqueId()), superiorPlayer.getName());
+        IslandUtils.sendMessage(island, Message.PLAYER_QUIT_ANNOUNCEMENT, Collections.singletonList(superiorPlayer.getUniqueId()), PlayerNames.display(superiorPlayer));
 
         boolean anyOnline = island.getIslandMembers(true).stream().anyMatch(islandMember ->
                 islandMember != superiorPlayer && islandMember.isOnline());
@@ -40,19 +40,9 @@ public class IslandNotifications {
         if (island == null)
             return;
 
-        IslandUtils.sendMessage(island, Message.PLAYER_JOIN_ANNOUNCEMENT, Collections.singletonList(superiorPlayer.getUniqueId()), superiorPlayer.getName());
+        IslandUtils.sendMessage(island, Message.PLAYER_JOIN_ANNOUNCEMENT, Collections.singletonList(superiorPlayer.getUniqueId()), PlayerNames.display(superiorPlayer));
         island.updateLastTime();
         island.setCurrentlyActive(true);
-
-        // Give interest as soon as the owner joins the server
-        if (BuiltinModules.BANK.getConfiguration().isBankInterestEnabled() && superiorPlayer == island.getOwner()) {
-            int bankInterestInterval = BuiltinModules.BANK.getConfiguration().getBankInterestInterval();
-            long currentTime = System.currentTimeMillis() / 1000;
-            long ticksToNextInterest = (bankInterestInterval - (currentTime - island.getLastInterestTime())) * 20;
-            if (ticksToNextInterest <= 0) {
-                island.giveInterest(false);
-            }
-        }
     }
 
 }

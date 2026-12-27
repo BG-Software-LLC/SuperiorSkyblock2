@@ -32,6 +32,7 @@ import com.bgsoftware.superiorskyblock.core.events.plugin.PluginEventType;
 import com.bgsoftware.superiorskyblock.core.events.plugin.PluginEventsDispatcher;
 import com.bgsoftware.superiorskyblock.core.logging.Debug;
 import com.bgsoftware.superiorskyblock.core.logging.Log;
+import com.bgsoftware.superiorskyblock.external.profiles.ProfilesProvider;
 import com.bgsoftware.superiorskyblock.island.IslandChat;
 import com.bgsoftware.superiorskyblock.island.flag.IslandFlags;
 import com.bgsoftware.superiorskyblock.island.role.SPlayerRole;
@@ -265,16 +266,21 @@ public class SSuperiorPlayer implements SuperiorPlayer {
 
     @Override
     public Player asPlayer() {
-        return Bukkit.getPlayer(uuid);
+        ProfilesProvider profilesProvider = plugin.getProviders().getProfilesProvider();
+        UUID accountUUID = profilesProvider.getAccount(uuid);
+        return uuid.equals(profilesProvider.getActiveProfile(accountUUID)) ? Bukkit.getPlayer(accountUUID) : null;
     }
 
     @Override
     public OfflinePlayer asOfflinePlayer() {
-        return Bukkit.getOfflinePlayer(uuid);
+        return Bukkit.getOfflinePlayer(plugin.getProviders().getProfilesProvider().getAccount(uuid));
     }
 
     @Override
     public boolean isOnline() {
+        if (!plugin.getProviders().getProfilesProvider().isActive(uuid))
+            return false;
+
         OfflinePlayer offlinePlayer = asOfflinePlayer();
         return offlinePlayer != null && offlinePlayer.isOnline();
     }

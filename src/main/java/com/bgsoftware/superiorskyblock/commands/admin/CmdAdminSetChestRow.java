@@ -9,6 +9,7 @@ import com.bgsoftware.superiorskyblock.commands.IAdminIslandCommand;
 import com.bgsoftware.superiorskyblock.commands.arguments.CommandArguments;
 import com.bgsoftware.superiorskyblock.commands.arguments.NumberArgument;
 import com.bgsoftware.superiorskyblock.core.messages.Message;
+import com.bgsoftware.superiorskyblock.player.PlayerNames;
 import org.bukkit.command.CommandSender;
 
 import java.util.Collections;
@@ -97,7 +98,7 @@ public class CmdAdminSetChestRow implements IAdminIslandCommand {
         } else if (targetPlayer == null) {
             Message.CHANGED_CHEST_SIZE_NAME.send(sender, page, rows, islands.get(0).getName());
         } else {
-            Message.CHANGED_CHEST_SIZE.send(sender, page, rows, targetPlayer.getName());
+            Message.CHANGED_CHEST_SIZE.send(sender, page, rows, PlayerNames.display(targetPlayer));
         }
     }
 

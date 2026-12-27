@@ -31,6 +31,7 @@ import com.bgsoftware.superiorskyblock.platform.event.GameEventPriority;
 import com.bgsoftware.superiorskyblock.platform.event.GameEventType;
 import com.bgsoftware.superiorskyblock.platform.event.args.GameEventArgs;
 import com.bgsoftware.superiorskyblock.player.PlayerLocales;
+import com.bgsoftware.superiorskyblock.player.PlayerNames;
 import com.bgsoftware.superiorskyblock.player.SuperiorNPCPlayer;
 import com.bgsoftware.superiorskyblock.player.chat.ChatStates;
 import com.bgsoftware.superiorskyblock.player.chat.PlayerChat;
@@ -137,30 +138,32 @@ public class PlayersListener extends AbstractGameEventListener {
             IslandNotifications.notifyPlayerJoin(superiorPlayer);
 
         // Refresh PermissionsStore
-        PlayerPermissionsStore permissionsStore = PlayerPermissionsStore.getPermissionsStore(player.getUniqueId());
+        PlayerPermissionsStore permissionsStore = PlayerPermissionsStore.getPermissionsStore(superiorPlayer.getUniqueId());
         if (permissionsStore != null)
             permissionsStore.refreshCache(player);
 
+        boolean isProfileSwitch = e.getArgs().isProfileSwitch;
         MoveResult moveResult;
         Island island;
 
         try (ObjectsPools.Wrapper<Location> wrapper = ObjectsPools.LOCATION.obtain()) {
             Location playerLocation = player.getLocation(wrapper.getHandle());
             island = plugin.getGrid().getIslandAt(playerLocation);
-            moveResult = this.regionManagerService.get().handlePlayerJoin(superiorPlayer, playerLocation);
+            moveResult = isProfileSwitch ? MoveResult.SUCCESS :
+                    this.regionManagerService.get().handlePlayerJoin(superiorPlayer, playerLocation);
         }
 
         boolean teleportToSpawn = moveResult != MoveResult.SUCCESS;
 
         BukkitExecutor.sync(() -> {
-            if (!player.isOnline())
+            if (!player.isOnline() || !superiorPlayer.isOnline())
                 return;
 
             // Updating skin of the player
             if (!plugin.getProviders().notifySkinsListeners(superiorPlayer))
                 plugin.getNMSPlayers().setSkinTexture(superiorPlayer);
 
-            if (!superiorPlayer.hasBypassModeEnabled()) {
+            if (!isProfileSwitch && !superiorPlayer.hasBypassModeEnabled()) {
                 Island delayedIsland;
                 try (ObjectsPools.Wrapper<Location> wrapper = ObjectsPools.LOCATION.obtain()) {
                     delayedIsland = plugin.getGrid().getIslandAt(player.getLocation(wrapper.getHandle()));
@@ -203,7 +206,7 @@ public class PlayersListener extends AbstractGameEventListener {
         for (Island coopIsland : superiorPlayer.getCoopIslands()) {
             if (PluginEventsFactory.callIslandUncoopPlayerEvent(coopIsland, null, superiorPlayer, IslandUncoopPlayerEvent.UncoopReason.SERVER_LEAVE)) {
                 coopIsland.removeCoop(superiorPlayer);
-                IslandUtils.sendMessage(coopIsland, Message.UNCOOP_LEFT_ANNOUNCEMENT, Collections.emptyList(), superiorPlayer.getName());
+                IslandUtils.sendMessage(coopIsland, Message.UNCOOP_LEFT_ANNOUNCEMENT, Collections.emptyList(), PlayerNames.display(superiorPlayer));
             }
         }
 
@@ -233,7 +236,7 @@ public class PlayersListener extends AbstractGameEventListener {
         PlayerChat.remove(player);
 
         // Destroy current opened dialog
-        DialogWrapper<?> dialog = DialogWrapper.getByPlayer(player.getUniqueId());
+        DialogWrapper<?> dialog = DialogWrapper.getByPlayer(superiorPlayer.getUniqueId());
         if (dialog != null)
             dialog.onCloseDialog();
     }

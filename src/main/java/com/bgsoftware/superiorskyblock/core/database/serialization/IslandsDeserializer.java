@@ -1,5 +1,6 @@
 package com.bgsoftware.superiorskyblock.core.database.serialization;
 
+import com.bgsoftware.common.databasebridge.sql.transaction.CustomSQLDatabaseTransaction;
 import com.bgsoftware.superiorskyblock.SuperiorSkyblockPlugin;
 import com.bgsoftware.superiorskyblock.api.data.DatabaseBridge;
 import com.bgsoftware.superiorskyblock.api.enums.Rating;
@@ -17,6 +18,7 @@ import com.bgsoftware.superiorskyblock.api.wrappers.WorldPosition;
 import com.bgsoftware.superiorskyblock.core.Text;
 import com.bgsoftware.superiorskyblock.core.database.DatabaseResult;
 import com.bgsoftware.superiorskyblock.core.database.cache.DatabaseCache;
+import com.bgsoftware.superiorskyblock.core.database.sql.DBSession;
 import com.bgsoftware.superiorskyblock.core.formatting.Formatters;
 import com.bgsoftware.superiorskyblock.core.key.Keys;
 import com.bgsoftware.superiorskyblock.core.logging.Log;
@@ -40,6 +42,8 @@ import java.math.BigDecimal;
 import java.math.BigInteger;
 import java.util.Optional;
 import java.util.UUID;
+import java.util.concurrent.ExecutionException;
+import java.util.concurrent.TimeUnit;
 import java.util.function.Consumer;
 
 public class IslandsDeserializer {
@@ -784,6 +788,7 @@ public class IslandsDeserializer {
             builder.setBalance(balance.get());
             long lastInterestTime = islandBank.getLong("last_interest_time").orElse(currentTime);
             builder.setLastInterestTime(lastInterestTime > currentTime ? lastInterestTime / 1000 : lastInterestTime);
+            islandBank.getString("bank_tier").ifPresent(builder::setBankTier);
         });
     }
 
@@ -810,7 +815,25 @@ public class IslandsDeserializer {
         });
     }
 
+    private static void deleteOldBankTransactions() {
+        int retentionDays = BuiltinModules.BANK.getConfiguration().getLogsRetentionDays();
+        if (retentionDays <= 0 || !DBSession.isReady())
+            return;
+
+        CustomSQLDatabaseTransaction deleteTransaction = new CustomSQLDatabaseTransaction(
+                "DELETE FROM {prefix}bank_transactions WHERE time < ?");
+        deleteTransaction.bindObject(System.currentTimeMillis() - TimeUnit.DAYS.toMillis(retentionDays)).newBatch();
+
+        try {
+            DBSession.execute(deleteTransaction).get();
+        } catch (InterruptedException | ExecutionException error) {
+            Log.error(error, "An unexpected error occurred while deleting old bank logs:");
+        }
+    }
+
     public static void deserializeBankTransactions(DatabaseBridge databaseBridge, DatabaseCache<Island.Builder> databaseCache) {
+        deleteOldBankTransactions();
+
         if (!BuiltinModules.BANK.getConfiguration().isBankLogs() ||
                 !BuiltinModules.BANK.getConfiguration().isCacheAllLogs())
             return;

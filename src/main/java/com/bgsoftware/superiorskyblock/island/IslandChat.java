@@ -8,6 +8,7 @@ import com.bgsoftware.superiorskyblock.core.events.plugin.PluginEvent;
 import com.bgsoftware.superiorskyblock.core.events.plugin.PluginEventsFactory;
 import com.bgsoftware.superiorskyblock.core.formatting.Formatters;
 import com.bgsoftware.superiorskyblock.core.messages.Message;
+import com.bgsoftware.superiorskyblock.player.PlayerNames;
 import com.bgsoftware.superiorskyblock.player.chat.ChatStates;
 import org.bukkit.Bukkit;
 
@@ -51,7 +52,7 @@ public class IslandChat {
 
     private static void handleLocalChat(Island island, SuperiorPlayer superiorPlayer, String message) {
         String playerRoleName = IslandUtils.getPlayerRole(island, superiorPlayer).getDisplayName();
-        String superiorPlayerName = superiorPlayer.getName();
+        String superiorPlayerName = PlayerNames.display(superiorPlayer);
 
         for (SuperiorPlayer targetPlayer : island.getAllPlayersInside()) {
             Message.LOCAL_CHAT_FORMAT.send(targetPlayer, playerRoleName, superiorPlayerName, message);
@@ -66,7 +67,7 @@ public class IslandChat {
 
     private static void handleTeamChat(Island island, SuperiorPlayer superiorPlayer, String message) {
         String playerRoleName = IslandUtils.getPlayerRole(island, superiorPlayer).getDisplayName();
-        String superiorPlayerName = superiorPlayer.getName();
+        String superiorPlayerName = PlayerNames.display(superiorPlayer);
 
         for (SuperiorPlayer targetPlayer : island.getIslandMembers(true)) {
             Message.TEAM_CHAT_FORMAT.send(targetPlayer, playerRoleName, superiorPlayerName, message);

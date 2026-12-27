@@ -12,6 +12,7 @@ import com.comphenix.protocol.events.PacketContainer;
 import com.comphenix.protocol.events.PacketEvent;
 
 import java.util.Locale;
+import java.util.UUID;
 
 public class ProtocolLibHook {
 
@@ -44,12 +45,17 @@ public class ProtocolLibHook {
                 return;
             }
 
-            SuperiorPlayer superiorPlayer = ProtocolLibHook.plugin.getPlayers().getPlayersContainer().getSuperiorPlayer(event.getPlayer().getUniqueId());
+            SuperiorPlayer superiorPlayer = getActivePlayer(event.getPlayer().getUniqueId());
             if (superiorPlayer != null && PlayerLocales.isValidLocale(newPlayerLocale) &&
                     !superiorPlayer.getUserLocale().equals(newPlayerLocale)) {
                 if (PluginEventsFactory.callPlayerChangeLanguageEvent(superiorPlayer, newPlayerLocale))
                     superiorPlayer.setUserLocale(newPlayerLocale);
             }
+        }
+
+        private static SuperiorPlayer getActivePlayer(UUID accountUUID) {
+            UUID playerUUID = ProtocolLibHook.plugin.getProviders().getProfilesProvider().getActiveProfile(accountUUID);
+            return playerUUID == null ? null : ProtocolLibHook.plugin.getPlayers().getPlayersContainer().getSuperiorPlayer(playerUUID);
         }
 
     }

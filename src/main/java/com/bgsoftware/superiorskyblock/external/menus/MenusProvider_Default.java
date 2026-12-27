@@ -216,6 +216,8 @@ public class MenusProvider_Default implements MenusProvider {
     public void refreshIslandBank(Island island) {
         Preconditions.checkNotNull(island, "island parameter cannot be null.");
         Menus.MENU_ISLAND_BANK.refreshViews(island);
+        Menus.MENU_BANK_DEPOSIT.refreshViews(island);
+        Menus.MENU_BANK_WITHDRAW.refreshViews(island);
     }
 
     @Override

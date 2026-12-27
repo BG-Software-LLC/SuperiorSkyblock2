@@ -66,6 +66,39 @@ public interface IslandBank {
     BankTransaction withdrawAdminMoney(CommandSender commandSender, BigDecimal amount);
 
     /**
+     * Get the id of the current tier of the bank.
+     *
+     * @return The id, or an empty string if there are no tiers configured.
+     */
+    String getTier();
+
+    /**
+     * Set the tier of the bank, without checking its cost and permissions.
+     * This will not create any records, and the balance of the bank is not changed.
+     *
+     * @param tier The id of the tier.
+     */
+    void setTier(String tier);
+
+    /**
+     * Upgrade the bank into its next tier.
+     * The cost is taken from the personal money of the player, and never from the bank.
+     *
+     * @param superiorPlayer The player that pays for the upgrade.
+     * @return The transaction details.
+     */
+    BankTransaction upgradeTier(SuperiorPlayer superiorPlayer);
+
+    /**
+     * Give the interest of the current tier to the bank.
+     * This does not change the time of the next interest. For that, use {@link com.bgsoftware.superiorskyblock.api.island.Island#giveInterest}
+     *
+     * @param checkActivity Check if a member that can use the bank was online recently.
+     * @return The transaction details.
+     */
+    BankTransaction payInterest(boolean checkActivity);
+
+    /**
      * Get all the transactions of the bank, sorted by the time they were created.
      */
     List<BankTransaction> getAllTransactions();

@@ -8,6 +8,7 @@ import com.bgsoftware.superiorskyblock.core.menu.button.AbstractMenuTemplateButt
 import com.bgsoftware.superiorskyblock.core.menu.button.AbstractMenuViewButton;
 import com.bgsoftware.superiorskyblock.core.menu.button.MenuTemplateButtonImpl;
 import com.bgsoftware.superiorskyblock.core.menu.view.impl.PlayerMenuView;
+import com.bgsoftware.superiorskyblock.player.PlayerNames;
 import org.bukkit.entity.Player;
 
 import java.util.Objects;
@@ -31,10 +32,10 @@ public class MemberRoleButton extends AbstractMenuViewButton<PlayerMenuView> {
 
         if (playerRole.isLastRole()) {
             plugin.getCommands().dispatchSubCommand(inventoryViewer, "transfer",
-                    targetPlayer.getName());
+                    PlayerNames.argument(targetPlayer));
         } else {
             plugin.getCommands().dispatchSubCommand(inventoryViewer, "setrole",
-                    targetPlayer.getName() + " " + playerRole);
+                    PlayerNames.argument(targetPlayer) + " " + playerRole);
         }
     }
 

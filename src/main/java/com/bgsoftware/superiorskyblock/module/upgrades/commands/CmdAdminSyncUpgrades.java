@@ -6,6 +6,7 @@ import com.bgsoftware.superiorskyblock.api.island.Island;
 import com.bgsoftware.superiorskyblock.api.wrappers.SuperiorPlayer;
 import com.bgsoftware.superiorskyblock.commands.IAdminIslandCommand;
 import com.bgsoftware.superiorskyblock.core.messages.Message;
+import com.bgsoftware.superiorskyblock.player.PlayerNames;
 import org.bukkit.command.CommandSender;
 
 import java.util.Collections;
@@ -66,7 +67,7 @@ public class CmdAdminSyncUpgrades implements IAdminIslandCommand {
         else if (targetPlayer == null)
             Message.SYNC_UPGRADES_NAME.send(sender, islands.get(0).getName());
         else
-            Message.SYNC_UPGRADES.send(sender, targetPlayer.getName());
+            Message.SYNC_UPGRADES.send(sender, PlayerNames.display(targetPlayer));
     }
 
 }

@@ -9,6 +9,16 @@ public class EconomyProvider_Default implements EconomyProvider {
 
     private static final BigDecimal MAX_DOUBLE = BigDecimal.valueOf(Double.MAX_VALUE);
 
+    private final String errorMessage;
+
+    public EconomyProvider_Default() {
+        this("Vault is not installed");
+    }
+
+    public EconomyProvider_Default(String errorMessage) {
+        this.errorMessage = errorMessage;
+    }
+
     @Override
     public BigDecimal getBalance(SuperiorPlayer superiorPlayer) {
         return MAX_DOUBLE;
@@ -16,12 +26,12 @@ public class EconomyProvider_Default implements EconomyProvider {
 
     @Override
     public EconomyResult depositMoney(SuperiorPlayer superiorPlayer, double amount) {
-        return new EconomyResult("Vault is not installed");
+        return new EconomyResult(errorMessage);
     }
 
     @Override
     public EconomyResult withdrawMoney(SuperiorPlayer superiorPlayer, double amount) {
-        return new EconomyResult("Vault is not installed");
+        return new EconomyResult(errorMessage);
     }
 
 }

@@ -27,6 +27,7 @@ import com.bgsoftware.superiorskyblock.core.menu.view.AbstractMenuView;
 import com.bgsoftware.superiorskyblock.core.menu.view.IIslandMenuView;
 import com.bgsoftware.superiorskyblock.core.menu.view.IPlayerMenuView;
 import com.bgsoftware.superiorskyblock.core.menu.view.args.IslandViewArgs;
+import com.bgsoftware.superiorskyblock.player.PlayerNames;
 import org.bukkit.configuration.ConfigurationSection;
 import org.bukkit.configuration.file.YamlConfiguration;
 
@@ -119,7 +120,7 @@ public class MenuIslandValues extends AbstractMenu<MenuIslandValues.View, Island
             if (this.cachedTitleArgs == null) {
                 this.cachedTitleArgs = new Object[3];
             }
-            this.cachedTitleArgs[0] = island.getOwner().getName();
+            this.cachedTitleArgs[0] = PlayerNames.display(island.getOwner());
             this.cachedTitleArgs[1] = Formatters.NUMBER_FORMATTER.format(island.getWorth());
             this.cachedTitleArgs[2] = Formatters.FANCY_NUMBER_FORMATTER.format(island.getWorth(), getInventoryViewer().getUserLocale());
         }

@@ -51,6 +51,26 @@ public class DelegateIslandBank implements IslandBank {
     }
 
     @Override
+    public String getTier() {
+        return this.handle.getTier();
+    }
+
+    @Override
+    public void setTier(String tier) {
+        this.handle.setTier(tier);
+    }
+
+    @Override
+    public BankTransaction upgradeTier(SuperiorPlayer superiorPlayer) {
+        return this.handle.upgradeTier(superiorPlayer);
+    }
+
+    @Override
+    public BankTransaction payInterest(boolean checkActivity) {
+        return this.handle.payInterest(checkActivity);
+    }
+
+    @Override
     public List<BankTransaction> getAllTransactions() {
         return this.handle.getAllTransactions();
     }

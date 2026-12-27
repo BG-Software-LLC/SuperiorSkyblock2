@@ -14,6 +14,7 @@ import com.bgsoftware.superiorskyblock.core.messages.Message;
 import com.bgsoftware.superiorskyblock.core.threads.BukkitExecutor;
 import com.bgsoftware.superiorskyblock.island.IslandUtils;
 import com.bgsoftware.superiorskyblock.module.BuiltinModules;
+import com.bgsoftware.superiorskyblock.player.PlayerNames;
 
 import java.math.BigDecimal;
 import java.util.Collections;
@@ -35,7 +36,7 @@ public class DisbandButton extends AbstractMenuViewButton<IslandMenuView> {
         Island targetIsland = menuView.getIsland();
 
         if (getTemplate().disbandIsland && PluginEventsFactory.callIslandDisbandEvent(targetIsland, inventoryViewer)) {
-            IslandUtils.sendMessage(targetIsland, Message.DISBAND_ANNOUNCEMENT, Collections.emptyList(), inventoryViewer.getName());
+            IslandUtils.sendMessage(targetIsland, Message.DISBAND_ANNOUNCEMENT, Collections.emptyList(), PlayerNames.display(inventoryViewer));
 
             Message.DISBANDED_ISLAND.send(inventoryViewer);
 

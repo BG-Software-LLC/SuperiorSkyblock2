@@ -23,6 +23,7 @@ import com.bgsoftware.superiorskyblock.core.menu.impl.MenuTopIslands;
 import com.bgsoftware.superiorskyblock.core.menu.view.MenuViewWrapper;
 import com.bgsoftware.superiorskyblock.core.messages.Message;
 import com.bgsoftware.superiorskyblock.island.IslandUtils;
+import com.bgsoftware.superiorskyblock.player.PlayerNames;
 import org.bukkit.Bukkit;
 import org.bukkit.entity.Player;
 import org.bukkit.inventory.ItemStack;
@@ -78,7 +79,7 @@ public class TopIslandsSelfIslandButton extends AbstractMenuViewButton<MenuTopIs
                         command.replace("PLAYER:", "")
                                 .replace("%player%", player.getName())
                                 .replace("%island%", island.getName())
-                                .replace("%owner%", island.getOwner().getName())
+                                .replace("%owner%", PlayerNames.argument(island.getOwner()))
                 ));
             }
 
@@ -86,7 +87,7 @@ public class TopIslandsSelfIslandButton extends AbstractMenuViewButton<MenuTopIs
 
             if (context.getClickType().isRightClick()) {
                 if (Menus.MENU_GLOBAL_WARPS.isVisitorWarps()) {
-                    plugin.getCommands().dispatchSubCommand(player, "visit", island.getOwner().getName());
+                    plugin.getCommands().dispatchSubCommand(player, "visit", PlayerNames.argument(island.getOwner()));
                 } else {
                     plugin.getProviders().getMenusProvider().openWarpCategories(
                             menuView.getInventoryViewer(), MenuViewWrapper.fromView(menuView), island);
@@ -135,8 +136,8 @@ public class TopIslandsSelfIslandButton extends AbstractMenuViewButton<MenuTopIs
                                     Message.ISLAND_TOP_STATUS_OFFLINE.getMessage(locale);
 
                             newLore.add(placeholdersService.get().parsePlaceholders(member.asOfflinePlayer(), memberFormat
-                                    .replace("{}", member.getName())
-                                    .replace("{0}", member.getName())
+                                    .replace("{}", PlayerNames.display(member))
+                                    .replace("{0}", PlayerNames.display(member))
                                     .replace("{1}", onlineMessage == null ? "" : onlineMessage)
                                     .replace("{2}", member.getPlayerRole().getDisplayName()))
                             );
@@ -151,7 +152,7 @@ public class TopIslandsSelfIslandButton extends AbstractMenuViewButton<MenuTopIs
         }
 
         String islandName = !plugin.getSettings().getIslandNames().isIslandTop() ||
-                island.getName().isEmpty() ? islandOwner.getName() : island.getName();
+                island.getName().isEmpty() ? PlayerNames.display(islandOwner) : island.getName();
         int place = plugin.getGrid().getIslandPosition(island, menuView.getSortingType()) + 1;
 
         return itemBuilder.replaceAll("{0}", islandName)

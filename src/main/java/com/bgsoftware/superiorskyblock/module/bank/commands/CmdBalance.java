@@ -8,6 +8,7 @@ import com.bgsoftware.superiorskyblock.commands.ISuperiorCommand;
 import com.bgsoftware.superiorskyblock.commands.arguments.CommandArguments;
 import com.bgsoftware.superiorskyblock.commands.arguments.IslandArgument;
 import com.bgsoftware.superiorskyblock.core.messages.Message;
+import com.bgsoftware.superiorskyblock.player.PlayerNames;
 import org.bukkit.command.CommandSender;
 
 import java.util.Arrays;
@@ -71,7 +72,7 @@ public class CmdBalance implements ISuperiorCommand {
         else if (targetPlayer == null)
             Message.ISLAND_BANK_SHOW_OTHER_NAME.send(sender, island.getName(), island.getIslandBank().getBalance());
         else
-            Message.ISLAND_BANK_SHOW_OTHER.send(sender, targetPlayer.getName(), island.getIslandBank().getBalance());
+            Message.ISLAND_BANK_SHOW_OTHER.send(sender, PlayerNames.display(targetPlayer), island.getIslandBank().getBalance());
     }
 
     @Override

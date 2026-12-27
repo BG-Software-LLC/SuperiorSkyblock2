@@ -58,8 +58,10 @@ public class PermissionsProvider_LuckPerms implements PermissionsProvider {
             notifyPermissionsUpdate(((User) e.getTarget()).getUniqueId());
     }
 
-    private void notifyPermissionsUpdate(UUID playerUUID) {
-        PlayerPermissionsStore permissionsStore = PlayerPermissionsStore.getPermissionsStore(playerUUID);
+    private void notifyPermissionsUpdate(UUID accountUUID) {
+        // The permissions of inactive profiles are refreshed when they are loaded.
+        UUID playerUUID = SuperiorSkyblockPlugin.getPlugin().getProviders().getProfilesProvider().getActiveProfile(accountUUID);
+        PlayerPermissionsStore permissionsStore = playerUUID == null ? null : PlayerPermissionsStore.getPermissionsStore(playerUUID);
         if (permissionsStore != null)
             permissionsStore.markDirty();
     }

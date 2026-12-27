@@ -7,6 +7,7 @@ import com.bgsoftware.superiorskyblock.commands.CommandTabCompletes;
 import com.bgsoftware.superiorskyblock.commands.IAdminPlayerCommand;
 import com.bgsoftware.superiorskyblock.core.messages.Message;
 import com.bgsoftware.superiorskyblock.island.IslandUtils;
+import com.bgsoftware.superiorskyblock.player.PlayerNames;
 import org.bukkit.command.CommandSender;
 import org.bukkit.entity.Player;
 
@@ -60,7 +61,7 @@ public class CmdAdminKick implements IAdminPlayerCommand {
         Island targetIsland = targetPlayer.getIsland();
 
         if (targetIsland == null) {
-            Message.INVALID_ISLAND_OTHER.send(sender, targetPlayer.getName());
+            Message.INVALID_ISLAND_OTHER.send(sender, PlayerNames.display(targetPlayer));
             return;
         }
 
@@ -71,7 +72,7 @@ public class CmdAdminKick implements IAdminPlayerCommand {
 
         if (IslandUtils.handleKickPlayer(sender instanceof Player ? plugin.getPlayers().getSuperiorPlayer(sender) : null,
                 sender.getName(), targetIsland, targetPlayer)) {
-            Message.KICKED_MEMBER.send(sender, targetPlayer.getName());
+            Message.KICKED_MEMBER.send(sender, PlayerNames.display(targetPlayer));
         }
     }
 

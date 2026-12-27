@@ -11,6 +11,7 @@ import com.bgsoftware.superiorskyblock.core.events.plugin.PluginEventsFactory;
 import com.bgsoftware.superiorskyblock.core.messages.Message;
 import com.bgsoftware.superiorskyblock.island.IslandNames;
 import com.bgsoftware.superiorskyblock.island.privilege.IslandPrivileges;
+import com.bgsoftware.superiorskyblock.player.PlayerNames;
 
 import java.util.Arrays;
 import java.util.List;
@@ -78,7 +79,7 @@ public class CmdName implements IPermissibleCommand {
 
         String coloredName = island.getName();
 
-        IslandNames.announceChange(island, Message.NAME_ANNOUNCEMENT, superiorPlayer.getName(), coloredName);
+        IslandNames.announceChange(island, Message.NAME_ANNOUNCEMENT, PlayerNames.display(superiorPlayer), coloredName);
         Message.CHANGED_NAME.send(superiorPlayer, coloredName);
     }
 

@@ -1,0 +1,20 @@
+group 'Hooks:NovaProfil'
+
+java {
+    toolchain {
+        languageVersion = JavaLanguageVersion.of(8)
+    }
+}
+
+dependencies {
+    // Only contains the fr.novadev.novaprofil.api package.
+    compileOnly files('libs/NovaProfil-API.jar')
+    compileOnly project(":API")
+    compileOnly rootProject
+    compileOnly 'org.spigotmc:v1_8_R3-Taco:latest'
+}
+
+if (project.hasProperty('hook.compile_novaprofil') &&
+        !Boolean.valueOf(project.findProperty("hook.compile_novaprofil").toString())) {
+    project.tasks.all { task -> task.enabled = false }
+}

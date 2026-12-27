@@ -6,6 +6,7 @@ import com.bgsoftware.superiorskyblock.core.collections.CollectionsFactory;
 import com.bgsoftware.superiorskyblock.core.collections.view.Int2ObjectMapView;
 import com.bgsoftware.superiorskyblock.core.menu.button.click.ButtonClickContextImpl;
 import com.bgsoftware.superiorskyblock.core.menu.impl.internal.StackedBlocksDepositMenu;
+import com.bgsoftware.superiorskyblock.core.menu.impl.internal.UpgradesEditorMenu;
 import com.bgsoftware.superiorskyblock.core.threads.BukkitExecutor;
 import com.bgsoftware.superiorskyblock.platform.event.GameEvent;
 import com.bgsoftware.superiorskyblock.platform.event.GameEventPriority;
@@ -84,6 +85,9 @@ public class MenusListener extends AbstractGameEventListener {
                     menuView.getMenu().onClick(ctx);
                 }
             }
+        } else if (inventoryHolder instanceof UpgradesEditorMenu) {
+            e.setCancelled();
+            ((UpgradesEditorMenu) inventoryHolder).onClick(e.getArgs().bukkitEvent);
         } else if (inventoryHolder instanceof StackedBlocksDepositMenu) {
             ((StackedBlocksDepositMenu) inventoryHolder).onInteract(e.getArgs().bukkitEvent);
         }

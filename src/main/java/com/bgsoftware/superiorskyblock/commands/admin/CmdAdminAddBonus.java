@@ -14,6 +14,7 @@ import com.bgsoftware.superiorskyblock.core.events.plugin.PluginEvent;
 import com.bgsoftware.superiorskyblock.core.events.plugin.PluginEventsFactory;
 import com.bgsoftware.superiorskyblock.core.messages.Message;
 import com.bgsoftware.superiorskyblock.player.PlayerLocales;
+import com.bgsoftware.superiorskyblock.player.PlayerNames;
 import org.bukkit.command.CommandSender;
 
 import java.math.BigDecimal;
@@ -115,14 +116,14 @@ public class CmdAdminAddBonus implements IAdminIslandCommand {
             else if (targetPlayer == null)
                 Message.CHANGED_BONUS_WORTH_NAME.send(sender, islands.get(0).getName());
             else
-                Message.CHANGED_BONUS_WORTH.send(sender, targetPlayer.getName());
+                Message.CHANGED_BONUS_WORTH.send(sender, PlayerNames.display(targetPlayer));
         } else {
             if (islandsChangedCount > 1)
                 Message.CHANGED_BONUS_LEVEL_ALL.send(sender);
             else if (targetPlayer == null)
                 Message.CHANGED_BONUS_LEVEL_NAME.send(sender, islands.get(0).getName());
             else
-                Message.CHANGED_BONUS_LEVEL.send(sender, targetPlayer.getName());
+                Message.CHANGED_BONUS_LEVEL.send(sender, PlayerNames.display(targetPlayer));
         }
     }
 

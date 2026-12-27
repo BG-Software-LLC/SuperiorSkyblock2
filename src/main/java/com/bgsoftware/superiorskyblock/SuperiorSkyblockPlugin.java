@@ -77,6 +77,7 @@ import com.bgsoftware.superiorskyblock.nms.NMSTags;
 import com.bgsoftware.superiorskyblock.nms.NMSWorld;
 import com.bgsoftware.superiorskyblock.platform.event.GameEventsDispatcher;
 import com.bgsoftware.superiorskyblock.player.PlayersManagerImpl;
+import com.bgsoftware.superiorskyblock.player.SignInput;
 import com.bgsoftware.superiorskyblock.player.chat.ChatStates;
 import com.bgsoftware.superiorskyblock.player.container.DefaultPlayersContainer;
 import com.bgsoftware.superiorskyblock.player.inventory.ClearActions;
@@ -361,6 +362,7 @@ public class SuperiorSkyblockPlugin extends JavaPlugin implements SuperiorSkyblo
             // Shutdown task is running from another thread, causing closing of inventories to cause errors.
             // This check should prevent it.
             if (Bukkit.isPrimaryThread()) {
+                SignInput.cancelAll();
                 Bukkit.getOnlinePlayers().forEach(player -> {
                     SuperiorPlayer superiorPlayer = playersHandler.getSuperiorPlayer(player);
                     player.closeInventory();

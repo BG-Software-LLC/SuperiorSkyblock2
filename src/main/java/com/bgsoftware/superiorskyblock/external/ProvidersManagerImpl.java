@@ -1,5 +1,6 @@
 package com.bgsoftware.superiorskyblock.external;
 
+import com.bgsoftware.common.annotations.Nullable;
 import com.bgsoftware.common.reflection.ReflectMethod;
 import com.bgsoftware.common.shopsbridge.ShopsProvider;
 import com.bgsoftware.superiorskyblock.SuperiorSkyblockPlugin;
@@ -42,6 +43,7 @@ import com.bgsoftware.superiorskyblock.external.bossbar.BossBarProvider;
 import com.bgsoftware.superiorskyblock.external.bossbar.BossBarProvider_Default;
 import com.bgsoftware.superiorskyblock.external.chunks.ChunksProvider_Default;
 import com.bgsoftware.superiorskyblock.external.economy.EconomyProvider_Default;
+import com.bgsoftware.superiorskyblock.external.economy.EconomyProvider_External;
 import com.bgsoftware.superiorskyblock.external.menus.MenusProvider_Default;
 import com.bgsoftware.superiorskyblock.external.ui.UIProvider;
 import com.bgsoftware.superiorskyblock.external.ui.UIProvider_Default;
@@ -49,6 +51,8 @@ import com.bgsoftware.superiorskyblock.external.permissions.PermissionsProvider_
 import com.bgsoftware.superiorskyblock.external.placeholders.PlaceholdersProvider;
 import com.bgsoftware.superiorskyblock.external.prices.PricesProvider_Default;
 import com.bgsoftware.superiorskyblock.external.prices.PricesProvider_ShopsBridgeWrapper;
+import com.bgsoftware.superiorskyblock.external.profiles.ProfilesProvider;
+import com.bgsoftware.superiorskyblock.external.profiles.ProfilesProvider_Default;
 import com.bgsoftware.superiorskyblock.external.spawners.SpawnersProvider_AutoDetect;
 import com.bgsoftware.superiorskyblock.external.spawners.SpawnersProvider_Default;
 import com.bgsoftware.superiorskyblock.external.stackedblocks.StackedBlocksProvider_AutoDetect;
@@ -56,6 +60,7 @@ import com.bgsoftware.superiorskyblock.external.stackedblocks.StackedBlocksProvi
 import com.bgsoftware.superiorskyblock.external.vanish.VanishProvider_Default;
 import com.bgsoftware.superiorskyblock.external.worlds.DefaultWorldLoadListener;
 import com.bgsoftware.superiorskyblock.external.worlds.WorldsProvider_Default;
+import com.bgsoftware.superiorskyblock.module.BuiltinModules;
 import com.bgsoftware.superiorskyblock.service.placeholders.PlaceholdersServiceImpl;
 import com.google.common.base.Preconditions;
 import org.bukkit.Bukkit;
@@ -80,6 +85,8 @@ import java.util.Optional;
 public class ProvidersManagerImpl extends Manager implements ProvidersManager {
 
     private static final BigDecimal MAX_DOUBLE = BigDecimal.valueOf(Double.MAX_VALUE);
+    private static final EconomyProvider.EconomyResult PROFILE_NOT_ACTIVE =
+            new EconomyProvider.EconomyResult("The profile of the player is not active");
 
     private final List<AFKProvider> AFKProvidersList = new LinkedList<>();
     private List<Runnable> pricesLoadCallbacks = new LinkedList<>();
@@ -87,6 +94,7 @@ public class ProvidersManagerImpl extends Manager implements ProvidersManager {
     private StackedBlocksProvider stackedBlocksProvider = new StackedBlocksProvider_Default();
     private EconomyProvider economyProvider = new EconomyProvider_Default();
     private EconomyProvider bankEconomyProvider = new EconomyProvider_Default();
+    private boolean isBankEconomyFromConfig = false;
     private UIProvider uiProvider;
     private BossBarProvider bossBarsProvider;
     private PermissionsProvider permissionsProvider = new PermissionsProvider_Default();
@@ -97,6 +105,7 @@ public class ProvidersManagerImpl extends Manager implements ProvidersManager {
     private boolean isCustomWorldsProvider;
     private ChunksProvider chunksProvider = new ChunksProvider_Default();
     private MenusProvider menusProvider;
+    private ProfilesProvider profilesProvider = new ProfilesProvider_Default();
     private boolean listenToSpawnerChanges = true;
     private boolean listenToSpawnerChangesUsingEggs = true;
 
@@ -126,6 +135,7 @@ public class ProvidersManagerImpl extends Manager implements ProvidersManager {
     @Override
     public void loadData() {
         BukkitExecutor.sync(() -> {
+            registerProfilesProvider();
             registerGeneralHooks();
             registerSpawnersProvider();
             registerStackedBlocksProvider();
@@ -322,6 +332,10 @@ public class ProvidersManagerImpl extends Manager implements ProvidersManager {
         this.stackedBlocksListeners.remove(stackedBlocksListener);
     }
 
+    public ProfilesProvider getProfilesProvider() {
+        return profilesProvider;
+    }
+
     public UIProvider getUIProvider() {
         return uiProvider;
     }
@@ -409,6 +423,11 @@ public class ProvidersManagerImpl extends Manager implements ProvidersManager {
     }
 
     public EconomyProvider.EconomyResult depositMoney(SuperiorPlayer superiorPlayer, BigDecimal amount) {
+        if (!profilesProvider.isActive(superiorPlayer.getUniqueId())) {
+            profilesProvider.depositLater(superiorPlayer.getUniqueId(), amount, false);
+            return new EconomyProvider.EconomyResult(amount.doubleValue());
+        }
+
         while (amount.compareTo(MAX_DOUBLE) > 0) {
             EconomyProvider.EconomyResult result = economyProvider.depositMoney(superiorPlayer, Double.MAX_VALUE);
             if (result.hasFailed())
@@ -421,6 +440,9 @@ public class ProvidersManagerImpl extends Manager implements ProvidersManager {
     }
 
     public EconomyProvider.EconomyResult withdrawMoney(SuperiorPlayer superiorPlayer, BigDecimal amount) {
+        if (!profilesProvider.isActive(superiorPlayer.getUniqueId()))
+            return PROFILE_NOT_ACTIVE;
+
         while (amount.compareTo(MAX_DOUBLE) > 0) {
             EconomyProvider.EconomyResult result = economyProvider.withdrawMoney(superiorPlayer, Double.MAX_VALUE);
             if (result.hasFailed())
@@ -433,6 +455,11 @@ public class ProvidersManagerImpl extends Manager implements ProvidersManager {
     }
 
     public EconomyProvider.EconomyResult depositMoneyForBanks(SuperiorPlayer superiorPlayer, BigDecimal amount) {
+        if (!profilesProvider.isActive(superiorPlayer.getUniqueId())) {
+            profilesProvider.depositLater(superiorPlayer.getUniqueId(), amount, true);
+            return new EconomyProvider.EconomyResult(amount.doubleValue());
+        }
+
         while (amount.compareTo(MAX_DOUBLE) > 0) {
             EconomyProvider.EconomyResult result = bankEconomyProvider.depositMoney(superiorPlayer, Double.MAX_VALUE);
             if (result.hasFailed())
@@ -445,6 +472,9 @@ public class ProvidersManagerImpl extends Manager implements ProvidersManager {
     }
 
     public EconomyProvider.EconomyResult withdrawMoneyForBanks(SuperiorPlayer superiorPlayer, BigDecimal amount) {
+        if (!profilesProvider.isActive(superiorPlayer.getUniqueId()))
+            return PROFILE_NOT_ACTIVE;
+
         while (amount.compareTo(MAX_DOUBLE) > 0) {
             EconomyProvider.EconomyResult result = bankEconomyProvider.withdrawMoney(superiorPlayer, Double.MAX_VALUE);
             if (result.hasFailed())
@@ -675,6 +705,15 @@ public class ProvidersManagerImpl extends Manager implements ProvidersManager {
         bossBarProvider.ifPresent(this::setBossBarProvider);
     }
 
+    private void registerProfilesProvider() {
+        if (canRegisterHook("NovaProfil")) {
+            Optional<ProfilesProvider> profilesProvider = createInstance("profiles.ProfilesProvider_NovaProfil");
+            profilesProvider.ifPresent(provider -> this.profilesProvider = provider);
+        } else if (Bukkit.getPluginManager().getPlugin("NovaProfil") != null && isHookEnabled("NovaProfil")) {
+            Log.error("NovaProfil is installed but it is not enabled: profiles are ignored, and players use the island of their first one.");
+        }
+    }
+
     private void registerPermissionsProvider() {
         Optional<PermissionsProvider> permissionsProvider = Optional.empty();
 
@@ -767,6 +806,63 @@ public class ProvidersManagerImpl extends Manager implements ProvidersManager {
                 });
             }
         }
+
+        registerBankEconomyProvider();
+    }
+
+    private void registerBankEconomyProvider() {
+        String configuredProvider = BuiltinModules.BANK.getConfiguration().getEconomyProvider();
+
+        if (configuredProvider.equalsIgnoreCase("AUTO")) {
+            if (this.isBankEconomyFromConfig) {
+                this.isBankEconomyFromConfig = false;
+                setBankEconomyProvider(this.economyProvider);
+            }
+            return;
+        }
+
+        EconomyProvider bankEconomyProvider = null;
+        String failureReason = "it is not enabled";
+
+        try {
+            bankEconomyProvider = createBankEconomyProvider(configuredProvider);
+        } catch (IllegalArgumentException error) {
+            failureReason = error.getMessage();
+        } catch (Throwable error) {
+            Log.error(error, "An unexpected error occurred while hooking into ", configuredProvider, ":");
+            failureReason = "its version is not supported";
+        }
+
+        if (bankEconomyProvider == null) {
+            // We don't use another economy instead: players could exchange money between the two.
+            Log.error("Cannot use ", configuredProvider, " as the economy of the island banks: ", failureReason,
+                    ". Bank transactions are blocked, check economy-provider in modules/bank/config.yml.");
+            bankEconomyProvider = new EconomyProvider_Default("The economy " + configuredProvider + " is not available");
+        } else {
+            Log.info("Using ", configuredProvider, " as the economy of the island banks.");
+        }
+
+        this.isBankEconomyFromConfig = true;
+        setBankEconomyProvider(bankEconomyProvider);
+    }
+
+    @Nullable
+    private EconomyProvider createBankEconomyProvider(String configuredProvider) throws ReflectiveOperationException {
+        String[] sections = configuredProvider.split(":", 2);
+        String pluginName = sections[0].trim();
+        String argument = sections.length == 1 ? "" : sections[1].trim();
+
+        if (!canRegisterHook(pluginName))
+            return null;
+
+        if (!pluginName.equalsIgnoreCase("Vault"))
+            return EconomyProvider_External.create(Bukkit.getPluginManager().getPlugin(pluginName), argument);
+
+        if (argument.isEmpty())
+            return this.<EconomyProvider>createInstance("economy.EconomyProvider_Vault").orElse(null);
+
+        Class<?> vaultProviderClass = Class.forName("com.bgsoftware.superiorskyblock.external.economy.EconomyProvider_Vault");
+        return (EconomyProvider) vaultProviderClass.getMethod("forPlugin", String.class).invoke(null, argument);
     }
 
     private void registerPlaceholdersProvider() {

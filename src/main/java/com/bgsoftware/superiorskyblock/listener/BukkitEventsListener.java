@@ -800,7 +800,7 @@ public class BukkitEventsListener implements Listener {
     private GameEvent<GameEventArgs.PlayerJoinEvent> createGameEvent(GameEventType<GameEventArgs.PlayerJoinEvent> eventType, GameEventPriority priority, PlayerJoinEvent e) {
         GameEventArgs.PlayerJoinEvent playerJoinEvent = new GameEventArgs.PlayerJoinEvent();
         playerJoinEvent.player = e.getPlayer();
-        return eventType.createEvent(playerJoinEvent);
+        return createSessionEvent(eventType, playerJoinEvent);
     }
 
     private GameEvent<GameEventArgs.PlayerLeashEntityEvent> createGameEvent(GameEventType<GameEventArgs.PlayerLeashEntityEvent> eventType, GameEventPriority priority, PlayerLeashEntityEvent e) {
@@ -813,7 +813,7 @@ public class BukkitEventsListener implements Listener {
     private GameEvent<GameEventArgs.PlayerLoginEvent> createGameEvent(GameEventType<GameEventArgs.PlayerLoginEvent> eventType, GameEventPriority priority, PlayerLoginEvent e) {
         GameEventArgs.PlayerLoginEvent playerLoginEvent = new GameEventArgs.PlayerLoginEvent();
         playerLoginEvent.player = e.getPlayer();
-        return eventType.createEvent(playerLoginEvent);
+        return createSessionEvent(eventType, playerLoginEvent);
     }
 
     private GameEvent<GameEventArgs.PlayerPickupItemEvent> createGameEvent(GameEventType<GameEventArgs.PlayerPickupItemEvent> eventType, GameEventPriority priority, PlayerPickupItemEvent e) {
@@ -826,7 +826,16 @@ public class BukkitEventsListener implements Listener {
     private GameEvent<GameEventArgs.PlayerQuitEvent> createGameEvent(GameEventType<GameEventArgs.PlayerQuitEvent> eventType, GameEventPriority priority, PlayerQuitEvent e) {
         GameEventArgs.PlayerQuitEvent playerQuitEvent = new GameEventArgs.PlayerQuitEvent();
         playerQuitEvent.player = e.getPlayer();
-        return eventType.createEvent(playerQuitEvent);
+        return createSessionEvent(eventType, playerQuitEvent);
+    }
+
+    /**
+     * With profiles, players join when their profile is loaded and quit when it is unloaded, not when they are connected.
+     * The hook then calls these events.
+     */
+    @Nullable
+    private <Args extends GameEventArgs> GameEvent<Args> createSessionEvent(GameEventType<Args> eventType, Args eventArgs) {
+        return plugin.getProviders().getProfilesProvider().isEnabled() ? null : eventType.createEvent(eventArgs);
     }
 
     private GameEvent<GameEventArgs.PlayerRespawnEvent> createGameEvent(GameEventType<GameEventArgs.PlayerRespawnEvent> eventType, GameEventPriority priority, PlayerRespawnEvent e) {

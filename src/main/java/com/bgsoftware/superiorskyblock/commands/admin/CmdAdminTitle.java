@@ -9,6 +9,7 @@ import com.bgsoftware.superiorskyblock.commands.arguments.NumberArgument;
 import com.bgsoftware.superiorskyblock.core.LazyReference;
 import com.bgsoftware.superiorskyblock.core.formatting.Formatters;
 import com.bgsoftware.superiorskyblock.core.messages.Message;
+import com.bgsoftware.superiorskyblock.player.PlayerNames;
 import org.bukkit.command.CommandSender;
 
 import java.util.Collections;
@@ -107,7 +108,7 @@ public class CmdAdminTitle implements IAdminPlayerCommand {
                 Formatters.COLOR_FORMATTER.format(subtitle), fadeIn.getNumber(), duration.getNumber(), fadeOut.getNumber());
         builder.build().sendMessage(targetPlayer.asPlayer());
 
-        Message.TITLE_SENT.send(sender, targetPlayer.getName());
+        Message.TITLE_SENT.send(sender, PlayerNames.display(targetPlayer));
     }
 
 }

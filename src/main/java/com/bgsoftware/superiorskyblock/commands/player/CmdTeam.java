@@ -13,6 +13,7 @@ import com.bgsoftware.superiorskyblock.core.messages.Message;
 import com.bgsoftware.superiorskyblock.core.threads.BukkitExecutor;
 import com.bgsoftware.superiorskyblock.island.top.SortingComparators;
 import com.bgsoftware.superiorskyblock.player.PlayerLocales;
+import com.bgsoftware.superiorskyblock.player.PlayerNames;
 import org.bukkit.command.CommandSender;
 import org.bukkit.entity.Player;
 
@@ -79,7 +80,7 @@ public class CmdTeam implements ISuperiorCommand {
 
     private static void doShowTeamStatus(@Nullable SuperiorPlayer superiorPlayer, Locale locale, Island island, List<SuperiorPlayer> members) {
         Message.ISLAND_TEAM_STATUS_HEADER.sendPlayerOrConsole(superiorPlayer,
-                island.getOwner().getName(),
+                PlayerNames.display(island.getOwner()),
                 members.size(),
                 island.getTeamLimit()
         );
@@ -96,7 +97,7 @@ public class CmdTeam implements ISuperiorCommand {
                         boolean onlinePlayer = islandMember.isOnline() && islandMember.isShownAsOnline();
                         Message.ISLAND_TEAM_STATUS_ROLES.sendPlayerOrConsole(superiorPlayer,
                                 playerRole,
-                                islandMember.getName(),
+                                PlayerNames.display(islandMember),
                                 onlinePlayer ? onlineStatus : offlineStatus,
                                 Formatters.TIME_FORMATTER.format(Duration.ofSeconds(time), locale)
                         );

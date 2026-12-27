@@ -13,6 +13,7 @@ import com.bgsoftware.superiorskyblock.core.menu.view.impl.IslandMenuView;
 import com.bgsoftware.superiorskyblock.core.messages.Message;
 import com.bgsoftware.superiorskyblock.core.threads.BukkitExecutor;
 import com.bgsoftware.superiorskyblock.island.IslandUtils;
+import com.bgsoftware.superiorskyblock.player.PlayerNames;
 
 import java.util.Collections;
 import java.util.Objects;
@@ -49,7 +50,7 @@ public class RateIslandButton extends AbstractMenuViewButton<IslandMenuView> {
         Message.RATE_SUCCESS.send(inventoryViewer, rating.getValue());
 
         IslandUtils.sendMessage(island, Message.RATE_ANNOUNCEMENT, Collections.emptyList(),
-                inventoryViewer.getName(), rating.getValue());
+                PlayerNames.display(inventoryViewer), rating.getValue());
 
         BukkitExecutor.sync(menuView::closeView, 1L);
     }

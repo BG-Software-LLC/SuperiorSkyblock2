@@ -5,1218 +5,180 @@
 ##                                                  ##
 ######################################################
 
-title: '&lIsland Upgrades'
-previous-menu: true
+# rows: le nombre de lignes du menu, de 1 à 6.
+# Chaque objet a sa case : slot: 11, ou plusieurs cases : slots: '0-8, 17'
+#  0  1  2  3  4  5  6  7  8
+#  9 10 11 12 13 14 15 16 17
+# 18 19 20 21 22 23 24 25 26
+# 27 28 29 30 31 32 33 34 35
+# 36 37 38 39 40 41 42 43 44
+# 45 46 47 48 49 50 51 52 53
+# fill: l'objet qui remplit toutes les cases libres. Supprimez-le pour laisser les cases vides.
+#
+# upgrade: le nom de l'amélioration dans modules/upgrades/config.yml, ou island-bank pour la banque.
+# value: ce que le niveau apporte, lu dans la configuration de l'amélioration. Sans value, c'est le numéro du niveau.
+# value-text: comment l'afficher, {0} est la valeur.
+# Pour les autres objets : action: WORKS (liste des travaux), CLOSE, BACK, NONE
+#
+# Les prix, objets, durées et permissions se modifient en jeu avec /is admin upgradeseditor
+# Pour ouvrir ce menu avec un PNJ, faites-lui exécuter en console : is admin openupgrades <joueur>
 
-pattern:
-  - '$ $ $ $ $ $ $ $ $'
-  - '# # @ # % # ^ # #'
-  - '# # # ! # + # # #'
-  - '# # * # ~ # & # #'
-  - '$ $ $ $ $ $ $ $ $'
+title: '&8Améliorations de l''île'
+previous-menu: true
+rows: 6
+
+fill:
+  type: STAINED_GLASS_PANE
+  data: 13
+  name: '&f '
+
+success-sound:
+  type: ENTITY_EXPERIENCE_ORB_PICKUP
+  volume: 0.5
+  pitch: 1
+fail-sound:
+  type: BLOCK_ANVIL_LAND
+  volume: 0.2
+  pitch: 1
+
+# Les textes sous le nom des améliorations.
+# {items}, {permissions} et {warning} doivent être seuls sur leur ligne.
+lores:
+  available:
+    - ''
+    - '&7Actuel : &f{current}'
+    - '&7Prochain : &a{next}'
+    - ''
+    - '&7Prix : &6{price}'
+    - '{items}'
+    - '{permissions}'
+    - '&7Durée des travaux : &b{duration}'
+    - ''
+    - '&eCliquez pour lancer les travaux !'
+  confirm:
+    - ''
+    - '&7Actuel : &f{current}'
+    - '&7Prochain : &a{next}'
+    - ''
+    - '&7Prix : &6{price}'
+    - '{items}'
+    - '&7Durée des travaux : &b{duration}'
+    - ''
+    - '{warning}'
+    - '&a&lCliquez encore pour confirmer !'
+  in-progress:
+    - ''
+    - '&7Travaux vers : &a{next}'
+    - '{progress} &f{percent} %'
+    - ''
+    - '&7Temps restant : &e{time}'
+    - '&7Lancés par : &f{player}'
+  maximum:
+    - ''
+    - '&7Actuel : &f{current}'
+    - ''
+    - '&aNiveau maximum atteint !'
+
+texts:
+  # {0}: la quantité demandée, {1}: l'objet, {2}: la quantité du joueur
+  item-met: '&a✔ {0}x {1}'
+  item-missing: '&c✘ {0}x {1} &7({2}/{0})'
+  # {0}: le texte de la permission
+  permission-met: '&a✔ {0}'
+  permission-missing: '&c✘ {0}'
+  immediate: 'Immédiat'
+  level: 'Niveau {0}'
+  tier: 'Palier {0}'
+  day: 'j'
+  progress-length: 10
+  progress-symbol: '█'
+  progress-done: '&a'
+  progress-left: '&8'
+  no-work: '&7Aucun chantier pour le moment.'
+  # Les lignes de chaque chantier dans l'horloge.
+  work:
+    - '&7{upgrade} : &a{next}'
+    - '&eencore {time}'
+  # {warning}, quand les travaux ont une durée.
+  no-refund:
+    - '&cAttention : si l''île est supprimée'
+    - '&cpendant les travaux, rien n''est'
+    - '&cremboursé.'
 
 items:
-  '$':
-    type: STAINED_GLASS_PANE
-    data: 15
-    name: '&f'
-
-upgrades:
-  hoppers-limit:
-    item: '@'
-    '1':
-      has-next-level:
-        type: HOPPER
-        name: '&d&lHopper Increase &a(Available)'
-        lore:
-          - '&7'
-          - '&dNext Level: &e2'
-          - '&7'
-          - '&7Purchasing the hopper upgrade'
-          - '&7will increase your island''s'
-          - '&7max hoppers limit.'
-          - '&7'
-          - '&dAmount: &f16x Hoppers'
-          - '&dPrice: &f$1,000,000'
-          - '&7'
-          - '&aClick to purchase upgrade.'
-        sound:
-          type: ENTITY_EXPERIENCE_ORB_PICKUP
-          volume: 0.2
-          pitch: 0.2
-      no-next-level:
-        type: HOPPER
-        name: '&d&lHopper Increase &c(Unavailable)'
-        lore:
-          - '&7'
-          - '&dNext Level: &e2'
-          - '&7'
-          - '&7Purchasing the hopper upgrade'
-          - '&7will increase your island''s'
-          - '&7max hoppers limit.'
-          - '&7'
-          - '&dAmount: &f16x Hoppers'
-          - '&dPrice: &f$1,000,000'
-          - '&7'
-          - '&aClick to purchase upgrade.'
-        sound:
-          type: BLOCK_ANVIL_PLACE
-          volume: 0.2
-          pitch: 0.2
-    '2':
-      has-next-level:
-        type: HOPPER
-        name: '&d&lHopper Increase &a(Available)'
-        lore:
-          - '&7'
-          - '&dNext Level: &e3'
-          - '&7'
-          - '&7Purchasing the hopper upgrade'
-          - '&7will increase your island''s'
-          - '&7max hoppers limit.'
-          - '&7'
-          - '&dAmount: &f32x Hoppers'
-          - '&dPrice: &f$3,000,000'
-          - '&7'
-          - '&aClick to purchase upgrade.'
-        sound:
-          type: ENTITY_EXPERIENCE_ORB_PICKUP
-          volume: 0.2
-          pitch: 0.2
-      no-next-level:
-        type: HOPPER
-        name: '&d&lHopper Increase &c(Unavailable)'
-        lore:
-          - '&7'
-          - '&dNext Level: &e3'
-          - '&7'
-          - '&7Purchasing the hopper upgrade'
-          - '&7will increase your island''s'
-          - '&7max hoppers limit.'
-          - '&7'
-          - '&dAmount: &f32x Hoppers'
-          - '&dPrice: &f$3,000,000'
-          - '&7'
-          - '&aClick to purchase upgrade.'
-        sound:
-          type: BLOCK_ANVIL_PLACE
-          volume: 0.2
-          pitch: 0.2
-    '3':
-      has-next-level:
-        type: HOPPER
-        name: '&d&lHopper Increase &a(Available)'
-        lore:
-          - '&7'
-          - '&dNext Level: &e4'
-          - '&7'
-          - '&7Purchasing the hopper upgrade'
-          - '&7will increase your island''s'
-          - '&7max hoppers limit.'
-          - '&7'
-          - '&dAmount: &f64x Hoppers'
-          - '&dPrice: &f$9,000,000'
-          - '&7'
-          - '&aClick to purchase upgrade.'
-        sound:
-          type: ENTITY_EXPERIENCE_ORB_PICKUP
-          volume: 0.2
-          pitch: 0.2
-      no-next-level:
-        type: HOPPER
-        name: '&d&lHopper Increase &c(Unavailable)'
-        lore:
-          - '&7'
-          - '&dNext Level: &e2'
-          - '&7'
-          - '&7Purchasing the hopper upgrade'
-          - '&7will increase your island''s'
-          - '&7max hoppers limit.'
-          - '&7'
-          - '&dAmount: &f64x Hoppers'
-          - '&dPrice: &f$9,000,000'
-          - '&7'
-          - '&aClick to purchase upgrade.'
-        sound:
-          type: BLOCK_ANVIL_PLACE
-          volume: 0.2
-          pitch: 0.2
-    '4':
-      has-next-level:
-        type: HOPPER
-        name: '&c&lMAX LEVEL'
-        lore:
-          - '&7You have reached the maximum'
-          - '&7level of the hoppers limit!'
-        sound:
-          type: BLOCK_ANVIL_PLACE
-          volume: 0.2
-          pitch: 0.2
-      no-next-level:
-        type: HOPPER
-        name: '&c&lMAX LEVEL'
-        lore:
-          - '&7You have reached the maximum'
-          - '&7level of the hoppers limit!'
-        sound:
-          type: BLOCK_ANVIL_PLACE
-          volume: 0.2
-          pitch: 0.2
-  crop-growth:
-    item: '%'
-    '1':
-      has-next-level:
-        type: DIAMOND_HOE
-        name: '&e&lCrop Growth &a(Available)'
-        lore:
-          - '&7'
-          - '&eNext Level: 2'
-          - '&7'
-          - '&7Purchasing the growth upgrade'
-          - '&7gives all crops within your island'
-          - '&7increased growth speed.'
-          - '&7'
-          - '&eGrowth: &fx2 Speed'
-          - '&ePrice: &f$100,000'
-          - '&7'
-          - '&aClick to purchase upgrade.'
-        flags:
-          - HIDE_ATTRIBUTES
-        sound:
-          type: ENTITY_EXPERIENCE_ORB_PICKUP
-          volume: 0.2
-          pitch: 0.2
-      no-next-level:
-        type: DIAMOND_HOE
-        name: '&e&lCrop Growth &c(Unavailable)'
-        lore:
-          - '&7'
-          - '&eNext Level: 2'
-          - '&7'
-          - '&7Purchasing the growth upgrade'
-          - '&7gives all crops within your island'
-          - '&7increased growth speed.'
-          - '&7'
-          - '&eGrowth: &fx2 Speed'
-          - '&ePrice: &f$100,000'
-          - '&7'
-          - '&aClick to purchase upgrade.'
-        flags:
-          - HIDE_ATTRIBUTES
-        sound:
-          type: BLOCK_ANVIL_PLACE
-          volume: 0.2
-          pitch: 0.2
-    '2':
-      has-next-level:
-        type: DIAMOND_HOE
-        name: '&e&lCrop Growth &a(Available)'
-        lore:
-          - '&7'
-          - '&eNext Level: 3'
-          - '&7'
-          - '&7Purchasing the growth upgrade'
-          - '&7gives all crops within your island'
-          - '&7increased growth speed.'
-          - '&7'
-          - '&eGrowth: &fx3 Speed'
-          - '&ePrice: &f$500,000'
-          - '&7'
-          - '&aClick to purchase upgrade.'
-        flags:
-          - HIDE_ATTRIBUTES
-        sound:
-          type: ENTITY_EXPERIENCE_ORB_PICKUP
-          volume: 0.2
-          pitch: 0.2
-      no-next-level:
-        type: DIAMOND_HOE
-        name: '&e&lCrop Growth &c(Unavailable)'
-        lore:
-          - '&7'
-          - '&eNext Level: 3'
-          - '&7'
-          - '&7Purchasing the growth upgrade'
-          - '&7gives all crops within your island'
-          - '&7increased growth speed.'
-          - '&7'
-          - '&eGrowth: &fx3 Speed'
-          - '&ePrice: &f$500,000'
-          - '&7'
-          - '&aClick to purchase upgrade.'
-        flags:
-          - HIDE_ATTRIBUTES
-        sound:
-          type: BLOCK_ANVIL_PLACE
-          volume: 0.2
-          pitch: 0.2
-    '3':
-      has-next-level:
-        type: DIAMOND_HOE
-        name: '&e&lCrop Growth &a(Available)'
-        lore:
-          - '&7'
-          - '&eNext Level: 4'
-          - '&7'
-          - '&7Purchasing the growth upgrade'
-          - '&7gives all crops within your island'
-          - '&7increased growth speed.'
-          - '&7'
-          - '&eGrowth: &fx4 Speed'
-          - '&ePrice: &f$1,000,000'
-          - '&7'
-          - '&aClick to purchase upgrade.'
-        flags:
-          - HIDE_ATTRIBUTES
-        sound:
-          type: ENTITY_EXPERIENCE_ORB_PICKUP
-          volume: 0.2
-          pitch: 0.2
-      no-next-level:
-        type: DIAMOND_HOE
-        name: '&e&lCrop Growth &c(Unavailable)'
-        lore:
-          - '&7'
-          - '&eNext Level: 4'
-          - '&7'
-          - '&7Purchasing the growth upgrade'
-          - '&7gives all crops within your island'
-          - '&7increased growth speed.'
-          - '&7'
-          - '&eGrowth: &fx4 Speed'
-          - '&ePrice: &f$1,000,000'
-          - '&7'
-          - '&aClick to purchase upgrade.'
-        flags:
-          - HIDE_ATTRIBUTES
-        sound:
-          type: BLOCK_ANVIL_PLACE
-          volume: 0.2
-          pitch: 0.2
-    '4':
-      has-next-level:
-        type: DIAMOND_HOE
-        name: '&c&lMAX LEVEL'
-        lore:
-          - '&7You have reached the maximum'
-          - '&7level of the crop growth!'
-        flags:
-          - HIDE_ATTRIBUTES
-        sound:
-          type: BLOCK_ANVIL_PLACE
-          volume: 0.2
-          pitch: 0.2
-      no-next-level:
-        type: DIAMOND_HOE
-        name: '&c&lMAX LEVEL'
-        lore:
-          - '&7You have reached the maximum'
-          - '&7level of the crop growth!'
-        flags:
-          - HIDE_ATTRIBUTES
-        sound:
-          type: BLOCK_ANVIL_PLACE
-          volume: 0.2
-          pitch: 0.2
-  spawner-rates:
-    item: '^'
-    '1':
-      has-next-level:
-        type: MOB_SPAWNER
-        name: '&b&lSpawner Boost &a(Available)'
-        lore:
-          - '&7'
-          - '&bNext Level: &e2'
-          - '&7'
-          - '&7Purchasing the spawner upgrade'
-          - '&7gives all spawners within your island'
-          - '&7increased spawn speed.'
-          - '&7'
-          - '&bBoost: &fx2 Speed'
-          - '&bPrice: &f$500,000'
-          - '&7'
-          - '&aClick to purchase upgrade.'
-        flags:
-          - HIDE_ATTRIBUTES
-        sound:
-          type: ENTITY_EXPERIENCE_ORB_PICKUP
-          volume: 0.2
-          pitch: 0.2
-      no-next-level:
-        type: MOB_SPAWNER
-        name: '&b&lSpawner Boost &c(Unavailable)'
-        lore:
-          - '&7'
-          - '&bNext Level: &e2'
-          - '&7'
-          - '&7Purchasing the spawner upgrade'
-          - '&7gives all spawners within your island'
-          - '&7increased spawn speed.'
-          - '&7'
-          - '&bBoost: &fx2 Speed'
-          - '&bPrice: &f$500,000'
-          - '&7'
-          - '&aClick to purchase upgrade.'
-        flags:
-          - HIDE_ATTRIBUTES
-        sound:
-          type: BLOCK_ANVIL_PLACE
-          volume: 0.2
-          pitch: 0.2
-    '2':
-      has-next-level:
-        type: MOB_SPAWNER
-        name: '&b&lSpawner Boost &a(Available)'
-        lore:
-          - '&7'
-          - '&bNext Level: &e3'
-          - '&7'
-          - '&7Purchasing the spawner upgrade'
-          - '&7gives all spawners within your island'
-          - '&7increased spawn speed.'
-          - '&7'
-          - '&bBoost: &fx3 Speed'
-          - '&bPrice: &f$1,000,000'
-          - '&7'
-          - '&aClick to purchase upgrade.'
-        flags:
-          - HIDE_ATTRIBUTES
-        sound:
-          type: ENTITY_EXPERIENCE_ORB_PICKUP
-          volume: 0.2
-          pitch: 0.2
-      no-next-level:
-        type: MOB_SPAWNER
-        name: '&b&lSpawner Boost &c(Unavailable)'
-        lore:
-          - '&7'
-          - '&bNext Level: &e3'
-          - '&7'
-          - '&7Purchasing the spawner upgrade'
-          - '&7gives all spawners within your island'
-          - '&7increased spawn speed.'
-          - '&7'
-          - '&bBoost: &fx3 Speed'
-          - '&bPrice: &f$1,000,000'
-          - '&7'
-          - '&aClick to purchase upgrade.'
-        flags:
-          - HIDE_ATTRIBUTES
-        sound:
-          type: BLOCK_ANVIL_PLACE
-          volume: 0.2
-          pitch: 0.2
-    '3':
-      has-next-level:
-        type: MOB_SPAWNER
-        name: '&b&lSpawner Boost &a(Available)'
-        lore:
-          - '&7'
-          - '&bNext Level: &e4'
-          - '&7'
-          - '&7Purchasing the spawner upgrade'
-          - '&7gives all spawners within your island'
-          - '&7increased spawn speed.'
-          - '&7'
-          - '&bBoost: &fx4 Speed'
-          - '&bPrice: &f$2,500,000'
-          - '&7'
-          - '&aClick to purchase upgrade.'
-        flags:
-          - HIDE_ATTRIBUTES
-        sound:
-          type: ENTITY_EXPERIENCE_ORB_PICKUP
-          volume: 0.2
-          pitch: 0.2
-      no-next-level:
-        type: MOB_SPAWNER
-        name: '&b&lSpawner Boost &c(Unavailable)'
-        lore:
-          - '&7'
-          - '&bNext Level: &e4'
-          - '&7'
-          - '&7Purchasing the spawner upgrade'
-          - '&7gives all spawners within your island'
-          - '&7increased spawn speed.'
-          - '&7'
-          - '&bBoost: &fx4 Speed'
-          - '&bPrice: &f$2,500,000'
-          - '&7'
-          - '&aClick to purchase upgrade.'
-        flags:
-          - HIDE_ATTRIBUTES
-        sound:
-          type: BLOCK_ANVIL_PLACE
-          volume: 0.2
-          pitch: 0.2
-    '4':
-      has-next-level:
-        type: MOB_SPAWNER
-        name: '&c&lMAX LEVEL'
-        lore:
-          - '&7You have reached the maximum'
-          - '&7level of the spawner rates!'
-        flags:
-          - HIDE_ATTRIBUTES
-        sound:
-          type: BLOCK_ANVIL_PLACE
-          volume: 0.2
-          pitch: 0.2
-      no-next-level:
-        type: MOB_SPAWNER
-        name: '&c&lMAX LEVEL'
-        lore:
-          - '&7You have reached the maximum'
-          - '&7level of the spawner rates!'
-        flags:
-          - HIDE_ATTRIBUTES
-        sound:
-          type: BLOCK_ANVIL_PLACE
-          volume: 0.2
-          pitch: 0.2
-  mob-drops:
-    item: '*'
-    '1':
-      has-next-level:
-        type: ROTTEN_FLESH
-        name: '&4&lPremium Drops &a(Available)'
-        lore:
-          - '&7'
-          - '&4Next Level: &e2'
-          - '&7'
-          - '&7Purchasing the drops upgrade'
-          - '&7gives all mobs within your island'
-          - '&7increased loot drops.'
-          - '&7'
-          - '&4Amount: &fx2 Drops'
-          - '&4Price: &f$1,000,000'
-          - '&7'
-          - '&aClick to purchase upgrade.'
-        sound:
-          type: ENTITY_EXPERIENCE_ORB_PICKUP
-          volume: 0.2
-          pitch: 0.2
-      no-next-level:
-        type: ROTTEN_FLESH
-        name: '&4&lPremium Drops &c(Unavailable)'
-        lore:
-          - '&7'
-          - '&4Next Level: &e2'
-          - '&7'
-          - '&7Purchasing the drops upgrade'
-          - '&7gives all mobs within your island'
-          - '&7increased loot drops.'
-          - '&7'
-          - '&4Amount: &fx2 Drops'
-          - '&4Price: &f$1,000,000'
-          - '&7'
-          - '&aClick to purchase upgrade.'
-        sound:
-          type: BLOCK_ANVIL_PLACE
-          volume: 0.2
-          pitch: 0.2
-    '2':
-      has-next-level:
-        type: ROTTEN_FLESH
-        name: '&4&lPremium Drops &a(Available)'
-        lore:
-          - '&7'
-          - '&4Next Level: &e3'
-          - '&7'
-          - '&7Purchasing the drops upgrade'
-          - '&7gives all mobs within your island'
-          - '&7increased loot drops.'
-          - '&7'
-          - '&4Amount: &fx3 Drops'
-          - '&4Price: &f$2,000,000'
-          - '&7'
-          - '&aClick to purchase upgrade.'
-        sound:
-          type: ENTITY_EXPERIENCE_ORB_PICKUP
-          volume: 0.2
-          pitch: 0.2
-      no-next-level:
-        type: ROTTEN_FLESH
-        name: '&4&lPremium Drops &c(Unavailable)'
-        lore:
-          - '&7'
-          - '&4Next Level: &e3'
-          - '&7'
-          - '&7Purchasing the drops upgrade'
-          - '&7gives all mobs within your island'
-          - '&7increased loot drops.'
-          - '&7'
-          - '&4Amount: &fx3 Drops'
-          - '&4Price: &f$2,000,000'
-          - '&7'
-          - '&aClick to purchase upgrade.'
-        sound:
-          type: BLOCK_ANVIL_PLACE
-          volume: 0.2
-          pitch: 0.2
-    '3':
-      has-next-level:
-        type: ROTTEN_FLESH
-        name: '&4&lPremium Drops &a(Available)'
-        lore:
-          - '&7'
-          - '&4Next Level: &e4'
-          - '&7'
-          - '&7Purchasing the drops upgrade'
-          - '&7gives all mobs within your island'
-          - '&7increased loot drops.'
-          - '&7'
-          - '&4Amount: &fx4 Drops'
-          - '&4Price: &f$5,000,000'
-          - '&7'
-          - '&aClick to purchase upgrade.'
-        sound:
-          type: ENTITY_EXPERIENCE_ORB_PICKUP
-          volume: 0.2
-          pitch: 0.2
-      no-next-level:
-        type: ROTTEN_FLESH
-        name: '&4&lPremium Drops &c(Unavailable)'
-        lore:
-          - '&7'
-          - '&4Next Level: &e4'
-          - '&7'
-          - '&7Purchasing the drops upgrade'
-          - '&7gives all mobs within your island'
-          - '&7increased loot drops.'
-          - '&7'
-          - '&4Amount: &fx4 Drops'
-          - '&4Price: &f$5,000,000'
-          - '&7'
-          - '&aClick to purchase upgrade.'
-        sound:
-          type: BLOCK_ANVIL_PLACE
-          volume: 0.2
-          pitch: 0.2
-    '4':
-      has-next-level:
-        type: ROTTEN_FLESH
-        name: '&c&lMAX LEVEL'
-        lore:
-          - '&7You have reached the maximum'
-          - '&7level of the mob drops!'
-        sound:
-          type: BLOCK_ANVIL_PLACE
-          volume: 0.2
-          pitch: 0.2
-      no-next-level:
-        type: ROTTEN_FLESH
-        name: '&c&lMAX LEVEL'
-        lore:
-          - '&7You have reached the maximum'
-          - '&7level of the mob drops!'
-        sound:
-          type: BLOCK_ANVIL_PLACE
-          volume: 0.2
-          pitch: 0.2
-  members-limit:
-    item: '~'
-    '1':
-      has-next-level:
-        type: SKULL_ITEM
-        data: 3
-        name: '&2&lMembers Size &a(Available)'
-        lore:
-          - '&7'
-          - '&2Next Level: &e2'
-          - '&7'
-          - '&7Purchasing the members upgrade'
-          - '&7will increase the maximum allowed'
-          - '&7members in your island.'
-          - '&7'
-          - '&2Amount: &f8 Members'
-          - '&2Price: &f$100,000'
-          - '&7'
-          - '&aClick to purchase upgrade.'
-        sound:
-          type: ENTITY_EXPERIENCE_ORB_PICKUP
-          volume: 0.2
-          pitch: 0.2
-      no-next-level:
-        type: SKULL_ITEM
-        data: 3
-        name: '&2&lMembers Size &c(Unavailable)'
-        lore:
-          - '&7'
-          - '&2Next Level: &e2'
-          - '&7'
-          - '&7Purchasing the members upgrade'
-          - '&7will increase the maximum allowed'
-          - '&7members in your island.'
-          - '&7'
-          - '&2Amount: &f8 Members'
-          - '&2Price: &f$100,000'
-          - '&7'
-          - '&aClick to purchase upgrade.'
-        sound:
-          type: BLOCK_ANVIL_PLACE
-          volume: 0.2
-          pitch: 0.2
-    '2':
-      has-next-level:
-        type: SKULL_ITEM
-        data: 3
-        name: '&2&lMembers Size &a(Available)'
-        lore:
-          - '&7'
-          - '&2Next Level: &e3'
-          - '&7'
-          - '&7Purchasing the members upgrade'
-          - '&7will increase the maximum allowed'
-          - '&7members in your island.'
-          - '&7'
-          - '&2Amount: &f16 Members'
-          - '&2Price: &f$300,000'
-          - '&7'
-          - '&aClick to purchase upgrade.'
-        sound:
-          type: ENTITY_EXPERIENCE_ORB_PICKUP
-          volume: 0.2
-          pitch: 0.2
-      no-next-level:
-        type: SKULL_ITEM
-        data: 3
-        name: '&2&lMembers Size &c(Unavailable)'
-        lore:
-          - '&7'
-          - '&2Next Level: &e3'
-          - '&7'
-          - '&7Purchasing the members upgrade'
-          - '&7will increase the maximum allowed'
-          - '&7members in your island.'
-          - '&7'
-          - '&2Amount: &f16 Members'
-          - '&2Price: &f$300,000'
-          - '&7'
-          - '&aClick to purchase upgrade.'
-        sound:
-          type: BLOCK_ANVIL_PLACE
-          volume: 0.2
-          pitch: 0.2
-    '3':
-      has-next-level:
-        type: SKULL_ITEM
-        data: 3
-        name: '&2&lMembers Size &a(Available)'
-        lore:
-          - '&7'
-          - '&2Next Level: &e4'
-          - '&7'
-          - '&7Purchasing the members upgrade'
-          - '&7will increase the maximum allowed'
-          - '&7members in your island.'
-          - '&7'
-          - '&2Amount: &f32 Members'
-          - '&2Price: &f$500,000'
-          - '&7'
-          - '&aClick to purchase upgrade.'
-        sound:
-          type: ENTITY_EXPERIENCE_ORB_PICKUP
-          volume: 0.2
-          pitch: 0.2
-      no-next-level:
-        type: SKULL_ITEM
-        data: 3
-        name: '&2&lMembers Size &c(Unavailable)'
-        lore:
-          - '&7'
-          - '&2Next Level: &e4'
-          - '&7'
-          - '&7Purchasing the members upgrade'
-          - '&7will increase the maximum allowed'
-          - '&7members in your island.'
-          - '&7'
-          - '&2Amount: &f32 Members'
-          - '&2Price: &f$500,000'
-          - '&7'
-          - '&aClick to purchase upgrade.'
-        sound:
-          type: BLOCK_ANVIL_PLACE
-          volume: 0.2
-          pitch: 0.2
-    '4':
-      has-next-level:
-        type: SKULL_ITEM
-        data: 3
-        name: '&c&lMAX LEVEL'
-        lore:
-          - '&7You have reached the maximum'
-          - '&7level of the members limit!'
-        sound:
-          type: BLOCK_ANVIL_PLACE
-          volume: 0.2
-          pitch: 0.2
-      no-next-level:
-        type: SKULL_ITEM
-        data: 3
-        name: '&c&lMAX LEVEL'
-        lore:
-          - '&7You have reached the maximum'
-          - '&7level of the members limit!'
-        sound:
-          type: BLOCK_ANVIL_PLACE
-          volume: 0.2
-          pitch: 0.2
-  border-size:
-    item: '!'
-    '1':
-      has-next-level:
-        type: BARRIER
-        name: '&9&lBorder Size &a(Available)'
-        lore:
-          - '&7'
-          - '&9Next Level: &e2'
-          - '&7'
-          - '&7Purchasing the border upgrade'
-          - '&7will increase the radius'
-          - '&7of your island.'
-          - '&7'
-          - '&9Radius: &f50 Blocks'
-          - '&9Price: &f$30,000'
-          - '&7'
-          - '&aClick to purchase upgrade.'
-        sound:
-          type: ENTITY_EXPERIENCE_ORB_PICKUP
-          volume: 0.2
-          pitch: 0.2
-      no-next-level:
-        type: BARRIER
-        name: '&9&lBorder Size &c(Unavailable)'
-        lore:
-          - '&7'
-          - '&9Next Level: &e2'
-          - '&7'
-          - '&7Purchasing the border upgrade'
-          - '&7will increase the radius'
-          - '&7of your island.'
-          - '&7'
-          - '&9Radius: &f50 Blocks'
-          - '&9Price: &f$30,000'
-          - '&7'
-          - '&aClick to purchase upgrade.'
-        sound:
-          type: BLOCK_ANVIL_PLACE
-          volume: 0.2
-          pitch: 0.2
-    '2':
-      has-next-level:
-        type: BARRIER
-        name: '&9&lBorder Size &a(Available)'
-        lore:
-          - '&7'
-          - '&9Next Level: &e3'
-          - '&7'
-          - '&7Purchasing the border upgrade'
-          - '&7will increase the radius'
-          - '&7of your island.'
-          - '&7'
-          - '&9Radius: &f75 Blocks'
-          - '&9Price: &f$80,000'
-          - '&7'
-          - '&aClick to purchase upgrade.'
-        sound:
-          type: ENTITY_EXPERIENCE_ORB_PICKUP
-          volume: 0.2
-          pitch: 0.2
-      no-next-level:
-        type: BARRIER
-        name: '&9&lBorder Size &c(Unavailable)'
-        lore:
-          - '&7'
-          - '&9Next Level: &e3'
-          - '&7'
-          - '&7Purchasing the border upgrade'
-          - '&7will increase the radius'
-          - '&7of your island.'
-          - '&7'
-          - '&9Radius: &f75 Blocks'
-          - '&9Price: &f$80,000'
-          - '&7'
-          - '&aClick to purchase upgrade.'
-        sound:
-          type: BLOCK_ANVIL_PLACE
-          volume: 0.2
-          pitch: 0.2
-    '3':
-      has-next-level:
-        type: BARRIER
-        name: '&9&lBorder Size &a(Available)'
-        lore:
-          - '&7'
-          - '&9Next Level: &e4'
-          - '&7'
-          - '&7Purchasing the border upgrade'
-          - '&7will increase the radius'
-          - '&7of your island.'
-          - '&7'
-          - '&9Radius: &f125 Blocks'
-          - '&9Price: &f$150,000'
-          - '&7'
-          - '&aClick to purchase upgrade.'
-        sound:
-          type: ENTITY_EXPERIENCE_ORB_PICKUP
-          volume: 0.2
-          pitch: 0.2
-      no-next-level:
-        type: BARRIER
-        name: '&9&lBorder Size &c(Unavailable)'
-        lore:
-          - '&7'
-          - '&9Next Level: &e4'
-          - '&7'
-          - '&7Purchasing the border upgrade'
-          - '&7will increase the radius'
-          - '&7of your island.'
-          - '&7'
-          - '&9Radius: &f125 Blocks'
-          - '&9Price: &f$150,000'
-          - '&7'
-          - '&aClick to purchase upgrade.'
-        sound:
-          type: BLOCK_ANVIL_PLACE
-          volume: 0.2
-          pitch: 0.2
-    '4':
-      has-next-level:
-        type: BARRIER
-        name: '&c&lMAX LEVEL'
-        lore:
-          - '&7You have reached the maximum'
-          - '&7level of the border size!'
-        sound:
-          type: BLOCK_ANVIL_PLACE
-          volume: 0.2
-          pitch: 0.2
-      no-next-level:
-        type: BARRIER
-        name: '&c&lMAX LEVEL'
-        lore:
-          - '&7You have reached the maximum'
-          - '&7level of the border size!'
-        sound:
-          type: BLOCK_ANVIL_PLACE
-          volume: 0.2
-          pitch: 0.2
-  generator-rates:
-    item: '+'
-    '1':
-      has-next-level:
-        type: COBBLESTONE
-        name: '&3&lGenerator Boost &a(Available)'
-        lore:
-          - '&7'
-          - '&3Next Level: &e2'
-          - '&7'
-          - '&7Purchasing the generator upgrade'
-          - '&7will increase rates of ores from'
-          - '&7cobblestone generators in your island.'
-          - '&7'
-          - '&3Rates:'
-          - ' &7 - &f92% Stone'
-          - ' &7 - &f5% Coal Ore'
-          - ' &7 - &f3% Redstone Ore'
-          - '&7'
-          - '&3Price: &f$25,000'
-          - '&7'
-          - '&aClick to purchase upgrade.'
-        sound:
-          type: ENTITY_EXPERIENCE_ORB_PICKUP
-          volume: 0.2
-          pitch: 0.2
-      no-next-level:
-        type: COBBLESTONE
-        name: '&3&lGenerator Boost &c(Unavailable)'
-        lore:
-          - '&7'
-          - '&3Next Level: &e2'
-          - '&7'
-          - '&7Purchasing the generator upgrade'
-          - '&7will increase rates of ores from'
-          - '&7cobblestone generators in your island.'
-          - '&7'
-          - '&3Rates:'
-          - ' &7 - &f92% Stone'
-          - ' &7 - &f5% Coal Ore'
-          - ' &7 - &f3% Redstone Ore'
-          - '&7'
-          - '&3Price: &f$25,000'
-          - '&7'
-          - '&aClick to purchase upgrade.'
-        sound:
-          type: BLOCK_ANVIL_PLACE
-          volume: 0.2
-          pitch: 0.2
-    '2':
-      has-next-level:
-        type: COBBLESTONE
-        name: '&3&lGenerator Boost &a(Available)'
-        lore:
-          - '&7'
-          - '&3Next Level: &e3'
-          - '&7'
-          - '&7Purchasing the generator upgrade'
-          - '&7will increase rates of ores from'
-          - '&7cobblestone generators in your island.'
-          - '&7'
-          - '&3Rates:'
-          - ' &7 - &f80% Stone'
-          - ' &7 - &f8% Coal Ore'
-          - ' &7 - &f6% Redstone Ore'
-          - ' &7 - &f4% Lapis Ore'
-          - ' &7 - &f2% Iron Ore'
-          - '&7'
-          - '&3Price: &f$75,000'
-          - '&7'
-          - '&aClick to purchase upgrade.'
-        sound:
-          type: ENTITY_EXPERIENCE_ORB_PICKUP
-          volume: 0.2
-          pitch: 0.2
-      no-next-level:
-        type: COBBLESTONE
-        name: '&3&lGenerator Boost &c(Unavailable)'
-        lore:
-          - '&7'
-          - '&3Next Level: &e3'
-          - '&7'
-          - '&7Purchasing the generator upgrade'
-          - '&7will increase rates of ores from'
-          - '&7cobblestone generators in your island.'
-          - '&7'
-          - '&3Rates:'
-          - ' &7 - &f80% Stone'
-          - ' &7 - &f8% Coal Ore'
-          - ' &7 - &f6% Redstone Ore'
-          - ' &7 - &f4% Lapis Ore'
-          - ' &7 - &f2% Iron Ore'
-          - '&7'
-          - '&3Price: &f$75,000'
-          - '&7'
-          - '&aClick to purchase upgrade.'
-        sound:
-          type: BLOCK_ANVIL_PLACE
-          volume: 0.2
-          pitch: 0.2
-    '3':
-      has-next-level:
-        type: COBBLESTONE
-        name: '&3&lGenerator Boost &a(Available)'
-        lore:
-          - '&7'
-          - '&3Next Level: &e4'
-          - '&7'
-          - '&7Purchasing the generator upgrade'
-          - '&7will increase rates of ores from'
-          - '&7cobblestone generators in your island.'
-          - '&7'
-          - '&3Rates:'
-          - ' &7 - &f65% Stone'
-          - ' &7 - &f10% Coal Ore'
-          - ' &7 - &f9% Redstone Ore'
-          - ' &7 - &f6% Lapis Ore'
-          - ' &7 - &f4% Iron Ore'
-          - ' &7 - &f3% Gold Ore'
-          - ' &7 - &f2% Diamond Ore'
-          - ' &7 - &f1% Emerald Ore'
-          - '&7'
-          - '&3Price: &f$150,000'
-          - '&7'
-          - '&aClick to purchase upgrade.'
-        sound:
-          type: ENTITY_EXPERIENCE_ORB_PICKUP
-          volume: 0.2
-          pitch: 0.2
-      no-next-level:
-        type: COBBLESTONE
-        name: '&3&lGenerator Boost &c(Unavailable)'
-        lore:
-          - '&7'
-          - '&3Next Level: &e4'
-          - '&7'
-          - '&7Purchasing the generator upgrade'
-          - '&7will increase rates of ores from'
-          - '&7cobblestone generators in your island.'
-          - '&7'
-          - '&3Rates:'
-          - ' &7 - &f65% Stone'
-          - ' &7 - &f10% Coal Ore'
-          - ' &7 - &f9% Redstone Ore'
-          - ' &7 - &f6% Lapis Ore'
-          - ' &7 - &f4% Iron Ore'
-          - ' &7 - &f3% Gold Ore'
-          - ' &7 - &f2% Diamond Ore'
-          - ' &7 - &f1% Emerald Ore'
-          - '&7'
-          - '&3Price: &f$150,000'
-          - '&7'
-          - '&aClick to purchase upgrade.'
-        sound:
-          type: BLOCK_ANVIL_PLACE
-          volume: 0.2
-          pitch: 0.2
-    '4':
-      has-next-level:
-        type: COBBLESTONE
-        name: '&c&lMAX LEVEL'
-        lore:
-          - '&7You have reached the maximum'
-          - '&7level of the generator rates!'
-        sound:
-          type: BLOCK_ANVIL_PLACE
-          volume: 0.2
-          pitch: 0.2
-      no-next-level:
-        type: COBBLESTONE
-        name: '&c&lMAX LEVEL'
-        lore:
-          - '&7You have reached the maximum'
-          - '&7level of the generator rates!'
-        sound:
-          type: BLOCK_ANVIL_PLACE
-          volume: 0.2
-          pitch: 0.2
-  minecarts-limit:
-    item: '&'
-    '1':
-      has-next-level:
-        type: MINECART
-        name: '&d&lMinecart Increase &a(Available)'
-        lore:
-          - '&7'
-          - '&dNext Level: &e2'
-          - '&7'
-          - '&7Purchasing the minecart upgrade'
-          - '&7will increase your island''s'
-          - '&7max minecarts limit.'
-          - '&7'
-          - '&dAmount: &f8x Minecarts'
-          - '&dPrice: &f$1,000,000'
-          - '&7'
-          - '&aClick to purchase upgrade.'
-        sound:
-          type: ENTITY_EXPERIENCE_ORB_PICKUP
-          volume: 0.2
-          pitch: 0.2
-      no-next-level:
-        type: MINECART
-        name: '&d&lHopper Increase &c(Unavailable)'
-        lore:
-          - '&7'
-          - '&dNext Level: &e2'
-          - '&7'
-          - '&7Purchasing the minecart upgrade'
-          - '&7will increase your island''s'
-          - '&7max minecarts limit.'
-          - '&7'
-          - '&dAmount: &f8x Minecarts'
-          - '&dPrice: &f$1,000,000'
-          - '&7'
-          - '&aClick to purchase upgrade.'
-        sound:
-          type: BLOCK_ANVIL_PLACE
-          volume: 0.2
-          pitch: 0.2
-    '2':
-      has-next-level:
-        type: MINECART
-        name: '&d&lHopper Increase &a(Available)'
-        lore:
-          - '&7'
-          - '&dNext Level: &e3'
-          - '&7'
-          - '&7Purchasing the minecart upgrade'
-          - '&7will increase your island''s'
-          - '&7max minecarts limit.'
-          - '&7'
-          - '&dAmount: &f16x Minecarts'
-          - '&dPrice: &f$3,000,000'
-          - '&7'
-          - '&aClick to purchase upgrade.'
-        sound:
-          type: ENTITY_EXPERIENCE_ORB_PICKUP
-          volume: 0.2
-          pitch: 0.2
-      no-next-level:
-        type: MINECART
-        name: '&d&lHopper Increase &c(Unavailable)'
-        lore:
-          - '&7'
-          - '&dNext Level: &e3'
-          - '&7'
-          - '&7Purchasing the minecart upgrade'
-          - '&7will increase your island''s'
-          - '&7max minecarts limit.'
-          - '&7'
-          - '&dAmount: &f16x Minecarts'
-          - '&dPrice: &f$3,000,000'
-          - '&7'
-          - '&aClick to purchase upgrade.'
-        sound:
-          type: BLOCK_ANVIL_PLACE
-          volume: 0.2
-          pitch: 0.2
-    '3':
-      has-next-level:
-        type: MINECART
-        name: '&d&lHopper Increase &a(Available)'
-        lore:
-          - '&7'
-          - '&dNext Level: &e4'
-          - '&7'
-          - '&7Purchasing the minecart upgrade'
-          - '&7will increase your island''s'
-          - '&7max minecarts limit.'
-          - '&7'
-          - '&dAmount: &f32x Minecarts'
-          - '&dPrice: &f$9,000,000'
-          - '&7'
-          - '&aClick to purchase upgrade.'
-        sound:
-          type: ENTITY_EXPERIENCE_ORB_PICKUP
-          volume: 0.2
-          pitch: 0.2
-      no-next-level:
-        type: MINECART
-        name: '&d&lHopper Increase &c(Unavailable)'
-        lore:
-          - '&7'
-          - '&dNext Level: &e4'
-          - '&7'
-          - '&7Purchasing the minecart upgrade'
-          - '&7will increase your island''s'
-          - '&7max minecarts limit.'
-          - '&7'
-          - '&dAmount: &f32x Minecarts'
-          - '&dPrice: &f$9,000,000'
-          - '&7'
-          - '&aClick to purchase upgrade.'
-        sound:
-          type: BLOCK_ANVIL_PLACE
-          volume: 0.2
-          pitch: 0.2
-    '4':
-      has-next-level:
-        type: MINECART
-        name: '&c&lMAX LEVEL'
-        lore:
-          - '&7You have reached the maximum'
-          - '&7level of the minecarts limit!'
-        sound:
-          type: BLOCK_ANVIL_PLACE
-          volume: 0.2
-          pitch: 0.2
-      no-next-level:
-        type: MINECART
-        name: '&c&lMAX LEVEL'
-        lore:
-          - '&7You have reached the maximum'
-          - '&7level of the minecarts limit!'
-        sound:
-          type: BLOCK_ANVIL_PLACE
-          volume: 0.2
-          pitch: 0.2
+  travaux:
+    slot: 4
+    type: WATCH
+    name: '&6Travaux en cours'
+    # {works} doit être seul sur sa ligne.
+    lore:
+      - ''
+      - '&7Chantiers : &b{active}&7/&b{limit}'
+      - ''
+      - '{works}'
+    action: WORKS
+  hoppers:
+    slot: 11
+    type: HOPPER
+    name: '&aLimite de hoppers'
+    upgrade: hoppers-limit
+    value: 'block-limits.HOPPER'
+    value-text: '{0} hoppers'
+  cultures:
+    slot: 13
+    type: WHEAT
+    name: '&aVitesse des cultures'
+    upgrade: crop-growth
+  spawners:
+    slot: 15
+    type: MOB_SPAWNER
+    name: '&aVitesse des spawners'
+    upgrade: spawner-rates
+    value: 'spawner-rates'
+    value-text: 'x{0}'
+  butin:
+    slot: 20
+    type: DIAMOND_SWORD
+    name: '&aButin des monstres'
+    flags:
+      - HIDE_ATTRIBUTES
+    upgrade: mob-drops
+    value: 'mob-drops'
+    value-text: 'x{0}'
+  banque:
+    slot: 22
+    type: GOLD_BLOCK
+    name: '&6Banque de l''île'
+    upgrade: island-bank
+  membres:
+    slot: 24
+    type: SKULL_ITEM
+    data: 3
+    name: '&aLimite de membres'
+    upgrade: members-limit
+    value: 'team-limit'
+    value-text: '{0} membres'
+  taille:
+    slot: 29
+    type: GRASS
+    name: '&aTaille de l''île'
+    upgrade: border-size
+    value: 'border-size'
+    value-text: '{0} blocs autour du centre'
+  generateur:
+    slot: 31
+    type: COBBLESTONE
+    name: '&aGénérateur de minerais'
+    upgrade: generator-rates
+  minecarts:
+    slot: 33
+    type: MINECART
+    name: '&aLimite de minecarts'
+    upgrade: minecarts-limit
+    value: 'entity-limits.MINECART'
+    value-text: '{0} minecarts'
+  fermer:
+    slot: 49
+    type: BARRIER
+    name: '&cFermer'
+    action: CLOSE

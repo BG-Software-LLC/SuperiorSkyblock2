@@ -11,6 +11,7 @@ import com.bgsoftware.superiorskyblock.core.events.args.PluginEventArgs;
 import com.bgsoftware.superiorskyblock.core.events.plugin.PluginEvent;
 import com.bgsoftware.superiorskyblock.core.events.plugin.PluginEventsFactory;
 import com.bgsoftware.superiorskyblock.core.messages.Message;
+import com.bgsoftware.superiorskyblock.player.PlayerNames;
 import org.bukkit.command.CommandSender;
 
 import java.util.Collections;
@@ -104,7 +105,7 @@ public class CmdAdminAddSpawnerRates implements IAdminIslandCommand {
         } else if (targetPlayer == null) {
             Message.CHANGED_SPAWNER_RATES_NAME.send(sender, changedIsland.getName());
         } else {
-            Message.CHANGED_SPAWNER_RATES.send(sender, targetPlayer.getName());
+            Message.CHANGED_SPAWNER_RATES.send(sender, PlayerNames.display(targetPlayer));
         }
     }
 

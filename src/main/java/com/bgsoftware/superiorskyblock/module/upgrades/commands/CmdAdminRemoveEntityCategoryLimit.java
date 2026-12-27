@@ -12,6 +12,7 @@ import com.bgsoftware.superiorskyblock.core.events.plugin.PluginEventsFactory;
 import com.bgsoftware.superiorskyblock.core.formatting.Formatters;
 import com.bgsoftware.superiorskyblock.core.messages.Message;
 import com.bgsoftware.superiorskyblock.island.upgrade.IslandUpgradeConstants;
+import com.bgsoftware.superiorskyblock.player.PlayerNames;
 import org.bukkit.command.CommandSender;
 
 import java.util.Arrays;
@@ -94,7 +95,7 @@ public class CmdAdminRemoveEntityCategoryLimit implements IAdminIslandCommand {
         } else if (targetPlayer == null) {
             Message.CHANGED_ENTITY_CATEGORY_LIMIT_NAME.send(sender, Formatters.CAPITALIZED_FORMATTER.format(entityCategory.getName()), islands.get(0).getName());
         } else {
-            Message.CHANGED_ENTITY_CATEGORY_LIMIT.send(sender, Formatters.CAPITALIZED_FORMATTER.format(entityCategory.getName()), targetPlayer.getName());
+            Message.CHANGED_ENTITY_CATEGORY_LIMIT.send(sender, Formatters.CAPITALIZED_FORMATTER.format(entityCategory.getName()), PlayerNames.display(targetPlayer));
         }
     }
 

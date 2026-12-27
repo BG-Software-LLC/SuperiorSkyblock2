@@ -10,6 +10,7 @@ import com.bgsoftware.superiorskyblock.commands.IAdminIslandCommand;
 import com.bgsoftware.superiorskyblock.commands.arguments.CommandArguments;
 import com.bgsoftware.superiorskyblock.core.events.plugin.PluginEventsFactory;
 import com.bgsoftware.superiorskyblock.core.messages.Message;
+import com.bgsoftware.superiorskyblock.player.PlayerNames;
 import org.bukkit.command.CommandSender;
 
 import java.util.Arrays;
@@ -94,7 +95,7 @@ public class CmdAdminClearGenerator implements IAdminIslandCommand {
         } else if (targetPlayer == null) {
             Message.GENERATOR_CLEARED_NAME.send(sender, islands.get(0).getName());
         } else {
-            Message.GENERATOR_CLEARED.send(sender, targetPlayer.getName());
+            Message.GENERATOR_CLEARED.send(sender, PlayerNames.display(targetPlayer));
         }
     }
 

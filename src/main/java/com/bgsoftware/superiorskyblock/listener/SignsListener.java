@@ -12,6 +12,7 @@ import com.bgsoftware.superiorskyblock.platform.event.GameEvent;
 import com.bgsoftware.superiorskyblock.platform.event.GameEventPriority;
 import com.bgsoftware.superiorskyblock.platform.event.GameEventType;
 import com.bgsoftware.superiorskyblock.platform.event.args.GameEventArgs;
+import com.bgsoftware.superiorskyblock.player.SignInput;
 import com.bgsoftware.superiorskyblock.world.SignType;
 import org.bukkit.Location;
 import org.bukkit.block.Block;
@@ -184,7 +185,29 @@ public class SignsListener extends AbstractGameEventListener {
         return new IslandSigns.Result(IslandSigns.Reason.SUCCESS, false);
     }
 
+    private void onSignInput(GameEvent<GameEventArgs.SignChangeEvent> e) {
+        if (SignInput.handleSignChange(e.getArgs().player, e.getArgs().block, e.getArgs().lines))
+            e.setCancelled();
+    }
+
+    private void onSignInputBreak(GameEvent<GameEventArgs.BlockBreakEvent> e) {
+        if (SignInput.isInputSign(e.getArgs().block))
+            e.setCancelled();
+    }
+
+    private void onSignInputExplode(GameEvent<GameEventArgs.EntityExplodeEvent> e) {
+        e.getArgs().blocks.removeIf(SignInput::isInputSign);
+    }
+
+    private void onSignInputQuit(GameEvent<GameEventArgs.PlayerQuitEvent> e) {
+        SignInput.cancel(e.getArgs().player);
+    }
+
     private void registerListeners() {
+        registerCallback(GameEventType.SIGN_CHANGE_EVENT, GameEventPriority.LOWEST, this::onSignInput);
+        registerCallback(GameEventType.BLOCK_BREAK_EVENT, GameEventPriority.LOWEST, this::onSignInputBreak);
+        registerCallback(GameEventType.ENTITY_EXPLODE_EVENT, GameEventPriority.LOWEST, this::onSignInputExplode);
+        registerCallback(GameEventType.PLAYER_QUIT_EVENT, GameEventPriority.MONITOR, this::onSignInputQuit);
         registerCallback(GameEventType.SIGN_CHANGE_EVENT, GameEventPriority.MONITOR, this::onSignPlace);
         registerCallback(GameEventType.BLOCK_BREAK_EVENT, GameEventPriority.MONITOR, this::onSignBreak);
         registerCallback(GameEventType.ENTITY_EXPLODE_EVENT, GameEventPriority.MONITOR, this::onSignExplode);

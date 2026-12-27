@@ -12,6 +12,7 @@ import com.bgsoftware.superiorskyblock.core.messages.Message;
 import com.bgsoftware.superiorskyblock.island.IslandUtils;
 import com.bgsoftware.superiorskyblock.island.privilege.IslandPrivileges;
 import com.bgsoftware.superiorskyblock.module.BuiltinModules;
+import com.bgsoftware.superiorskyblock.player.PlayerNames;
 
 import java.math.BigDecimal;
 import java.util.Arrays;
@@ -75,7 +76,7 @@ public class CmdDisband implements IPermissibleCommand {
         if (plugin.getSettings().isDisbandConfirm()) {
             plugin.getMenus().openConfirmDisband(superiorPlayer, MenuViewWrapper.fromView(superiorPlayer.getOpenedView()), island);
         } else if (PluginEventsFactory.callIslandDisbandEvent(island, superiorPlayer)) {
-            IslandUtils.sendMessage(island, Message.DISBAND_ANNOUNCEMENT, Collections.emptyList(), superiorPlayer.getName());
+            IslandUtils.sendMessage(island, Message.DISBAND_ANNOUNCEMENT, Collections.emptyList(), PlayerNames.display(superiorPlayer));
 
             Message.DISBANDED_ISLAND.send(superiorPlayer);
 

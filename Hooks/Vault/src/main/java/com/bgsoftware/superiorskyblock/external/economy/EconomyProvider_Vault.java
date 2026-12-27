@@ -17,17 +17,36 @@ import java.math.RoundingMode;
 
 public class EconomyProvider_Vault implements EconomyProvider {
 
-    private static Economy econ;
+    private final Economy econ;
+
+    public EconomyProvider_Vault() {
+        this(Bukkit.getServicesManager().getRegistration(Economy.class).getProvider());
+    }
+
+    private EconomyProvider_Vault(Economy econ) {
+        this.econ = econ;
+    }
 
     public static boolean isCompatible() {
-        RegisteredServiceProvider<Economy> rsp = Bukkit.getServicesManager().getRegistration(Economy.class);
-        if (rsp != null)
-            econ = rsp.getProvider();
+        if (Bukkit.getServicesManager().getRegistration(Economy.class) == null)
+            return false;
 
-        if (econ != null)
-            Log.info("Using Vault as an economy provider.");
+        Log.info("Using Vault as an economy provider.");
 
-        return econ != null;
+        return true;
+    }
+
+    /**
+     * Get the economy that a specific plugin registered into Vault, or null if it didn't register any.
+     */
+    @Nullable
+    public static EconomyProvider forPlugin(String pluginName) {
+        for (RegisteredServiceProvider<Economy> registration : Bukkit.getServicesManager().getRegistrations(Economy.class)) {
+            if (registration.getPlugin().getName().equalsIgnoreCase(pluginName))
+                return new EconomyProvider_Vault(registration.getProvider());
+        }
+
+        return null;
     }
 
     @Override

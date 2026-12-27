@@ -11,6 +11,7 @@ import com.bgsoftware.superiorskyblock.core.events.args.PluginEventArgs;
 import com.bgsoftware.superiorskyblock.core.events.plugin.PluginEvent;
 import com.bgsoftware.superiorskyblock.core.events.plugin.PluginEventsFactory;
 import com.bgsoftware.superiorskyblock.core.messages.Message;
+import com.bgsoftware.superiorskyblock.player.PlayerNames;
 import org.bukkit.command.CommandSender;
 
 import java.util.Collections;
@@ -92,7 +93,7 @@ public class CmdAdminSetCropGrowth implements IAdminIslandCommand {
         } else if (targetPlayer == null) {
             Message.CHANGED_CROP_GROWTH_NAME.send(sender, islands.get(0).getName());
         } else {
-            Message.CHANGED_CROP_GROWTH.send(sender, targetPlayer.getName());
+            Message.CHANGED_CROP_GROWTH.send(sender, PlayerNames.display(targetPlayer));
         }
     }
 

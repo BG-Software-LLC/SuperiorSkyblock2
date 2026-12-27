@@ -6,6 +6,7 @@ import com.bgsoftware.superiorskyblock.api.island.Island;
 import com.bgsoftware.superiorskyblock.api.player.inventory.ClearAction;
 import com.bgsoftware.superiorskyblock.api.world.WorldInfo;
 import com.bgsoftware.superiorskyblock.api.wrappers.SuperiorPlayer;
+import com.bgsoftware.superiorskyblock.external.profiles.ProfilesProvider;
 import com.bgsoftware.superiorskyblock.nms.player.OfflinePlayerData;
 import org.bukkit.Bukkit;
 import org.bukkit.OfflinePlayer;
@@ -87,6 +88,13 @@ public class ClearActions {
                                        @Nullable Island islandToTeleport) {
         if (clearActions.isEmpty() && islandToTeleport == null)
             return;
+
+        ProfilesProvider profilesProvider = plugin.getProviders().getProfilesProvider();
+        if (!profilesProvider.isActive(superiorPlayer.getUniqueId())) {
+            // The inventory and location of the account may be the ones of another profile.
+            profilesProvider.clearLater(superiorPlayer.getUniqueId(), clearActions);
+            return;
+        }
 
         OfflinePlayer offlinePlayer = superiorPlayer.asOfflinePlayer();
         OfflinePlayerData offlinePlayerData;

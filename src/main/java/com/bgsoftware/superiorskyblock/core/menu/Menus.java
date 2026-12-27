@@ -50,7 +50,9 @@ public class Menus {
     public static final MenuBlank MENU_BLANK = MenuBlank.createInstance();
     public static final MenuConfigEditor MENU_CONFIG_EDITOR = MenuConfigEditor.createInstance();
 
+    public static MenuIslandBank MENU_BANK_DEPOSIT;
     public static MenuBankLogs MENU_BANK_LOGS;
+    public static MenuIslandBank MENU_BANK_WITHDRAW;
     public static MenuBiomes MENU_BIOMES;
     public static MenuBorderColor MENU_BORDER_COLOR;
     public static MenuConfirmBan MENU_CONFIRM_BAN;
@@ -97,7 +99,9 @@ public class Menus {
         createMenu(MENU_BLANK);
         createMenu(MENU_CONFIG_EDITOR);
         // Load menus from files
+        MENU_BANK_DEPOSIT = createMenu(MenuIslandBank.createDepositInstance());
         MENU_BANK_LOGS = createMenu(MenuBankLogs.createInstance());
+        MENU_BANK_WITHDRAW = createMenu(MenuIslandBank.createWithdrawInstance());
         MENU_BIOMES = createMenu(MenuBiomes.createInstance());
         MENU_BORDER_COLOR = createMenu(MenuBorderColor.createInstance());
         MENU_CONFIRM_BAN = createMenu(MenuConfirmBan.createInstance());

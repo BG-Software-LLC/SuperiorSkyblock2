@@ -24,6 +24,7 @@ import com.bgsoftware.superiorskyblock.island.flag.IslandFlags;
 import com.bgsoftware.superiorskyblock.island.privilege.IslandPrivileges;
 import com.bgsoftware.superiorskyblock.island.role.SPlayerRole;
 import com.bgsoftware.superiorskyblock.island.upgrade.IslandUpgradeConstants;
+import com.bgsoftware.superiorskyblock.player.PlayerNames;
 import org.bukkit.Bukkit;
 import org.bukkit.Location;
 import org.bukkit.Material;
@@ -57,7 +58,7 @@ public class CommandArguments {
             else if (targetPlayer == null)
                 Message.INVALID_ISLAND_OTHER_NAME.send(sender, Formatters.STRIP_COLOR_FORMATTER.format(argument));
             else
-                Message.INVALID_ISLAND_OTHER.send(sender, targetPlayer.getName());
+                Message.INVALID_ISLAND_OTHER.send(sender, PlayerNames.display(targetPlayer));
         }
 
         return new IslandArgument(island, targetPlayer);

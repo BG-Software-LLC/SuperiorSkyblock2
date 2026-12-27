@@ -12,6 +12,7 @@ import com.bgsoftware.superiorskyblock.core.events.plugin.PluginEventsFactory;
 import com.bgsoftware.superiorskyblock.core.messages.Message;
 import com.bgsoftware.superiorskyblock.island.IslandUtils;
 import com.bgsoftware.superiorskyblock.island.privilege.IslandPrivileges;
+import com.bgsoftware.superiorskyblock.player.PlayerNames;
 
 import java.util.Arrays;
 import java.util.Collections;
@@ -81,10 +82,10 @@ public class CmdUncoop implements IPermissibleCommand {
 
         island.removeCoop(targetPlayer);
 
-        IslandUtils.sendMessage(island, Message.UNCOOP_ANNOUNCEMENT, Collections.emptyList(), superiorPlayer.getName(), targetPlayer.getName());
+        IslandUtils.sendMessage(island, Message.UNCOOP_ANNOUNCEMENT, Collections.emptyList(), PlayerNames.display(superiorPlayer), PlayerNames.display(targetPlayer));
 
         if (island.getName().isEmpty())
-            Message.LEFT_ISLAND_COOP.send(targetPlayer, superiorPlayer.getName());
+            Message.LEFT_ISLAND_COOP.send(targetPlayer, PlayerNames.display(superiorPlayer));
         else
             Message.LEFT_ISLAND_COOP_NAME.send(targetPlayer, island.getName());
     }

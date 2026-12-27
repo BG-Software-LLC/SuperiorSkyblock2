@@ -10,6 +10,7 @@ import com.bgsoftware.superiorskyblock.api.menu.button.click.ButtonClickContext;
 import com.bgsoftware.superiorskyblock.core.menu.view.MenuViewWrapper;
 import com.bgsoftware.superiorskyblock.core.menu.view.impl.PlayerMenuView;
 import com.bgsoftware.superiorskyblock.island.IslandUtils;
+import com.bgsoftware.superiorskyblock.player.PlayerNames;
 
 import java.util.Objects;
 
@@ -49,7 +50,7 @@ public class MemberManageButton extends AbstractMenuViewButton<PlayerMenuView> {
                         plugin.getMenus().openConfirmBan(inventoryViewer, MenuViewWrapper.fromView(menuView), island, menuView.getSuperiorPlayer());
                     }
                 } else {
-                    plugin.getCommands().dispatchSubCommand(context.getPlayer(), "ban", menuView.getSuperiorPlayer().getName());
+                    plugin.getCommands().dispatchSubCommand(context.getPlayer(), "ban", PlayerNames.argument(menuView.getSuperiorPlayer()));
                 }
             }
         },
@@ -68,7 +69,7 @@ public class MemberManageButton extends AbstractMenuViewButton<PlayerMenuView> {
                         plugin.getMenus().openConfirmKick(inventoryViewer, MenuViewWrapper.fromView(menuView), island, menuView.getSuperiorPlayer());
                     }
                 } else {
-                    plugin.getCommands().dispatchSubCommand(context.getPlayer(), "kick", menuView.getSuperiorPlayer().getName());
+                    plugin.getCommands().dispatchSubCommand(context.getPlayer(), "kick", PlayerNames.argument(menuView.getSuperiorPlayer()));
                 }
             }
         };

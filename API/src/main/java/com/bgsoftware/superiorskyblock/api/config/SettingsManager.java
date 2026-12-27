@@ -178,6 +178,12 @@ public interface SettingsManager {
     VoidTeleport getVoidTeleport();
 
     /**
+     * All settings related to the profiles of players, used when NovaProfil is installed.
+     * Config path: profiles
+     */
+    Profiles getProfiles();
+
+    /**
      * Get all the safe blocks.
      */
     Collection<Key> getSafeBlocks();
@@ -1354,6 +1360,64 @@ public interface SettingsManager {
          * Config-path: void-teleport.visitors
          */
         boolean isVisitors();
+
+    }
+
+    interface Profiles {
+
+        /**
+         * How players are shown in messages and menus.
+         * Config-path: profiles.display-format
+         */
+        String getDisplayFormat();
+
+        /**
+         * Whether the display format should also be used in the placeholders that return names of players.
+         * Config-path: profiles.display-in-placeholders
+         */
+        boolean isDisplayInPlaceholders();
+
+        /**
+         * Whether banning a player from an island affects all the profiles of their account.
+         * Config-path: profiles.ban-whole-account
+         */
+        boolean isBanWholeAccount();
+
+        /**
+         * Whether players can enter islands of their other profiles.
+         * Config-path: profiles.enter-own-islands
+         */
+        boolean isEnterOwnIslands();
+
+        /**
+         * Whether players should be teleported to their island after switching to a profile that has one.
+         * Config-path: profiles.teleport-to-island
+         */
+        boolean isTeleportToIsland();
+
+        /**
+         * Whether the island of a profile should be disbanded when the profile is deleted.
+         * Config-path: profiles.disband-on-delete
+         */
+        boolean isDisbandOnDelete();
+
+        /**
+         * The amount of days archives of disbanded islands are kept.
+         * Config-path: profiles.archives.retention-days
+         */
+        int getArchivesRetentionDays();
+
+        /**
+         * The amount of days the journal of islands is kept.
+         * Config-path: profiles.journal.retention-days
+         */
+        int getJournalRetentionDays();
+
+        /**
+         * Whether old archives and journals should be deleted automatically.
+         * Config-path: profiles.automatic-purge
+         */
+        boolean isAutomaticPurge();
 
     }
 

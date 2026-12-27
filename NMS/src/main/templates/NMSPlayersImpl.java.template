@@ -71,7 +71,8 @@ public class NMSPlayersImpl implements NMSPlayers {
 
     @Override
     public boolean wasThrownByPlayer(Item item, SuperiorPlayer superiorPlayer) {
-        return superiorPlayer.getUniqueId().equals(item.getThrower());
+        // The thrower is the account and not its profile.
+        return superiorPlayer.asOfflinePlayer().getUniqueId().equals(item.getThrower());
     }
 
     @Nullable

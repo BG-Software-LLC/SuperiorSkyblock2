@@ -21,14 +21,30 @@ ADMIN_HELP_FOOTER: '&e&lSuperiorSkyblock &7Geliştiren: Ome_R'
 ADMIN_HELP_HEADER: '&e&lSuperiorSkyblock &7Yönetici Komutları Listesi [{0}/{1}]:'
 ADMIN_HELP_LINE: '&e/{0} &f- &7{1}'
 ADMIN_HELP_NEXT_PAGE: '&e&lSuperiorSkyblock &7Sonraki sayfa için /is admin {0} kullan.'
+ADMIN_PROFILE_INFO: |-
+  &e&lAda | &7Oyuncu: {0}
+  &e* &7Profil: {1} ({2})
+  &e* &7Hesap: {3}
+  &e* &7Durum: {4}
+  &e* &7Oluşturulma: {5}
+  &e* &7Ada: {6}
+ADMIN_PROFILE_PURGE_CONFIRM: '&e&lAda | &7{0} eski dosya silinecek. Onaylamak için: /is admin profile purge confirm.'
+ADMIN_PROFILE_PURGED: '&e&lAda | &7{0} eski dosya silindi.'
 ALREADY_IN_ISLAND: '&c&lHata | &7Zaten bir adadasın.'
 ALREADY_IN_ISLAND_OTHER: '&c&lHata | &7Bu oyuncu zaten adanın bir üyesi.'
 BAN_ANNOUNCEMENT: '&e&lAda | &7{0}, {1} tarafından adadan YASAKLANDI.'
 BAN_PLAYERS_WITH_LOWER_ROLE: '&c&lHata | &7Sadece senden daha düşük ada rolüne sahip
   oyuncuları yasaklayabilirsin.'
+BANK_CLOSED_FOR_WORKS: '&c&lError | &7The bank is closed during the works.'
 BANK_DEPOSIT_CUSTOM: '&e&lBanka | &7Yatırmak istediğin miktarı yaz:'
 BANK_DEPOSIT_COMPLETED: Para Yatırma Tamamlandı
+BANK_INTEREST_COMPLETED: 'Interest Received'
 BANK_LIMIT_EXCEED: '&c&lHata | &7Banka limitini aştın.'
+BANK_LOGS_EMPTY: '&e&lBank | &7There are no bank logs for the island of {0}.'
+BANK_LOGS_HEADER: '&e&lBank | &7Logs of {0}''s island &8({1}) &7[{2}/{3}]:'
+BANK_LOGS_LINE: '&e#{0} &8[{1}] &7{2} &f{3} &e${4} &c{5}'
+BANK_UPGRADE_ANNOUNCEMENT: '&e&lBank | &7{0} upgraded the island bank to tier {1} for ${2}!'
+BANK_UPGRADE_COMPLETED: 'Tier Upgraded'
 BANK_WITHDRAW_CUSTOM: '&e&lBanka | &7Çekmek istediğin miktarı yaz:'
 BANK_WITHDRAW_COMPLETED: Para Çekme Tamamlandı
 BANNED_FROM_ISLAND: '&c&lHata | &7Bu adadan yasaklandın.'
@@ -60,6 +76,9 @@ CHANGED_BANK_LIMIT_ALL: '&e&lYükseltmeler | &7Tüm adaların banka limiti başa
   güncellendi.'
 CHANGED_BANK_LIMIT_NAME: '&e&lYükseltmeler | &7{0} adasının banka limiti başarıyla
   güncellendi.'
+CHANGED_BANK_TIER: '&e&lBank | &7Successfully updated the bank tier of {0}''s island to {1}.'
+CHANGED_BANK_TIER_ALL: '&e&lBank | &7Successfully updated the bank tier of all the islands to {0}.'
+CHANGED_BANK_TIER_NAME: '&e&lBank | &7Successfully updated the bank tier of {0} to {1}.'
 CHANGED_BIOME: '&e&lIsland | &7Successfully changed biome to {0} in {1} dimension.'
 CHANGED_BIOME_ALL: '&e&lIsland | &7Successfully changed biome to {0} in {1} dimension for all the islands.'
 CHANGED_BIOME_NAME: '&e&lIsland | &7Successfully changed biome to {0} in {2} dimension for the island {1}.'
@@ -201,6 +220,7 @@ COMMAND_ARGUMENT_SCHEMATIC_NAME: şematik-adı
 COMMAND_ARGUMENT_SCHEMATIC_SAVE_AIR: havayı-kaydet
 COMMAND_ARGUMENT_SETTINGS: ayarlar
 COMMAND_ARGUMENT_SIZE: boyut
+COMMAND_ARGUMENT_TIER: 'tier'
 COMMAND_ARGUMENT_TIME: süre
 COMMAND_ARGUMENT_TITLE_DURATION: süre
 COMMAND_ARGUMENT_TITLE_FADE_IN: giriş-solması
@@ -239,8 +259,10 @@ COMMAND_DESCRIPTION_ADMIN_ADD_SPAWNER_RATES: Başka bir oyuncunun adası için s
 COMMAND_DESCRIPTION_ADMIN_ADD_TEAM_LIMIT: Başka bir oyuncunun adası için üye limitini
   artır.
 COMMAND_DESCRIPTION_ADMIN_ADD_WARPS_LIMIT: Bir adanın ışınlanma limitini artır.
+COMMAND_DESCRIPTION_ADMIN_BANK_LOGS: 'Check the bank logs of an island.'
 COMMAND_DESCRIPTION_ADMIN_BONUS: Bir oyuncuya bonus ver.
 COMMAND_DESCRIPTION_ADMIN_BYPASS: Bypass modunu aç/kapat.
+COMMAND_DESCRIPTION_ADMIN_CANCEL_UPGRADE: 'Cancel the works of an island, with or without a refund.'
 COMMAND_DESCRIPTION_ADMIN_CHEST: Başka bir adanın ada sandığını aç.
 COMMAND_DESCRIPTION_ADMIN_CLEAR_GENERATOR: Belirli bir ada için jeneratör oranlarını
   temizle.
@@ -266,6 +288,8 @@ COMMAND_DESCRIPTION_ADMIN_MSG_ALL: Tüm ada üyelerine ön ek olmadan mesaj gön
 COMMAND_DESCRIPTION_ADMIN_NAME: Bir adanın adını değiştir.
 COMMAND_DESCRIPTION_ADMIN_OPEN: Bir adayı halka aç.
 COMMAND_DESCRIPTION_ADMIN_OPEN_MENU: Bir oyuncu için özel bir menü aç.
+COMMAND_DESCRIPTION_ADMIN_OPEN_UPGRADES: 'Open the upgrades menu for a player (for NPCs).'
+COMMAND_DESCRIPTION_ADMIN_PROFILE: 'Bir profil hakkında bilgi al veya eski arşivleri sil.'
 COMMAND_DESCRIPTION_ADMIN_PROMOTE: Başka bir oyuncunun adasındaki bir üyeyi rütbe
   yükselt.
 COMMAND_DESCRIPTION_ADMIN_PURGE: Adaları temizle.
@@ -287,6 +311,7 @@ COMMAND_DESCRIPTION_ADMIN_RESET_SETTINGS: 'Reset all island settings for a speci
 COMMAND_DESCRIPTION_ADMIN_RESET_WORLD: Bir ada için bir dünyayı sıfırla.
 COMMAND_DESCRIPTION_ADMIN_SCHEMATIC: Eklenti için şematikler oluştur.
 COMMAND_DESCRIPTION_ADMIN_SET_BANK_LIMIT: 'Set the bank limit for another player''s island.'
+COMMAND_DESCRIPTION_ADMIN_SET_BANK_TIER: 'Set the bank tier of an island.'
 COMMAND_DESCRIPTION_ADMIN_SET_BIOME: Bir adanın biyomunu ayarla.
 COMMAND_DESCRIPTION_ADMIN_SET_BLOCK_AMOUNT: Belirli bir konumdaki blok miktarını ayarla.
 COMMAND_DESCRIPTION_ADMIN_SET_BLOCK_CATEGORY_LIMIT: 'Set block category limit for another player''s island.'
@@ -327,6 +352,7 @@ COMMAND_DESCRIPTION_ADMIN_SET_WARPS_LIMIT: Bir adanın ışınlanma limitini aya
 COMMAND_DESCRIPTION_ADMIN_SETTINGS: Eklenti ayarları düzenleyicisini aç.
 COMMAND_DESCRIPTION_ADMIN_SHOW: Bir ada hakkında bilgi al.
 COMMAND_DESCRIPTION_ADMIN_SPAWN: Doğuş konumuna ışınlan.
+COMMAND_DESCRIPTION_ADMIN_SPEED_UPGRADE: 'Speed up or finish the works of an island.'
 COMMAND_DESCRIPTION_ADMIN_SPY: Sohbet casusluk modunu aç/kapat.
 COMMAND_DESCRIPTION_ADMIN_STATS: Eklenti hakkında istatistikleri göster.
 COMMAND_DESCRIPTION_ADMIN_SYNC_BONUS: Bir adanın bonusunu oluşturulan dünyalarla senkronize
@@ -338,6 +364,7 @@ COMMAND_DESCRIPTION_ADMIN_TITLE: Bir oyuncuya başlık gönder.
 COMMAND_DESCRIPTION_ADMIN_TITLE_ALL: Tüm ada üyelerine başlık gönder.
 COMMAND_DESCRIPTION_ADMIN_UNIGNORE: En iyi adalardan bir adayı yoksaymayı bırak.
 COMMAND_DESCRIPTION_ADMIN_UNLOCK_WORLD: Bir ada için bir dünyanın kilidini aç.
+COMMAND_DESCRIPTION_ADMIN_UPGRADES_EDITOR: 'Edit the prices, items and durations of the upgrades.'
 COMMAND_DESCRIPTION_ADMIN_WITHDRAW: Başka bir oyuncunun ada bankasından para çek.
 COMMAND_DESCRIPTION_BALANCE: Bir adanın bankasındaki para miktarını kontrol et.
 COMMAND_DESCRIPTION_BAN: Adandan bir oyuncuyu yasakla.
@@ -487,7 +514,7 @@ GOT_INVITE:
   0:
     text: '&e&lAda | &7{0} seni adasına davet etti.'
     tooltip: '&7Daveti kabul etmek için mesaja tıkla.'
-    command: '/is accept {0}'
+    command: '/is accept {1}'
 GOT_KICKED: '&e&lAda | &7{0} tarafından adandan atıldın.'
 GOT_PROMOTED: '&e&lAda | &7Adanda {0} olarak rütbe yükseltildin.'
 GOT_REVOKED: '&e&lAda | &7{0} adasına olan davetini geri çekti.'
@@ -499,11 +526,13 @@ IGNORED_ISLAND_ALL: '&e&lIsland | &7Successfully ignored all islands from top is
 IGNORED_ISLAND_NAME: '&e&lAda | &7{0} adası artık en iyi adalardan yoksayılıyor.'
 INTERACT_OUTSIDE_ISLAND: '&c&lHata | &7Koruma menzilinin dışında etkileşime geçemezsin.'
 INVALID_AMOUNT: '&c&lHata | &7Geçersiz miktar {0}.'
+INVALID_BANK_TIER: '&c&lError | &7Invalid bank tier {0}. Available tiers: {1}.'
 INVALID_BIOME: '&c&lHata | &7Geçersiz biyom {0}.'
 INVALID_BLOCK: '&c&lHata | &7Geçersiz blok konumu {0}.'
 INVALID_BLOCK_CATEGORY: '&c&lError | &7Invalid block category {0}.'
 INVALID_BORDER_COLOR: '&c&lHata | &7Geçersiz sınır rengi {0}.'
 INVALID_COMMAND: '&c&lError | &7Invalid command {0}.'
+INVALID_DURATION: '&c&lError | &7Invalid duration {0}. Examples: 30m, 6h, 2d.'
 INVALID_EFFECT: '&c&lHata | &7Geçersiz efekt {0}.'
 INVALID_ENTITY: '&c&lHata | &7Geçersiz varlık {0}.'
 INVALID_ENTITY_CATEGORY: '&c&lError | &7Invalid entity category {0}.'
@@ -841,6 +870,9 @@ PLAYER_NOT_COOP: '&c&lHata | &7Bu oyuncu co-op değil.'
 PLAYER_NOT_INSIDE_ISLAND: '&c&lHata | &7Bu oyuncu adanın içinde değil.'
 PLAYER_NOT_ONLINE: '&c&lHata | &7Bu oyuncu çevrimiçi değil!'
 PLAYER_QUIT_ANNOUNCEMENT: '&e&lAda | &7{0} sunucudan ayrıldı.'
+PROFILE_NOT_ACTIVE: '&c&lHata | &7Önce bir profil seçmelisin.'
+PROFILE_OWN_ISLAND: '&c&lHata | &7Diğer profillerinden birinin adasına giremezsin.'
+PROFILE_SAME_ISLAND: '&c&lHata | &7Bu profil bu adaya katılamaz: aynı oyuncu veya uyumsuz profil modu.'
 PROMOTE_PLAYERS_WITH_LOWER_ROLE: '&c&lHata | &7Sadece senden daha düşük ada rolüne
   sahip oyuncuları rütbe yükseltebilirsin.'
 PROMOTED_MEMBER: '&e&lAda | &7{0}''ı adasında {1} olarak rütbe yükselttin.'
@@ -970,6 +1002,69 @@ UNSAFE_WARP: '&e&lAda | &7&oBu ışınlanma güvensiz görünüyor. Lütfen baş
 UPDATED_PERMISSION: '&e&lAda | &7{0} için izinler güncellendi.'
 UPDATED_SETTINGS: '&e&lAda | &7Ada ayarları {0} güncellendi.'
 UPGRADE_COOLDOWN_FORMAT: '&c&lHata | &7Sadece {0} içinde tekrar yükseltme yapabilirsin.'
+UPGRADE_ITEMS_KEPT: '&e&lUpgrades | &7Some items are waiting for you, you will get them once you have space in your inventory.'
+UPGRADE_ITEMS_MISSING: '&c&lError | &7You are missing items: {0} &7({1}/{2}).'
+UPGRADE_ITEMS_RETURNED: '&e&lUpgrades | &7The items of your works were returned to you.'
+UPGRADE_REQUIREMENT_MISSING: '&c&lError | &7{0}'
+UPGRADE_WORKS_ALREADY_STARTED: '&c&lError | &7{0}: works are already in progress.'
+UPGRADE_WORKS_CANCELLED: '&e&lUpgrades | &7{0}: the works were cancelled by an administrator.'
+UPGRADE_WORKS_CANCELLED_REFUND: '&e&lUpgrades | &7{0}: the works were cancelled, {1} was refunded.'
+UPGRADE_WORKS_CHANGED: '&e&lUpgrades | &7{0}: done.'
+UPGRADE_WORKS_COMPLETED: '&e&lUpgrades | &7{0}: your island is now level {1}!'
+UPGRADE_WORKS_LIMIT: '&c&lError | &7You cannot have more than {0} works at the same time.'
+UPGRADE_WORKS_NONE: '&c&lError | &7There are no works named {0}. In progress: {1}.'
+UPGRADE_WORKS_STARTED: '&e&lUpgrades | &7{0} started the works of {1} to level {2}. Duration: {3}.'
+UPGRADES_COMMAND_DISABLED: '&c&lError | &7Go see the engineer at spawn to upgrade your island!'
+UPGRADES_EDITOR_ADD_ITEM: |-
+  &aAdd an item
+  &7Click on an item of your
+  &7inventory to add it here.
+  &8The item is not taken.
+UPGRADES_EDITOR_ASK_DURATION: '&e&lUpgrades | &7Type the duration: 30m, 6h, 2d, or 0 for no duration (- to cancel).'
+UPGRADES_EDITOR_ASK_PERMISSION: '&e&lUpgrades | &7Type the permission, then its text. Example: &fskill.woodcutter.2 Requires Woodcutter 2 &7(- to cancel).'
+UPGRADES_EDITOR_ASK_PRICE: '&e&lUpgrades | &7Type the price (- to cancel).'
+UPGRADES_EDITOR_BACK: '&cBack'
+UPGRADES_EDITOR_DURATION: |-
+  &bDuration of the works
+  &7Current: &b{0}
+  &7
+  &eClick to type the duration!
+  &8Examples: 30m, 6h, 2d, or 0
+UPGRADES_EDITOR_FAILED: '&c&lError | &7The change couldn''t be saved. Check the console.'
+UPGRADES_EDITOR_ITEM: |-
+  &7
+  &7Amount: &f{0}
+  &eLeft click: &f+1   &eRight click: &f-1
+  &eShift + click: &f+16 / -16
+  &eDrop key: &fremove the item
+UPGRADES_EDITOR_LEVEL: |-
+  &aLevel {0} to {1}
+  &eClick to edit it!
+UPGRADES_EDITOR_PERMISSIONS: |-
+  &aRequired permissions
+  &eClick: &fadd one
+  &eDrop key: &fremove the last one
+  &7
+UPGRADES_EDITOR_PRICE: |-
+  &6Price
+  &7Current: &6{0}
+  &7
+  &eClick to type the price!
+UPGRADES_EDITOR_PRICE_LOCKED: |-
+  &6Price
+  &7This price is not money:
+  &7edit it in the config.
+UPGRADES_EDITOR_SIGN: |-
+  ^^^^^^^^
+  Write on the
+  first line
+UPGRADES_EDITOR_TIER: |-
+  &aTier {0}
+  &eClick to edit it!
+UPGRADES_EDITOR_TITLE: '&8Editor: {0} {1}'
+UPGRADES_EDITOR_UPGRADE: |-
+  &a{0}
+  &eClick to see its levels!
 VAULT_NOT_INSTALLED: '&c&lError | &7Server doesn''t have vault installed so transactions are disabled.'
 VISITOR_BLOCK_COMMAND: '&c&lHata | &7Bu komutu başka adalarda kullanamazsın.'
 WARP_ALREADY_EXIST: '&c&lHata | &7Bu adla bir ışınlanma noktası zaten var.'

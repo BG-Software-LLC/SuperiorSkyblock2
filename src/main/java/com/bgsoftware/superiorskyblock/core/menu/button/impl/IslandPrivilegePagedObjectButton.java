@@ -19,6 +19,7 @@ import com.bgsoftware.superiorskyblock.core.menu.button.PagedMenuTemplateButtonI
 import com.bgsoftware.superiorskyblock.core.menu.impl.MenuIslandPrivileges;
 import com.bgsoftware.superiorskyblock.core.messages.Message;
 import com.bgsoftware.superiorskyblock.island.role.SPlayerRole;
+import com.bgsoftware.superiorskyblock.player.PlayerNames;
 import org.bukkit.Bukkit;
 import org.bukkit.Material;
 import org.bukkit.entity.Player;
@@ -220,7 +221,7 @@ public class IslandPrivilegePagedObjectButton extends AbstractPagedMenuButton<Me
 
             PermissionNode permissionNode = island.getPermissionNode(permissiblePlayer);
 
-            String permissionHolderName = permissiblePlayer.getName();
+            String permissionHolderName = PlayerNames.display(permissiblePlayer);
 
             boolean currentValue = permissionNode.hasPermission(islandPrivilege);
 

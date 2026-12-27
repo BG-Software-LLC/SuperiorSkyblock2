@@ -8,6 +8,7 @@ import com.bgsoftware.superiorskyblock.commands.arguments.CommandArguments;
 import com.bgsoftware.superiorskyblock.commands.arguments.IslandArgument;
 import com.bgsoftware.superiorskyblock.core.menu.view.MenuViewWrapper;
 import com.bgsoftware.superiorskyblock.core.messages.Message;
+import com.bgsoftware.superiorskyblock.module.BuiltinModules;
 import org.bukkit.command.CommandSender;
 
 import java.util.Arrays;
@@ -53,6 +54,11 @@ public class CmdUpgrade implements ISuperiorCommand {
 
     @Override
     public void execute(SuperiorSkyblockPlugin plugin, CommandSender sender, String[] args) {
+        if (!BuiltinModules.UPGRADES.getWorks().canUseCommands(plugin.getPlayers().getSuperiorPlayer(sender))) {
+            Message.UPGRADES_COMMAND_DISABLED.send(sender);
+            return;
+        }
+
         IslandArgument arguments = CommandArguments.getSenderIsland(plugin, sender);
 
         Island island = arguments.getIsland();

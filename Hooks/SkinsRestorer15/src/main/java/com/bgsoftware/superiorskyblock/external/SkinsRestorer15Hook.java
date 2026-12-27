@@ -49,7 +49,7 @@ public class SkinsRestorer15Hook {
         SkinProperty skinProperty;
 
         try {
-            skinProperty = skinsRestorer.getPlayerStorage().getSkinForPlayer(superiorPlayer.getUniqueId(),
+            skinProperty = skinsRestorer.getPlayerStorage().getSkinForPlayer(superiorPlayer.asOfflinePlayer().getUniqueId(),
                     superiorPlayer.getName()).orElse(null);
         } catch (DataRequestException error) {
             return null;

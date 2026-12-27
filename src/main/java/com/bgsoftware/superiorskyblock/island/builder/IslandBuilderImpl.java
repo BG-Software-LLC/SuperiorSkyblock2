@@ -117,6 +117,7 @@ public class IslandBuilderImpl implements Island.Builder {
     public DoubleValue mobDrops = DoubleValue.syncedFixed(IslandUpgradeConstants.SYNCED_VALUE);
     public Value<BigDecimal> bankLimit = Value.syncedFixed(IslandUpgradeConstants.SYNCED_BANK_LIMIT_VALUE);
     public BigDecimal balance = BigDecimal.ZERO;
+    public String bankTier = "";
     public long lastInterestTime = System.currentTimeMillis() / 1000;
     public List<WarpRecord> warps = new LinkedList<>();
     public List<WarpCategoryRecord> warpCategories = new LinkedList<>();
@@ -790,6 +791,18 @@ public class IslandBuilderImpl implements Island.Builder {
     @Override
     public BigDecimal getBalance() {
         return this.balance;
+    }
+
+    @Override
+    public Island.Builder setBankTier(String bankTier) {
+        Preconditions.checkNotNull(bankTier, "bankTier parameter cannot be null.");
+        this.bankTier = bankTier;
+        return this;
+    }
+
+    @Override
+    public String getBankTier() {
+        return this.bankTier;
     }
 
     @Override

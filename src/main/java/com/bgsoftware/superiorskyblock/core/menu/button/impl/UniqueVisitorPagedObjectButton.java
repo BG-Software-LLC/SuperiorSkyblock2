@@ -11,6 +11,7 @@ import com.bgsoftware.superiorskyblock.core.menu.button.AbstractPagedMenuButton;
 import com.bgsoftware.superiorskyblock.core.menu.button.PagedMenuTemplateButtonImpl;
 import com.bgsoftware.superiorskyblock.core.menu.impl.MenuIslandUniqueVisitors;
 import com.bgsoftware.superiorskyblock.core.messages.Message;
+import com.bgsoftware.superiorskyblock.player.PlayerNames;
 import org.bukkit.inventory.ItemStack;
 
 import java.util.Date;
@@ -33,7 +34,7 @@ public class UniqueVisitorPagedObjectButton extends AbstractPagedMenuButton<Menu
         else return;
 
         plugin.getCommands().dispatchSubCommand(context.getPlayer(),
-                subCommandToExecute, pagedObject.getVisitor().getName());
+                subCommandToExecute, PlayerNames.argument(pagedObject.getVisitor()));
     }
 
     @Override
@@ -42,11 +43,11 @@ public class UniqueVisitorPagedObjectButton extends AbstractPagedMenuButton<Menu
         Island island = visitor.getIsland();
         Locale locale = menuView.getInventoryViewer().getUserLocale();
 
-        String islandOwner = island != null ? island.getOwner().getName() : Message.ISLAND_OWNER_NONE.getMessage(locale);
+        String islandOwner = island != null ? PlayerNames.display(island.getOwner()) : Message.ISLAND_OWNER_NONE.getMessage(locale);
         String islandName = island != null ? island.getName().isEmpty() ? islandOwner : island.getName() : Message.ISLAND_NAME_NONE.getMessage(locale);
 
         return itemBuilder
-                .replaceAll("{0}", visitor.getName())
+                .replaceAll("{0}", PlayerNames.display(visitor))
                 .replaceAll("{1}", islandOwner)
                 .replaceAll("{2}", islandName)
                 .replaceAll("{3}", Formatters.DATE_FORMATTER.format(new Date(pagedObject.getVisitTime())))

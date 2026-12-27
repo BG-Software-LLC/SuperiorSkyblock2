@@ -10,6 +10,7 @@ import com.bgsoftware.superiorskyblock.commands.IAdminIslandCommand;
 import com.bgsoftware.superiorskyblock.commands.arguments.CommandArguments;
 import com.bgsoftware.superiorskyblock.core.formatting.Formatters;
 import com.bgsoftware.superiorskyblock.core.messages.Message;
+import com.bgsoftware.superiorskyblock.player.PlayerNames;
 import org.bukkit.block.Biome;
 import org.bukkit.command.CommandSender;
 
@@ -91,7 +92,7 @@ public class CmdAdminSetBiome implements IAdminIslandCommand {
                     islands.get(0).getName(), Formatters.CAPITALIZED_FORMATTER.format(dimension.getName()));
         else
             Message.CHANGED_BIOME_OTHER.send(sender, Formatters.CAPITALIZED_FORMATTER.format(biome.name()),
-                    targetPlayer.getName(), Formatters.CAPITALIZED_FORMATTER.format(dimension.getName()));
+                    PlayerNames.display(targetPlayer), Formatters.CAPITALIZED_FORMATTER.format(dimension.getName()));
     }
 
     @Override

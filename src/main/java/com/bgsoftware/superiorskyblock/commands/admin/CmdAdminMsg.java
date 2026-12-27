@@ -8,6 +8,7 @@ import com.bgsoftware.superiorskyblock.commands.arguments.CommandArguments;
 import com.bgsoftware.superiorskyblock.core.LazyReference;
 import com.bgsoftware.superiorskyblock.core.Text;
 import com.bgsoftware.superiorskyblock.core.messages.Message;
+import com.bgsoftware.superiorskyblock.player.PlayerNames;
 import org.bukkit.command.CommandSender;
 
 import java.util.Collections;
@@ -70,7 +71,7 @@ public class CmdAdminMsg implements IAdminPlayerCommand {
         if (!Text.isBlank(message))
             message = placeholdersService.get().parsePlaceholders(targetPlayer.asOfflinePlayer(), message);
         Message.CUSTOM.send(targetPlayer, message, false);
-        Message.MESSAGE_SENT.send(sender, targetPlayer.getName());
+        Message.MESSAGE_SENT.send(sender, PlayerNames.display(targetPlayer));
     }
 
 }

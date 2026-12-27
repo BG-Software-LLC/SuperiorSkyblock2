@@ -8,6 +8,7 @@ import com.bgsoftware.superiorskyblock.commands.CommandTabCompletes;
 import com.bgsoftware.superiorskyblock.commands.IAdminIslandCommand;
 import com.bgsoftware.superiorskyblock.core.events.plugin.PluginEventsFactory;
 import com.bgsoftware.superiorskyblock.core.messages.Message;
+import com.bgsoftware.superiorskyblock.player.PlayerNames;
 import org.bukkit.command.CommandSender;
 
 import java.util.ArrayList;
@@ -81,7 +82,7 @@ public class CmdAdminOpen implements IAdminIslandCommand {
         } else if (targetPlayer == null) {
             Message.OPENED_ISLAND_NAME.send(sender, changedIslands.get(0).getName());
         } else {
-            Message.OPENED_ISLAND.send(sender, targetPlayer.getName());
+            Message.OPENED_ISLAND.send(sender, PlayerNames.display(targetPlayer));
         }
     }
 

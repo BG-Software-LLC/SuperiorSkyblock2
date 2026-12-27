@@ -1,0 +1,113 @@
+######################################################
+##                                                  ##
+##                SuperiorSkyblock 2                ##
+##                Developed by Ome_R                ##
+##                                                  ##
+######################################################
+
+# rows: le nombre de lignes du menu, de 1 à 6.
+# Chaque objet a sa case : slot: 11, ou plusieurs cases : slots: '0-8, 17'
+#  0  1  2  3  4  5  6  7  8
+#  9 10 11 12 13 14 15 16 17
+# 18 19 20 21 22 23 24 25 26
+# 27 28 29 30 31 32 33 34 35
+# 36 37 38 39 40 41 42 43 44
+# 45 46 47 48 49 50 51 52 53
+# fill: l'objet qui remplit toutes les cases libres. Supprimez-le pour laisser les cases vides.
+#
+# Textes disponibles dans tous les objets de ce menu :
+#   {balance} solde de la banque     {limit} limite de la banque     {tier} palier     {money} argent du joueur
+#   {interest-rate} taux en %     {interest-cap} solde maximum qui rapporte     {max-interest} intérêts maximum
+#   {next-interest} prochains intérêts     {last-interest} derniers intérêts
+#   {interest-time} temps restant     {interest-interval} temps entre deux versements
+#   {amount} le montant du bouton, selon son percentage
+#
+# action: CLOSE, BACK, OPEN_DEPOSIT, OPEN_WITHDRAW, OPEN_LOGS, UPGRADE, NONE,
+#         DEPOSIT et WITHDRAW (avec percentage), DEPOSIT_CUSTOM et WITHDRAW_CUSTOM (sur un panneau, avec sign-lines)
+
+title: '&8Déposer de l''argent'
+previous-menu: true
+rows: 4
+
+# Le texte affiché quand il n'y a pas de limite.
+unlimited: 'Illimité'
+
+fill:
+  type: STAINED_GLASS_PANE
+  data: 13
+  name: '&f '
+
+items:
+  tout:
+    slot: 11
+    type: CHEST
+    amount: 64
+    name: '&aTout votre argent'
+    lore:
+      - '&8Dépôt en banque'
+      - ''
+      - '&7Solde actuel : &6{balance}'
+      - '&7Montant à déposer : &6{amount}'
+      - ''
+      - '&eCliquez pour déposer !'
+    action: DEPOSIT
+    percentage: 100
+    success-sound:
+      type: ORB_PICKUP
+      volume: 0.2
+      pitch: 0.2
+    fail-sound:
+      type: ANVIL_LAND
+      volume: 0.2
+      pitch: 0.2
+  moitie:
+    slot: 13
+    type: CHEST
+    amount: 32
+    name: '&aLa moitié de votre argent'
+    lore:
+      - '&8Dépôt en banque'
+      - ''
+      - '&7Solde actuel : &6{balance}'
+      - '&7Montant à déposer : &6{amount}'
+      - ''
+      - '&eCliquez pour déposer !'
+    action: DEPOSIT
+    percentage: 50
+    success-sound:
+      type: ORB_PICKUP
+      volume: 0.2
+      pitch: 0.2
+    fail-sound:
+      type: ANVIL_LAND
+      volume: 0.2
+      pitch: 0.2
+  montant:
+    slot: 15
+    type: SIGN
+    name: '&aMontant précis'
+    lore:
+      - '&7Solde actuel : &6{balance}'
+      - ''
+      - '&eCliquez pour écrire le montant !'
+    action: DEPOSIT_CUSTOM
+    # Les 3 lignes sous celle où le joueur écrit.
+    sign-lines:
+      - '^^^^^^^^^^'
+      - 'Montant à'
+      - 'déposer'
+    success-sound:
+      type: ORB_PICKUP
+      volume: 0.2
+      pitch: 0.2
+    fail-sound:
+      type: ANVIL_LAND
+      volume: 0.2
+      pitch: 0.2
+  retour:
+    slot: 31
+    type: ARROW
+    name: '&aRetour'
+    lore:
+      - '&7Vers la banque de l''île'
+    action: BACK

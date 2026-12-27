@@ -12,6 +12,7 @@ import com.bgsoftware.superiorskyblock.core.events.plugin.PluginEvent;
 import com.bgsoftware.superiorskyblock.core.events.plugin.PluginEventsFactory;
 import com.bgsoftware.superiorskyblock.core.messages.Message;
 import com.bgsoftware.superiorskyblock.island.upgrade.IslandUpgradeConstants;
+import com.bgsoftware.superiorskyblock.player.PlayerNames;
 import org.bukkit.command.CommandSender;
 
 import java.util.Collections;
@@ -115,7 +116,7 @@ public class CmdAdminAddTeamLimit implements IAdminIslandCommand {
         } else if (targetPlayer == null) {
             Message.CHANGED_TEAM_LIMIT_NAME.send(sender, changedIsland.getName());
         } else {
-            Message.CHANGED_TEAM_LIMIT.send(sender, targetPlayer.getName());
+            Message.CHANGED_TEAM_LIMIT.send(sender, PlayerNames.display(targetPlayer));
         }
     }
 

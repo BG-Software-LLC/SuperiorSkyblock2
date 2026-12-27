@@ -20,7 +20,13 @@ disband-refund: 0.0
 
 # Should transaction logs of the island bank be saved to database?
 # Warning: There may be a lot of transactions, and can increase database.
+# Refused transactions, interests and tier upgrades are saved as well.
+# Admins can read them in game with /is admin banklogs.
 bank-logs: true
+
+# The amount of days to keep the transaction logs. Older logs are deleted when the server starts.
+# Set to 0 to keep all the logs forever.
+logs-retention: 0
 
 # If bank-logs is enabled, whether to cache all logs to ram or not.
 # When set to true, all bank logs will be loaded when server starts and be cached on ram (Improved runtime performance).
@@ -28,17 +34,102 @@ bank-logs: true
 # ram. May drop performance a little, however should help when there are a lot of logged bank transactions.
 cache-logs: true
 
+# The economy that is used when players deposit money, withdraw money and pay for bank tiers.
+# Changing it does not convert the money that is already stored in the banks!
+# If the economy you choose is not available, all of these transactions are blocked.
+#   AUTO                         - The default economy of Vault (EssentialsX, CMI, etc.)
+#   Vault:<plugin>               - The economy that a specific plugin registered into Vault. Example: Vault:Essentials
+#   PlayerPoints                 - Whole numbers only.
+#   TokenManager                 - Whole numbers only.
+#   CoinsEngine:<currency>       - Example: CoinsEngine:coins
+#   ExcellentEconomy:<currency>  - Example: ExcellentEconomy:coins
+#   EcoBits:<currency>           - Example: EcoBits:crystals
+economy-provider: AUTO
+
 # All settings related to bank interest.
 # This feature is a money-generator for the islands.
-# As long as the island members are online, they will earn money.
+# The percentage that is given depends on the tier of the bank.
 bank-interest:
   # Should the feature be enabled?
   enabled: true
   # The interval to give the interest reward (in seconds).
+  # Examples: 3600 for an hour, 21600 for 6 hours, 43200 for 12 hours, 86400 for a day.
   interval: 86400
-  # The percentage out of the bank that will be given.
-  # If it's 10, then 10% out of the bank balance will be given.
-  percentage: 10
-  # The maximum time that the island owner can be offline in order to be rewarded (in seconds).
+  # At least one island member that can deposit or withdraw money must have been online during this time (in seconds).
+  # Otherwise, the interest is skipped and will not be given later.
   # Can be -1 in order to disable this restriction.
   recent-active: 86400
+  # What to do when the bank balance is above the interest-cap of its tier.
+  #   CAPPED      - The interest is calculated only for the capped amount.
+  #   NO_INTEREST - No interest is given at all.
+  cap-mode: CAPPED
+  # The message that online island members receive with the interest.
+  message:
+    enabled: true
+    # Whether the prefix should be added before the text.
+    use-prefix: true
+    prefix: '&e&lBanque | '
+    # {amount}: the interest     {balance}: the new balance of the bank     {tier}: the tier of the bank
+    text: '&7Votre île a reçu &6{amount} &7d''intérêts !'
+
+# The tiers of the banks, from the lowest to the highest. You can add as many tiers as you want.
+# Every island starts with the first tier, and can only buy the tier that comes right after its own.
+# You can rename, delete and insert tiers at any time, islands are updated on the next start or /is admin reload:
+#   - Islands of a renamed tier follow it. If you also want to change its values, do it after a reload.
+#   - Islands of a deleted tier move to the tier above it for free, or to the highest one if there is nothing above.
+# Nothing is changed as long as one of the tiers has an invalid value.
+#   capacity:             The maximum money in the bank. Use -1 for no limit.
+#                         A custom limit set by /is admin setbanklimit is used instead of it.
+#   interest-rate:        The percentage out of the bank balance that is given every interval.
+#   interest-cap:         The maximum balance that earns interest (see cap-mode above). Use -1 for no cap.
+#   upgrade-cost:         The price for upgrading into this tier, taken from the player and not from the bank.
+#   required-permissions: The permissions needed for upgrading into this tier. The player must have all of them.
+#                         Players see the text instead of the permission. Without a text, they see the permission.
+# These values are optional, and can be edited with /is admin upgradeseditor as well as the price and the permissions:
+#   duration:             How long the works for this tier take: 30m, 6h, 2d, 1d12h. Without it, the tier is given immediately.
+#   items:                The items that are taken from the inventory of the player, see the example of tier 2.
+tiers:
+  '1':
+    capacity: 5000000
+    interest-rate: 1
+    interest-cap: 1000000
+    upgrade-cost: 0
+    required-permissions: []
+  '2':
+    capacity: 10000000
+    interest-rate: 1.5
+    interest-cap: 2000000
+    upgrade-cost: 500000
+    duration: '1h'
+    items:
+      - type: DIAMOND
+        amount: 32
+        name: 'Diamant'
+    required-permissions: []
+  '3':
+    capacity: 25000000
+    interest-rate: 2
+    interest-cap: 5000000
+    upgrade-cost: 2000000
+    duration: '6h'
+    required-permissions: []
+  '4':
+    capacity: 100000000
+    interest-rate: 2.5
+    interest-cap: 20000000
+    upgrade-cost: 10000000
+    duration: '1d'
+    # Example:
+    # required-permissions:
+    #   - permission: 'skill.bucheron.2'
+    #     text: 'Requiert le skill Bûcheron niveau 2'
+    #   - permission: 'cmi.command.top'
+    #     text: 'Requiert le grade VIP'
+    required-permissions: []
+  '5':
+    capacity: -1
+    interest-rate: 3
+    interest-cap: 50000000
+    upgrade-cost: 50000000
+    duration: '2d'
+    required-permissions: []

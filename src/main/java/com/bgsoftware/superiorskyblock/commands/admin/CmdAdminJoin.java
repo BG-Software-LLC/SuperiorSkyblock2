@@ -10,6 +10,7 @@ import com.bgsoftware.superiorskyblock.core.events.plugin.PluginEventsFactory;
 import com.bgsoftware.superiorskyblock.core.messages.Message;
 import com.bgsoftware.superiorskyblock.island.IslandUtils;
 import com.bgsoftware.superiorskyblock.island.role.SPlayerRole;
+import com.bgsoftware.superiorskyblock.player.PlayerNames;
 import org.bukkit.command.CommandSender;
 
 import java.util.Collections;
@@ -68,17 +69,22 @@ public class CmdAdminJoin implements IAdminIslandCommand {
             return;
         }
 
+        if (!IslandUtils.canShareIsland(island, superiorPlayer)) {
+            Message.PROFILE_SAME_ISLAND.send(superiorPlayer);
+            return;
+        }
+
         if (!PluginEventsFactory.callIslandJoinEvent(island, superiorPlayer, IslandJoinEvent.Cause.ADMIN))
             return;
 
-        IslandUtils.sendMessage(island, Message.JOIN_ADMIN_ANNOUNCEMENT, Collections.emptyList(), superiorPlayer.getName());
+        IslandUtils.sendMessage(island, Message.JOIN_ADMIN_ANNOUNCEMENT, Collections.emptyList(), PlayerNames.display(superiorPlayer));
 
         island.addMember(superiorPlayer, SPlayerRole.defaultRole());
 
         if (targetPlayer == null)
             Message.JOINED_ISLAND_NAME.send(superiorPlayer, island.getName());
         else
-            Message.JOINED_ISLAND.send(superiorPlayer, targetPlayer.getName());
+            Message.JOINED_ISLAND.send(superiorPlayer, PlayerNames.display(targetPlayer));
     }
 
 }

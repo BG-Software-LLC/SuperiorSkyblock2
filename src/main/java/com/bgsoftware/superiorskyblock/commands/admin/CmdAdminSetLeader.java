@@ -8,6 +8,7 @@ import com.bgsoftware.superiorskyblock.commands.IAdminPlayerCommand;
 import com.bgsoftware.superiorskyblock.commands.arguments.CommandArguments;
 import com.bgsoftware.superiorskyblock.core.messages.Message;
 import com.bgsoftware.superiorskyblock.island.IslandUtils;
+import com.bgsoftware.superiorskyblock.player.PlayerNames;
 import org.bukkit.command.CommandSender;
 
 import java.util.Collections;
@@ -78,7 +79,7 @@ public class CmdAdminSetLeader implements IAdminPlayerCommand {
         }
 
         if (leader.getUniqueId().equals(newLeader.getUniqueId())) {
-            Message.TRANSFER_ADMIN_ALREADY_LEADER.send(sender, newLeader.getName());
+            Message.TRANSFER_ADMIN_ALREADY_LEADER.send(sender, PlayerNames.display(newLeader));
             return;
         }
 
@@ -88,8 +89,8 @@ public class CmdAdminSetLeader implements IAdminPlayerCommand {
         }
 
         if (island.transferIsland(newLeader)) {
-            Message.TRANSFER_ADMIN.send(sender, leader.getName(), newLeader.getName());
-            IslandUtils.sendMessage(island, Message.TRANSFER_BROADCAST, Collections.emptyList(), newLeader.getName());
+            Message.TRANSFER_ADMIN.send(sender, PlayerNames.display(leader), PlayerNames.display(newLeader));
+            IslandUtils.sendMessage(island, Message.TRANSFER_BROADCAST, Collections.emptyList(), PlayerNames.display(newLeader));
         }
     }
 

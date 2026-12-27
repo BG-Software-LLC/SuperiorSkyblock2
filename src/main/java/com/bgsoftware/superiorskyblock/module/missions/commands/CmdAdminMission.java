@@ -11,6 +11,7 @@ import com.bgsoftware.superiorskyblock.commands.arguments.CommandArguments;
 import com.bgsoftware.superiorskyblock.core.events.plugin.PluginEventsFactory;
 import com.bgsoftware.superiorskyblock.core.messages.Message;
 import com.bgsoftware.superiorskyblock.player.PlayerLocales;
+import com.bgsoftware.superiorskyblock.player.PlayerNames;
 import org.bukkit.command.CommandSender;
 
 import java.util.Collections;
@@ -72,9 +73,9 @@ public class CmdAdminMission implements IAdminPlayerCommand {
         if (args[3].equalsIgnoreCase("complete")) {
             missions.forEach(mission -> plugin.getMissions().rewardMission(mission, targetPlayer, false, true));
             if (missions.size() == 1)
-                Message.MISSION_STATUS_COMPLETE.send(sender, missions.get(0).getDisplayName(), targetPlayer.getName());
+                Message.MISSION_STATUS_COMPLETE.send(sender, missions.get(0).getDisplayName(), PlayerNames.display(targetPlayer));
             else
-                Message.MISSION_STATUS_COMPLETE_ALL.send(sender, targetPlayer.getName());
+                Message.MISSION_STATUS_COMPLETE_ALL.send(sender, PlayerNames.display(targetPlayer));
             return;
         } else if (args[3].equalsIgnoreCase("reset")) {
             Island island = targetPlayer.getIsland();
@@ -93,9 +94,9 @@ public class CmdAdminMission implements IAdminPlayerCommand {
                 return;
 
             if (missions.size() == 1)
-                Message.MISSION_STATUS_RESET.send(sender, missions.get(0).getDisplayName(), targetPlayer.getName());
+                Message.MISSION_STATUS_RESET.send(sender, missions.get(0).getDisplayName(), PlayerNames.display(targetPlayer));
             else
-                Message.MISSION_STATUS_RESET_ALL.send(sender, targetPlayer.getName());
+                Message.MISSION_STATUS_RESET_ALL.send(sender, PlayerNames.display(targetPlayer));
             return;
         }
 

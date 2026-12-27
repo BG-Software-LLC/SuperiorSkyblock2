@@ -8,6 +8,7 @@ import com.bgsoftware.superiorskyblock.core.menu.button.AbstractPagedMenuButton;
 import com.bgsoftware.superiorskyblock.core.menu.button.PagedMenuTemplateButtonImpl;
 import com.bgsoftware.superiorskyblock.core.menu.impl.MenuCoops;
 import com.bgsoftware.superiorskyblock.api.menu.button.click.ButtonClickContext;
+import com.bgsoftware.superiorskyblock.player.PlayerNames;
 import org.bukkit.inventory.ItemStack;
 
 public class CoopsPagedObjectButton extends AbstractPagedMenuButton<MenuCoops.View, SuperiorPlayer> {
@@ -18,13 +19,13 @@ public class CoopsPagedObjectButton extends AbstractPagedMenuButton<MenuCoops.Vi
 
     @Override
     public void onButtonClick(ButtonClickContext<MenuCoops.View> context) {
-        plugin.getCommands().dispatchSubCommand(context.getPlayer(), "uncoop", pagedObject.getName());
+        plugin.getCommands().dispatchSubCommand(context.getPlayer(), "uncoop", PlayerNames.argument(pagedObject));
     }
 
     @Override
     public ItemStack modifyViewItem(ItemBuilder itemBuilder) {
         return itemBuilder
-                .replaceAll("{0}", pagedObject.getName())
+                .replaceAll("{0}", PlayerNames.display(pagedObject))
                 .replaceAll("{1}", pagedObject.getPlayerRole() + "")
                 .asSkullOf(pagedObject)
                 .build(pagedObject);

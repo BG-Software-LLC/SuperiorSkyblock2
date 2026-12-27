@@ -15,6 +15,7 @@ import com.bgsoftware.superiorskyblock.core.events.args.PluginEventArgs;
 import com.bgsoftware.superiorskyblock.core.events.plugin.PluginEvent;
 import com.bgsoftware.superiorskyblock.core.events.plugin.PluginEventsFactory;
 import com.bgsoftware.superiorskyblock.core.messages.Message;
+import com.bgsoftware.superiorskyblock.player.PlayerNames;
 import org.bukkit.command.CommandSender;
 
 import java.math.BigDecimal;
@@ -106,7 +107,7 @@ public class CmdAdminSyncBonus implements IAdminIslandCommand {
         else if (targetPlayer == null)
             Message.BONUS_SYNC_NAME.send(sender, islands.get(0).getName());
         else
-            Message.BONUS_SYNC.send(sender, targetPlayer.getName());
+            Message.BONUS_SYNC.send(sender, PlayerNames.display(targetPlayer));
     }
 
     @Override

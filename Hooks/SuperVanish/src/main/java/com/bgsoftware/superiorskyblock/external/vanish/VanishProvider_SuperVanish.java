@@ -2,6 +2,7 @@ package com.bgsoftware.superiorskyblock.external.vanish;
 
 import com.bgsoftware.superiorskyblock.SuperiorSkyblockPlugin;
 import com.bgsoftware.superiorskyblock.api.hooks.VanishProvider;
+import com.bgsoftware.superiorskyblock.api.wrappers.SuperiorPlayer;
 import com.bgsoftware.superiorskyblock.core.logging.Log;
 import com.bgsoftware.superiorskyblock.island.notifications.IslandNotifications;
 import de.myzelyam.api.vanish.PlayerVanishStateChangeEvent;
@@ -29,10 +30,14 @@ public class VanishProvider_SuperVanish implements VanishProvider, Listener {
 
     @EventHandler(priority = EventPriority.MONITOR, ignoreCancelled = true)
     public void onPlayerVanish(PlayerVanishStateChangeEvent e) {
+        SuperiorPlayer superiorPlayer = plugin.getPlayers().getPlayerOfAccount(e.getUUID());
+        if (superiorPlayer == null)
+            return;
+
         if (e.isVanishing()) {
-            IslandNotifications.notifyPlayerQuit(plugin.getPlayers().getSuperiorPlayer(e.getUUID()));
+            IslandNotifications.notifyPlayerQuit(superiorPlayer);
         } else {
-            IslandNotifications.notifyPlayerJoin(plugin.getPlayers().getSuperiorPlayer(e.getUUID()));
+            IslandNotifications.notifyPlayerJoin(superiorPlayer);
         }
     }
 

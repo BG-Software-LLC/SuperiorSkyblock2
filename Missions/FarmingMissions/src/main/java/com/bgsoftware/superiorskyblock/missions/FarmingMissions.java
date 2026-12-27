@@ -232,7 +232,7 @@ public final class FarmingMissions extends BuiltinMission<KeyDataTracker> implem
         if (getMissionPlantKey(plantKey) == null)
             return;
 
-        PlantsTracker.INSTANCE.track(e.getBlock(), e.getPlayer().getUniqueId());
+        PlantsTracker.INSTANCE.track(e.getBlock(), this.plugin.getPlayers().getSuperiorPlayer(e.getPlayer()).getUniqueId());
     }
 
     @EventHandler(priority = EventPriority.MONITOR, ignoreCancelled = true)
@@ -283,7 +283,7 @@ public final class FarmingMissions extends BuiltinMission<KeyDataTracker> implem
             }
 
             Bukkit.getScheduler().runTaskLater(plugin, () ->
-                    PlantsTracker.INSTANCE.track(e.getBlock(), e.getPlayer().getUniqueId()), 1L);
+                    PlantsTracker.INSTANCE.track(e.getBlock(), plugin.getPlayers().getSuperiorPlayer(e.getPlayer()).getUniqueId()), 1L);
         }
 
     }

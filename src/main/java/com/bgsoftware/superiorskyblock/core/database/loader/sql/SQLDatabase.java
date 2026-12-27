@@ -8,6 +8,7 @@ import com.bgsoftware.superiorskyblock.core.database.loader.sql.upgrade.v2.Datab
 import com.bgsoftware.superiorskyblock.core.database.loader.sql.upgrade.v3.DatabaseUpgrade_V3;
 import com.bgsoftware.superiorskyblock.core.database.loader.sql.upgrade.v4.DatabaseUpgrade_V4;
 import com.bgsoftware.superiorskyblock.core.database.loader.sql.upgrade.v5.DatabaseUpgrade_V5;
+import com.bgsoftware.superiorskyblock.core.database.loader.sql.upgrade.v6.DatabaseUpgrade_V6;
 import com.bgsoftware.superiorskyblock.core.database.sql.DBSession;
 import com.bgsoftware.superiorskyblock.core.mutable.MutableBoolean;
 import com.bgsoftware.superiorskyblock.core.mutable.MutableInt;
@@ -22,7 +23,8 @@ public class SQLDatabase {
             DatabaseUpgrade_V2.INSTANCE,
             DatabaseUpgrade_V3.INSTANCE,
             DatabaseUpgrade_V4.INSTANCE,
-            DatabaseUpgrade_V5.INSTANCE
+            DatabaseUpgrade_V5.INSTANCE,
+            DatabaseUpgrade_V6.INSTANCE
     };
 
     private SQLDatabase() {
@@ -115,7 +117,8 @@ public class SQLDatabase {
         DBSession.createTable("islands_banks",
                 new Column("island", "UUID PRIMARY KEY"),
                 new Column("balance", "BIG_DECIMAL"),
-                new Column("last_interest_time", "BIGINT")
+                new Column("last_interest_time", "BIGINT"),
+                new Column("bank_tier", "TEXT")
         );
 
         DBSession.createTable("islands_bans",

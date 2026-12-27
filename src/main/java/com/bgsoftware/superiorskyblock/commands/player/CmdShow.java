@@ -18,6 +18,7 @@ import com.bgsoftware.superiorskyblock.island.IslandUtils;
 import com.bgsoftware.superiorskyblock.island.privilege.IslandPrivileges;
 import com.bgsoftware.superiorskyblock.module.BuiltinModules;
 import com.bgsoftware.superiorskyblock.player.PlayerLocales;
+import com.bgsoftware.superiorskyblock.player.PlayerNames;
 import org.bukkit.command.CommandSender;
 import org.bukkit.entity.Player;
 
@@ -83,7 +84,7 @@ public class CmdShow implements ISuperiorCommand {
         Locale locale = superiorPlayer != null ? superiorPlayer.getUserLocale() : PlayerLocales.getDefaultLocale();
 
         Message.ISLAND_INFO_HEADER.sendPlayerOrConsole(superiorPlayer);
-        Message.ISLAND_INFO_OWNER.sendPlayerOrConsole(superiorPlayer, island.getOwner().getName());
+        Message.ISLAND_INFO_OWNER.sendPlayerOrConsole(superiorPlayer, PlayerNames.display(island.getOwner()));
 
         if (!island.getName().isEmpty()) {
             Message.ISLAND_INFO_NAME.sendPlayerOrConsole(superiorPlayer, island.getName());
@@ -136,11 +137,11 @@ public class CmdShow implements ISuperiorCommand {
 
                     if(rolesString == null) {
                         Log.warn("It seems like ", islandMember.getName(), " isn't part of the island of "
-                                , island.getOwner().getName(), ".");
+                                , PlayerNames.display(island.getOwner()), ".");
                         return;
                     }
 
-                    Text.appendWithLine(rolesString, Message.ISLAND_INFO_PLAYER_LINE.getMessage(locale, islandMember.getName()));
+                    Text.appendWithLine(rolesString, Message.ISLAND_INFO_PLAYER_LINE.getMessage(locale, PlayerNames.display(islandMember)));
                 });
             }
 

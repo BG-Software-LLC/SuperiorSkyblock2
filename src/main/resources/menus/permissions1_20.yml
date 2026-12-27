@@ -1874,21 +1874,21 @@ permissions:
     display-menu: true
     permission-enabled:
       type: GOLD_INGOT
-      name: '&6Upgrades Rankup'
+      name: '&6Gestion des améliorations'
       lore:
-        - '&7Access to rankup island''s upgrades.'
+        - '&7Lancer les travaux d''amélioration de l''île.'
         - '&7Currently &aENABLED&7.'
     permission-disabled:
       type: GOLD_INGOT
-      name: '&6Upgrades Rankup'
+      name: '&6Gestion des améliorations'
       lore:
-        - '&7Access to rankup island''s upgrades.'
+        - '&7Lancer les travaux d''amélioration de l''île.'
         - '&7Currently &cDISABLED&7.'
     role-permission:
       type: GOLD_INGOT
-      name: '&6Upgrades Rankup'
+      name: '&6Gestion des améliorations'
       lore:
-        - '&7Access to rankup island''s upgrades.'
+        - '&7Lancer les travaux d''amélioration de l''île.'
         - '&7Role: &e{}&7.'
         - ''
         - '{0}'

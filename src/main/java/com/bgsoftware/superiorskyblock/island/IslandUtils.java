@@ -22,8 +22,10 @@ import com.bgsoftware.superiorskyblock.core.events.plugin.PluginEventsFactory;
 import com.bgsoftware.superiorskyblock.core.formatting.Formatters;
 import com.bgsoftware.superiorskyblock.core.messages.Message;
 import com.bgsoftware.superiorskyblock.core.threads.SynchronizedTasks;
+import com.bgsoftware.superiorskyblock.external.profiles.ProfilesProvider;
 import com.bgsoftware.superiorskyblock.island.privilege.IslandPrivileges;
 import com.bgsoftware.superiorskyblock.island.role.SPlayerRole;
+import com.bgsoftware.superiorskyblock.player.PlayerNames;
 import com.bgsoftware.superiorskyblock.world.chunk.ChunkLoadReason;
 import com.bgsoftware.superiorskyblock.world.chunk.ChunksProvider;
 import org.bukkit.Chunk;
@@ -222,6 +224,40 @@ public class IslandUtils {
         }
     }
 
+    /**
+     * Whether another profile of the account of the player is a member of the island.
+     */
+    public static boolean hasOtherProfile(Island island, SuperiorPlayer superiorPlayer) {
+        ProfilesProvider profilesProvider = plugin.getProviders().getProfilesProvider();
+        if (!profilesProvider.isEnabled())
+            return false;
+
+        UUID accountUUID = profilesProvider.getAccount(superiorPlayer.getUniqueId());
+        for (SuperiorPlayer islandMember : island.getIslandMembers(true)) {
+            if (!islandMember.equals(superiorPlayer) && profilesProvider.getAccount(islandMember.getUniqueId()).equals(accountUUID))
+                return true;
+        }
+
+        return false;
+    }
+
+    /**
+     * Whether the player can become a member or a coop of the island, regarding the other profiles of their account.
+     */
+    public static boolean canShareIsland(Island island, SuperiorPlayer superiorPlayer) {
+        ProfilesProvider profilesProvider = plugin.getProviders().getProfilesProvider();
+        if (!profilesProvider.isEnabled())
+            return true;
+
+        for (SuperiorPlayer islandMember : island.getIslandMembers(true)) {
+            if (!islandMember.equals(superiorPlayer) &&
+                    !profilesProvider.canShareIsland(islandMember.getUniqueId(), superiorPlayer.getUniqueId()))
+                return false;
+        }
+
+        return true;
+    }
+
     public static boolean checkTransferRestrictions(SuperiorPlayer superiorPlayer, Island island, SuperiorPlayer targetPlayer) {
         if (!superiorPlayer.getPlayerRole().isLastRole()) {
             Message.NO_TRANSFER_PERMISSION.send(superiorPlayer);
@@ -247,7 +283,7 @@ public class IslandUtils {
 
         island.transferIsland(target);
 
-        IslandUtils.sendMessage(island, Message.TRANSFER_BROADCAST, Collections.emptyList(), target.getName());
+        IslandUtils.sendMessage(island, Message.TRANSFER_BROADCAST, Collections.emptyList(), PlayerNames.display(target));
     }
 
     public static boolean checkKickRestrictions(SuperiorPlayer superiorPlayer, Island island, SuperiorPlayer targetPlayer) {
@@ -270,13 +306,13 @@ public class IslandUtils {
 
         island.removeMember(superiorPlayer, MemberRemoveReason.LEAVE);
 
-        IslandUtils.sendMessage(island, Message.LEAVE_ANNOUNCEMENT, Collections.emptyList(), superiorPlayer.getName());
+        IslandUtils.sendMessage(island, Message.LEAVE_ANNOUNCEMENT, Collections.emptyList(), PlayerNames.display(superiorPlayer));
 
         Message.LEFT_ISLAND.send(superiorPlayer);
     }
 
     public static void handleKickPlayer(SuperiorPlayer caller, Island island, SuperiorPlayer target) {
-        handleKickPlayer(caller, caller.getName(), island, target);
+        handleKickPlayer(caller, PlayerNames.display(caller), island, target);
     }
 
     public static boolean handleKickPlayer(SuperiorPlayer caller, String callerName, Island island, SuperiorPlayer target) {
@@ -286,7 +322,7 @@ public class IslandUtils {
 
         island.removeMember(target, MemberRemoveReason.KICK);
 
-        IslandUtils.sendMessage(island, Message.KICK_ANNOUNCEMENT, Collections.emptyList(), target.getName(), callerName);
+        IslandUtils.sendMessage(island, Message.KICK_ANNOUNCEMENT, Collections.emptyList(), PlayerNames.display(target), callerName);
 
         Message.GOT_KICKED.send(target, callerName);
 
@@ -315,9 +351,9 @@ public class IslandUtils {
 
         island.banMember(target, caller);
 
-        IslandUtils.sendMessage(island, Message.BAN_ANNOUNCEMENT, Collections.emptyList(), target.getName(), caller.getName());
+        IslandUtils.sendMessage(island, Message.BAN_ANNOUNCEMENT, Collections.emptyList(), PlayerNames.display(target), PlayerNames.display(caller));
 
-        Message.GOT_BANNED.send(target, island.getOwner().getName());
+        Message.GOT_BANNED.send(target, PlayerNames.display(island.getOwner()));
     }
 
     public static void deleteChunks(Island island, List<ChunkPosition> chunkPositions, Runnable onFinish) {

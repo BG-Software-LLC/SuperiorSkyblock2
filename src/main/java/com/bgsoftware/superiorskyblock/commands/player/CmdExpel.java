@@ -10,6 +10,7 @@ import com.bgsoftware.superiorskyblock.commands.arguments.CommandArguments;
 import com.bgsoftware.superiorskyblock.core.ObjectsPools;
 import com.bgsoftware.superiorskyblock.core.messages.Message;
 import com.bgsoftware.superiorskyblock.island.privilege.IslandPrivileges;
+import com.bgsoftware.superiorskyblock.player.PlayerNames;
 import org.bukkit.Bukkit;
 import org.bukkit.Location;
 import org.bukkit.command.CommandSender;
@@ -108,7 +109,7 @@ public class CmdExpel implements IPermissibleCommand {
             target.getLocation(wrapper.getHandle()).setDirection(plugin.getGrid().getSpawnIsland()
                     .getCenter(plugin.getSettings().getWorlds().getDefaultWorldDimension()).getDirection());
         }
-        Message.EXPELLED_PLAYER.send(sender, targetPlayer.getName());
+        Message.EXPELLED_PLAYER.send(sender, PlayerNames.display(targetPlayer));
         Message.GOT_EXPELLED.send(targetPlayer, sender.getName());
     }
 

@@ -12,6 +12,7 @@ import com.bgsoftware.superiorskyblock.core.events.plugin.PluginEventsFactory;
 import com.bgsoftware.superiorskyblock.core.messages.Message;
 import com.bgsoftware.superiorskyblock.island.privilege.IslandPrivileges;
 import com.bgsoftware.superiorskyblock.island.upgrade.IslandUpgradeConstants;
+import com.bgsoftware.superiorskyblock.player.PlayerNames;
 
 import java.util.Collections;
 import java.util.List;
@@ -98,7 +99,7 @@ public class CmdDemote implements IPermissibleCommand {
 
         targetPlayer.setPlayerRole(previousRole);
 
-        Message.DEMOTED_MEMBER.send(superiorPlayer, targetPlayer.getName(), targetPlayer.getPlayerRole());
+        Message.DEMOTED_MEMBER.send(superiorPlayer, PlayerNames.display(targetPlayer), targetPlayer.getPlayerRole());
         Message.GOT_DEMOTED.send(targetPlayer, targetPlayer.getPlayerRole());
     }
 

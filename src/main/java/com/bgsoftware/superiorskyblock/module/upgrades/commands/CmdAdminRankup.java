@@ -16,6 +16,7 @@ import com.bgsoftware.superiorskyblock.core.events.args.PluginEventArgs;
 import com.bgsoftware.superiorskyblock.core.events.plugin.PluginEvent;
 import com.bgsoftware.superiorskyblock.core.events.plugin.PluginEventsFactory;
 import com.bgsoftware.superiorskyblock.core.messages.Message;
+import com.bgsoftware.superiorskyblock.player.PlayerNames;
 import org.bukkit.Bukkit;
 import org.bukkit.command.CommandSender;
 import org.bukkit.entity.Player;
@@ -111,7 +112,7 @@ public class CmdAdminRankup implements IAdminIslandCommand {
         else if (targetPlayer == null)
             Message.RANKUP_SUCCESS_NAME.send(sender, upgrade.getName(), islands.get(0).getName());
         else
-            Message.RANKUP_SUCCESS.send(sender, upgrade.getName(), targetPlayer.getName());
+            Message.RANKUP_SUCCESS.send(sender, upgrade.getName(), PlayerNames.display(targetPlayer));
     }
 
     @Override

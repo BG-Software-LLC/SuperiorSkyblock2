@@ -7,6 +7,7 @@ import com.bgsoftware.superiorskyblock.api.wrappers.SuperiorPlayer;
 import com.bgsoftware.superiorskyblock.commands.CommandTabCompletes;
 import com.bgsoftware.superiorskyblock.commands.IAdminIslandCommand;
 import com.bgsoftware.superiorskyblock.core.messages.Message;
+import com.bgsoftware.superiorskyblock.player.PlayerNames;
 import org.bukkit.command.CommandSender;
 
 import java.util.ArrayList;
@@ -79,7 +80,7 @@ public class CmdAdminIgnore implements IAdminIslandCommand {
         } else if (targetPlayer == null) {
             Message.IGNORED_ISLAND_NAME.send(sender, changedIslands.get(0).getName());
         } else {
-            Message.IGNORED_ISLAND.send(sender, targetPlayer.getName());
+            Message.IGNORED_ISLAND.send(sender, PlayerNames.display(targetPlayer));
         }
     }
 

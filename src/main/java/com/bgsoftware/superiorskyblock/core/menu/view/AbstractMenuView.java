@@ -96,6 +96,13 @@ public abstract class AbstractMenuView<V extends MenuView<V, A>, A extends ViewA
         return this.backedMenu.getLeft();
     }
 
+    /**
+     * Whether the inventory was already created. It is never the case for dialogs.
+     */
+    public boolean hasInventory() {
+        return this.backedMenu != null && this.backedMenu.isLeft();
+    }
+
     public void setInventory(Inventory inventory) {
         setBackedMenu(Either.left(inventory));
     }

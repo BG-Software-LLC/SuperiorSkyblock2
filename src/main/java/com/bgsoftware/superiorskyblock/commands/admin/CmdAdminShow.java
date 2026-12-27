@@ -26,6 +26,7 @@ import com.bgsoftware.superiorskyblock.module.upgrades.type.UpgradeTypeIslandEff
 import com.bgsoftware.superiorskyblock.module.upgrades.type.UpgradeTypeMobDrops;
 import com.bgsoftware.superiorskyblock.module.upgrades.type.UpgradeTypeSpawnerRates;
 import com.bgsoftware.superiorskyblock.player.PlayerLocales;
+import com.bgsoftware.superiorskyblock.player.PlayerNames;
 import org.bukkit.command.CommandSender;
 import org.bukkit.entity.Player;
 import org.bukkit.potion.PotionEffectType;
@@ -105,7 +106,7 @@ public class CmdAdminShow implements IAdminIslandCommand {
         long lastTime = island.getLastTimeUpdate();
 
         Message.ISLAND_INFO_HEADER.sendPlayerOrConsole(superiorPlayer);
-        Message.ISLAND_INFO_OWNER.sendPlayerOrConsole(superiorPlayer, island.getOwner().getName());
+        Message.ISLAND_INFO_OWNER.sendPlayerOrConsole(superiorPlayer, PlayerNames.display(island.getOwner()));
         Message.ISLAND_INFO_NAME.sendPlayerOrConsole(superiorPlayer, island.getName());
 
         WorldInfo worldInfo = plugin.getGrid().getIslandsWorldInfo(island, plugin.getSettings().getWorlds().getDefaultWorldDimension());
@@ -255,7 +256,7 @@ public class CmdAdminShow implements IAdminIslandCommand {
             if (!Message.ISLAND_INFO_PLAYER_LINE.isEmpty(locale)) {
                 members.forEach(islandMember -> {
                     Text.appendWithLine(rolesStrings.computeIfAbsent(islandMember.getPlayerRole(), role -> new StringBuilder()),
-                            Message.ISLAND_INFO_PLAYER_LINE.getMessage(locale, islandMember.getName()));
+                            Message.ISLAND_INFO_PLAYER_LINE.getMessage(locale, PlayerNames.display(islandMember)));
                 });
             }
 

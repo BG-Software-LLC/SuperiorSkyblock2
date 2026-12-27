@@ -9,6 +9,7 @@ import com.bgsoftware.superiorskyblock.core.menu.button.PagedMenuTemplateButtonI
 import com.bgsoftware.superiorskyblock.core.menu.impl.MenuIslandMembers;
 import com.bgsoftware.superiorskyblock.api.menu.button.click.ButtonClickContext;
 import com.bgsoftware.superiorskyblock.core.menu.view.MenuViewWrapper;
+import com.bgsoftware.superiorskyblock.player.PlayerNames;
 import org.bukkit.inventory.ItemStack;
 
 public class MembersPagedObjectButton extends AbstractPagedMenuButton<MenuIslandMembers.View, SuperiorPlayer> {
@@ -26,7 +27,7 @@ public class MembersPagedObjectButton extends AbstractPagedMenuButton<MenuIsland
     @Override
     public ItemStack modifyViewItem(ItemBuilder itemBuilder) {
         return itemBuilder
-                .replaceAll("{0}", pagedObject.getName())
+                .replaceAll("{0}", PlayerNames.display(pagedObject))
                 .replaceAll("{1}", pagedObject.getPlayerRole() + "")
                 .asSkullOf(pagedObject)
                 .build(pagedObject);

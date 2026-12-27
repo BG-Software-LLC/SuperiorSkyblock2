@@ -10,6 +10,7 @@ import com.bgsoftware.superiorskyblock.core.menu.button.AbstractPagedMenuButton;
 import com.bgsoftware.superiorskyblock.core.menu.button.PagedMenuTemplateButtonImpl;
 import com.bgsoftware.superiorskyblock.core.menu.impl.MenuIslandVisitors;
 import com.bgsoftware.superiorskyblock.core.messages.Message;
+import com.bgsoftware.superiorskyblock.player.PlayerNames;
 import org.bukkit.inventory.ItemStack;
 
 import java.util.Locale;
@@ -30,7 +31,7 @@ public class VisitorPagedObjectButton extends AbstractPagedMenuButton<MenuIsland
             subCommandToExecute = "expel";
         else return;
 
-        plugin.getCommands().dispatchSubCommand(context.getPlayer(), subCommandToExecute, pagedObject.getName());
+        plugin.getCommands().dispatchSubCommand(context.getPlayer(), subCommandToExecute, PlayerNames.argument(pagedObject));
     }
 
     @Override
@@ -38,11 +39,11 @@ public class VisitorPagedObjectButton extends AbstractPagedMenuButton<MenuIsland
         Island island = pagedObject.getIsland();
         Locale locale = menuView.getInventoryViewer().getUserLocale();
 
-        String islandOwner = island != null ? island.getOwner().getName() : Message.ISLAND_OWNER_NONE.getMessage(locale);
+        String islandOwner = island != null ? PlayerNames.display(island.getOwner()) : Message.ISLAND_OWNER_NONE.getMessage(locale);
         String islandName = island != null ? island.getName().isEmpty() ? islandOwner : island.getName() : Message.ISLAND_NAME_NONE.getMessage(locale);
 
         return itemBuilder
-                .replaceAll("{0}", pagedObject.getName())
+                .replaceAll("{0}", PlayerNames.display(pagedObject))
                 .replaceAll("{1}", islandOwner)
                 .replaceAll("{2}", islandName)
                 .asSkullOf(pagedObject)

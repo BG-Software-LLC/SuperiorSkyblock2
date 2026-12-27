@@ -10,6 +10,7 @@ import com.bgsoftware.superiorskyblock.core.events.plugin.PluginEvent;
 import com.bgsoftware.superiorskyblock.core.events.plugin.PluginEventsFactory;
 import com.bgsoftware.superiorskyblock.core.messages.Message;
 import com.bgsoftware.superiorskyblock.island.IslandNames;
+import com.bgsoftware.superiorskyblock.player.PlayerNames;
 import org.bukkit.command.CommandSender;
 
 import java.util.Arrays;
@@ -81,8 +82,8 @@ public class CmdAdminName implements IAdminIslandCommand {
             IslandNames.announceChange(island, Message.NAME_ANNOUNCEMENT_OTHER_NAME, sender.getName(), oldName, coloredName);
             Message.CHANGED_NAME_OTHER_NAME.send(sender, oldName, coloredName);
         } else {
-            IslandNames.announceChange(island, Message.NAME_ANNOUNCEMENT_OTHER, sender.getName(), targetPlayer.getName(), coloredName);
-            Message.CHANGED_NAME_OTHER.send(sender, targetPlayer.getName(), coloredName);
+            IslandNames.announceChange(island, Message.NAME_ANNOUNCEMENT_OTHER, sender.getName(), PlayerNames.display(targetPlayer), coloredName);
+            Message.CHANGED_NAME_OTHER.send(sender, PlayerNames.display(targetPlayer), coloredName);
         }
     }
 

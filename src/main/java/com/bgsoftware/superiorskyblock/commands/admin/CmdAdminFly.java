@@ -9,6 +9,7 @@ import com.bgsoftware.superiorskyblock.core.ObjectsPools;
 import com.bgsoftware.superiorskyblock.core.events.plugin.PluginEventsFactory;
 import com.bgsoftware.superiorskyblock.core.messages.Message;
 import com.bgsoftware.superiorskyblock.island.privilege.IslandPrivileges;
+import com.bgsoftware.superiorskyblock.player.PlayerNames;
 import org.bukkit.Location;
 import org.bukkit.command.CommandSender;
 
@@ -66,9 +67,9 @@ public class CmdAdminFly implements IAdminPlayerCommand {
             if (enableFlying == targetPlayer.hasIslandFlyEnabled()) {
                 // Nothing changes, let's just send message to sender and return
                 if (enableFlying) {
-                    Message.TOGGLED_FLY_ON_OTHER.send(sender, targetPlayer.getName());
+                    Message.TOGGLED_FLY_ON_OTHER.send(sender, PlayerNames.display(targetPlayer));
                 } else {
-                    Message.TOGGLED_FLY_OFF_OTHER.send(sender, targetPlayer.getName());
+                    Message.TOGGLED_FLY_OFF_OTHER.send(sender, PlayerNames.display(targetPlayer));
                 }
                 return;
             }
@@ -84,7 +85,7 @@ public class CmdAdminFly implements IAdminPlayerCommand {
             });
 
             Message.TOGGLED_FLY_OFF.send(targetPlayer);
-            Message.TOGGLED_FLY_OFF_OTHER.send(sender, targetPlayer.getName());
+            Message.TOGGLED_FLY_OFF_OTHER.send(sender, PlayerNames.display(targetPlayer));
         } else {
             Island island;
             try (ObjectsPools.Wrapper<Location> wrapper = ObjectsPools.LOCATION.obtain()) {
@@ -99,7 +100,7 @@ public class CmdAdminFly implements IAdminPlayerCommand {
             }
 
             Message.TOGGLED_FLY_ON.send(targetPlayer);
-            Message.TOGGLED_FLY_ON_OTHER.send(sender, targetPlayer.getName());
+            Message.TOGGLED_FLY_ON_OTHER.send(sender, PlayerNames.display(targetPlayer));
         }
 
         targetPlayer.toggleIslandFly();

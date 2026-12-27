@@ -1557,14 +1557,15 @@ public interface Island extends Comparable<Island>, IMissionsHolder, IPersistent
 
     /**
      * Give the bank interest to this island.
+     * The next interest is always postponed by a full interval, even if no money was given.
      *
-     * @param checkOnlineOwner Check if the island-owner was online recently.
+     * @param checkOnlineOwner Check if a member that can use the bank was online recently.
      * @return Whether the money was given.
      */
     boolean giveInterest(boolean checkOnlineOwner);
 
     /**
-     * Get the last time that the bank interest was given.
+     * Get the last time that the bank interest was given or skipped.
      */
     long getLastInterestTime();
 
@@ -1590,14 +1591,14 @@ public interface Island extends Comparable<Island>, IMissionsHolder, IPersistent
     /**
      * Get the limit of the bank that was set using a command.
      *
-     * @return The custom limit, or -2 if there is no custom limit and the limit comes from upgrades.
+     * @return The custom limit, or -2 if there is no custom limit and the limit comes from the bank tier.
      * A custom limit of -1 means no limit.
      */
     BigDecimal getBankLimitRaw();
 
     /**
      * Set a new limit for the bank.
-     * The limit is saved as a custom limit, which is used instead of the limit from upgrades.
+     * The limit is saved as a custom limit, which is used instead of the capacity of the bank tier.
      *
      * @param bankLimit The limit to set. Use -1 to remove the limit; any lower value is set as -1.
      */
@@ -3475,6 +3476,10 @@ public interface Island extends Comparable<Island>, IMissionsHolder, IPersistent
         Builder setBalance(BigDecimal balance);
 
         BigDecimal getBalance();
+
+        Builder setBankTier(String bankTier);
+
+        String getBankTier();
 
         Builder setLastInterestTime(long lastInterestTime);
 

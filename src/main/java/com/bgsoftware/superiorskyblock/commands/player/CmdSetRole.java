@@ -12,6 +12,7 @@ import com.bgsoftware.superiorskyblock.core.events.plugin.PluginEventsFactory;
 import com.bgsoftware.superiorskyblock.core.messages.Message;
 import com.bgsoftware.superiorskyblock.island.privilege.IslandPrivileges;
 import com.bgsoftware.superiorskyblock.island.role.SPlayerRole;
+import com.bgsoftware.superiorskyblock.player.PlayerNames;
 import org.bukkit.Bukkit;
 import org.bukkit.command.CommandSender;
 
@@ -102,7 +103,7 @@ public class CmdSetRole implements IPermissibleCommand {
             }
         } else {
             if (targetIsland == null) {
-                Message.INVALID_ISLAND_OTHER.send(sender, targetPlayer.getName());
+                Message.INVALID_ISLAND_OTHER.send(sender, PlayerNames.display(targetPlayer));
                 return;
             }
 
@@ -113,7 +114,7 @@ public class CmdSetRole implements IPermissibleCommand {
         }
 
         if (targetPlayer.getPlayerRole().equals(playerRole)) {
-            Message.PLAYER_ALREADY_IN_ROLE.send(sender, targetPlayer.getName(), playerRole);
+            Message.PLAYER_ALREADY_IN_ROLE.send(sender, PlayerNames.display(targetPlayer), playerRole);
             return;
         }
 
@@ -132,10 +133,10 @@ public class CmdSetRole implements IPermissibleCommand {
         targetPlayer.setPlayerRole(playerRole);
 
         if (currentRole.isLessThan(playerRole)) {
-            Message.PROMOTED_MEMBER.send(sender, targetPlayer.getName(), targetPlayer.getPlayerRole());
+            Message.PROMOTED_MEMBER.send(sender, PlayerNames.display(targetPlayer), targetPlayer.getPlayerRole());
             Message.GOT_PROMOTED.send(targetPlayer, targetPlayer.getPlayerRole());
         } else {
-            Message.DEMOTED_MEMBER.send(sender, targetPlayer.getName(), targetPlayer.getPlayerRole());
+            Message.DEMOTED_MEMBER.send(sender, PlayerNames.display(targetPlayer), targetPlayer.getPlayerRole());
             Message.GOT_DEMOTED.send(targetPlayer, targetPlayer.getPlayerRole());
         }
     }

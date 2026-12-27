@@ -5,82 +5,91 @@
 ##                                                  ##
 ######################################################
 
-title: '&lTransaction Logs &r{0}'
+# rows: le nombre de lignes du menu, de 1 à 6.
+# Chaque objet a sa case : slot: 11, ou plusieurs cases : slots: '0-8, 17'
+#  0  1  2  3  4  5  6  7  8
+#  9 10 11 12 13 14 15 16 17
+# 18 19 20 21 22 23 24 25 26
+# 27 28 29 30 31 32 33 34 35
+# 36 37 38 39 40 41 42 43 44
+# 45 46 47 48 49 50 51 52 53
+# fill: l'objet qui remplit toutes les cases libres. Supprimez-le pour laisser les cases vides.
+#
+# action: LOGS (les cases des transactions), PREVIOUS_PAGE, NEXT_PAGE, BACK
+# Les boutons des pages sont remplacés par fill quand il n'y a pas de page.
+# Les transactions refusées ne sont pas affichées ici, les admins les voient avec /is admin banklogs
+
+# {0}: page     {1}: nombre de pages
+title: '&8Logs de la banque ({0}/{1})'
 previous-menu: true
+rows: 6
 
-pattern:
-  - '@ @ @ @ @ @ @ @ @'
-  - '@ @ @ @ @ @ @ @ @'
-  - '@ @ @ @ @ @ @ @ @'
-  - '@ @ @ @ @ @ @ @ @'
-  - '$ $ $ $ ! $ $ $ $'
-  - '# # % # * # ^ # #'
-
-slots: '@'
-previous-page: '%'
-current-page: '*'
-next-page: '^'
-
-sort-logs: '!'
-
-messages:
-  selected-sorting-type: '&8 - &a{0}'
-  unselected-sorting-type: '&8 - &7{0}'
+fill:
+  type: STAINED_GLASS_PANE
+  data: 13
+  name: '&f '
 
 items:
-  '@':
-    type: PAPER
-    name: '&eTransaction #{0}'
-    lore:
-      - '&7Player: {1}'
-      - '&7Status: {2}'
-      - '&7Time: {3}'
-      - '&7Amount: ${4}'
-      - ''
-      - '&7Click to filter transactions by this player.'
-  '%':
-    type: PAPER
-    name: '{0}Previous Page'
-  '*':
-    type: DOUBLE_PLANT
-    name: '&aCurrent Page'
-    lore:
-      - '&7Page {0}'
-  '^':
-    type: PAPER
-    name: '{0}Next Page'
-  '$':
-    type: STAINED_GLASS_PANE
-    data: 15
-    name: '&f'
-  '!':
-    TIME:
-      display-name: 'Creation time'
-      type: WATCH
-      name: '&6Switch Sorting Type'
+  # La transaction la plus récente est dans la première case.
+  # {amount} {player} {time} {date} {id}, et {tier} pour les améliorations.
+  # Supprimez un des quatre objets pour ne plus afficher ces transactions.
+  transactions:
+    slots: '10-16, 19-25, 28-34, 37-43'
+    action: LOGS
+    deposit:
+      type: PAPER
+      name: '&aDépôt'
       lore:
-        - '&7Switch transaction logs sorting type.'
-        - '&7Sorting Type: &eCreation time&7.'
         - ''
-        - '{0}'
+        - '&7Montant : &a+ &6{amount}'
+        - '&7Joueur : &f{player}'
+        - '&7Date : &eil y a {time}'
+        - '&8{date}'
+    withdraw:
+      type: PAPER
+      name: '&cRetrait'
+      lore:
         - ''
-        - '&7Left-click for the previous sorting type.'
-        - '&7Right-click for the next sorting type.'
-    MONEY:
-      display-name: 'Money'
+        - '&7Montant : &c- &6{amount}'
+        - '&7Joueur : &f{player}'
+        - '&7Date : &eil y a {time}'
+        - '&8{date}'
+    interest:
+      type: GOLD_NUGGET
+      name: '&6Intérêts'
+      lore:
+        - ''
+        - '&7Montant : &a+ &6{amount}'
+        - '&7Date : &eil y a {time}'
+        - '&8{date}'
+    upgrade:
       type: EMERALD
-      name: '&6Switch Sorting Type'
+      name: '&aAmélioration de la banque'
       lore:
-        - '&7Switch transaction logs sorting type.'
-        - '&7Sorting Type: &eMoney&7.'
         - ''
-        - '{0}'
-        - ''
-        - '&7Left-click for the previous sorting type.'
-        - '&7Right-click for the next sorting type.'
-
-sounds:
-  '@':
-    type: CHEST_OPEN
-    volume: 0.8
-    pitch: 1
+        - '&7Nouveau palier : &a{tier}'
+        - '&7Prix payé : &6{amount}'
+        - '&7Joueur : &f{player}'
+        - '&7Date : &eil y a {time}'
+        - '&8{date}'
+  page-precedente:
+    slot: 48
+    type: ARROW
+    name: '&aPage précédente'
+    lore:
+      - '&7Page {page} sur {pages}'
+    action: PREVIOUS_PAGE
+  retour:
+    slot: 49
+    type: BARRIER
+    name: '&cRetour'
+    lore:
+      - '&7Vers la banque de l''île'
+    action: BACK
+  page-suivante:
+    slot: 50
+    type: ARROW
+    name: '&aPage suivante'
+    lore:
+      - '&7Page {page} sur {pages}'
+    action: NEXT_PAGE

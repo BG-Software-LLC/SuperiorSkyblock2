@@ -11,6 +11,7 @@ import com.bgsoftware.superiorskyblock.core.events.plugin.PluginEventsFactory;
 import com.bgsoftware.superiorskyblock.core.messages.Message;
 import com.bgsoftware.superiorskyblock.island.IslandUtils;
 import com.bgsoftware.superiorskyblock.island.privilege.IslandPrivileges;
+import com.bgsoftware.superiorskyblock.player.PlayerNames;
 
 import java.util.Arrays;
 import java.util.Collections;
@@ -80,9 +81,9 @@ public class CmdPardon implements IPermissibleCommand {
 
         island.unbanMember(targetPlayer);
 
-        IslandUtils.sendMessage(island, Message.UNBAN_ANNOUNCEMENT, Collections.emptyList(), targetPlayer.getName(), superiorPlayer.getName());
+        IslandUtils.sendMessage(island, Message.UNBAN_ANNOUNCEMENT, Collections.emptyList(), PlayerNames.display(targetPlayer), PlayerNames.display(superiorPlayer));
 
-        Message.GOT_UNBANNED.send(targetPlayer, island.getOwner().getName());
+        Message.GOT_UNBANNED.send(targetPlayer, PlayerNames.display(island.getOwner()));
     }
 
     @Override

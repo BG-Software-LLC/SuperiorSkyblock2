@@ -14,6 +14,7 @@ import com.bgsoftware.superiorskyblock.core.events.args.PluginEventArgs;
 import com.bgsoftware.superiorskyblock.core.events.plugin.PluginEvent;
 import com.bgsoftware.superiorskyblock.core.events.plugin.PluginEventsFactory;
 import com.bgsoftware.superiorskyblock.core.messages.Message;
+import com.bgsoftware.superiorskyblock.player.PlayerNames;
 import org.bukkit.command.CommandSender;
 
 import java.util.Collections;
@@ -105,7 +106,7 @@ public class CmdAdminSetUpgrade implements IAdminIslandCommand {
         else if (targetPlayer == null)
             Message.SET_UPGRADE_LEVEL_NAME.send(sender, upgrade.getName(), islands.get(0).getName());
         else
-            Message.SET_UPGRADE_LEVEL.send(sender, upgrade.getName(), targetPlayer.getName());
+            Message.SET_UPGRADE_LEVEL.send(sender, upgrade.getName(), PlayerNames.display(targetPlayer));
     }
 
     @Override

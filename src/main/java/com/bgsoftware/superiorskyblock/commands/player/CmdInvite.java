@@ -9,8 +9,10 @@ import com.bgsoftware.superiorskyblock.commands.IPermissibleCommand;
 import com.bgsoftware.superiorskyblock.commands.arguments.CommandArguments;
 import com.bgsoftware.superiorskyblock.core.events.plugin.PluginEventsFactory;
 import com.bgsoftware.superiorskyblock.core.messages.Message;
+import com.bgsoftware.superiorskyblock.external.profiles.ProfilesProvider;
 import com.bgsoftware.superiorskyblock.island.IslandUtils;
 import com.bgsoftware.superiorskyblock.island.privilege.IslandPrivileges;
+import com.bgsoftware.superiorskyblock.player.PlayerNames;
 
 import java.util.Arrays;
 import java.util.Collections;
@@ -85,11 +87,24 @@ public class CmdInvite implements IPermissibleCommand {
         if (island.isInvited(targetPlayer)) {
             island.revokeInvite(targetPlayer);
             announcementMessage = Message.REVOKE_INVITE_ANNOUNCEMENT;
-            Message.GOT_REVOKED.send(targetPlayer, superiorPlayer.getName());
+            Message.GOT_REVOKED.send(targetPlayer, PlayerNames.display(superiorPlayer));
         } else {
             int teamLimit = island.getTeamLimit();
             if (teamLimit >= 0 && island.getIslandMembers(true).size() >= teamLimit) {
                 Message.INVITE_TO_FULL_ISLAND.send(superiorPlayer);
+                return;
+            }
+
+            ProfilesProvider profilesProvider = plugin.getProviders().getProfilesProvider();
+            // The invite is for the profile the player is using.
+            if (profilesProvider.isEnabled() && !targetPlayer.isOnline()) {
+                Message.PLAYER_NOT_ONLINE.send(superiorPlayer);
+                return;
+            }
+
+            if (!profilesProvider.canInvite(superiorPlayer.getUniqueId(), targetPlayer.getUniqueId()) ||
+                    !IslandUtils.canShareIsland(island, targetPlayer)) {
+                Message.PROFILE_SAME_ISLAND.send(superiorPlayer);
                 return;
             }
 
@@ -99,10 +114,10 @@ public class CmdInvite implements IPermissibleCommand {
             island.inviteMember(targetPlayer);
             announcementMessage = Message.INVITE_ANNOUNCEMENT;
 
-            Message.GOT_INVITE.send(targetPlayer, superiorPlayer.getName());
+            Message.GOT_INVITE.send(targetPlayer, PlayerNames.display(superiorPlayer), PlayerNames.argument(superiorPlayer));
         }
 
-        IslandUtils.sendMessage(island, announcementMessage, Collections.emptyList(), superiorPlayer.getName(), targetPlayer.getName());
+        IslandUtils.sendMessage(island, announcementMessage, Collections.emptyList(), PlayerNames.display(superiorPlayer), PlayerNames.display(targetPlayer));
     }
 
     @Override

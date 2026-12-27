@@ -5,8 +5,10 @@ import com.bgsoftware.common.annotations.Size;
 import com.bgsoftware.superiorskyblock.SuperiorSkyblockPlugin;
 import com.bgsoftware.superiorskyblock.api.data.DatabaseBridge;
 import com.bgsoftware.superiorskyblock.api.data.DatabaseBridgeMode;
+import com.bgsoftware.superiorskyblock.api.enums.BankAction;
 import com.bgsoftware.superiorskyblock.api.enums.MemberRemoveReason;
 import com.bgsoftware.superiorskyblock.api.enums.Rating;
+import com.bgsoftware.superiorskyblock.api.hooks.EconomyProvider;
 import com.bgsoftware.superiorskyblock.api.island.BlockChangeResult;
 import com.bgsoftware.superiorskyblock.api.island.Island;
 import com.bgsoftware.superiorskyblock.api.island.IslandBiomeFlags;
@@ -88,6 +90,7 @@ import com.bgsoftware.superiorskyblock.core.value.DoubleValue;
 import com.bgsoftware.superiorskyblock.core.value.IntValue;
 import com.bgsoftware.superiorskyblock.core.value.Value;
 import com.bgsoftware.superiorskyblock.core.values.BlockValue;
+import com.bgsoftware.superiorskyblock.external.profiles.ProfilesProvider;
 import com.bgsoftware.superiorskyblock.island.algorithm.LegacyBlockCounts;
 import com.bgsoftware.superiorskyblock.island.builder.IslandBuilderImpl;
 import com.bgsoftware.superiorskyblock.island.cache.IslandCacheImpl;
@@ -108,8 +111,10 @@ import com.bgsoftware.superiorskyblock.island.warp.SWarpCategory;
 import com.bgsoftware.superiorskyblock.mission.MissionData;
 import com.bgsoftware.superiorskyblock.mission.MissionReference;
 import com.bgsoftware.superiorskyblock.module.BuiltinModules;
+import com.bgsoftware.superiorskyblock.module.bank.BankTier;
 import com.bgsoftware.superiorskyblock.module.upgrades.type.UpgradeTypeCropGrowth;
 import com.bgsoftware.superiorskyblock.module.upgrades.type.UpgradeTypeIslandEffects;
+import com.bgsoftware.superiorskyblock.player.PlayerNames;
 import com.bgsoftware.superiorskyblock.player.inventory.ClearActions;
 import com.bgsoftware.superiorskyblock.world.EntityTeleports;
 import com.bgsoftware.superiorskyblock.world.GeneratorType;
@@ -302,7 +307,6 @@ public class SIsland implements Island {
     private volatile boolean currentlyActive = false;
     private volatile long lastInterest;
     private volatile long lastUpgradeTime = -1L;
-    private volatile boolean giveInterestFailed = false;
     private volatile String discord;
     private volatile String paypal;
     private volatile boolean isLocked;
@@ -372,7 +376,7 @@ public class SIsland implements Island {
         this.lastInterest = builder.lastInterestTime;
 
         this.databaseBridge = plugin.getFactory().createDatabaseBridge(this);
-        this.islandBank = plugin.getFactory().createIslandBank(this, this::hasGiveInterestFailed);
+        this.islandBank = plugin.getFactory().createIslandBank(this);
         this.calculationAlgorithm = plugin.getFactory().createIslandCalculationAlgorithm(this);
         this.blocksTracker = plugin.getFactory().createIslandBlocksTrackerAlgorithm(this);
         this.entitiesTracker = plugin.getFactory().createIslandEntitiesTrackerAlgorithm(this);
@@ -437,6 +441,7 @@ public class SIsland implements Island {
             builder.entityCounts.forEach((entity, count) -> this.entitiesTracker.trackEntity(entity, count.intValue()));
         }
 
+        this.islandBank.setTier(builder.bankTier);
         this.islandBank.setBalance(builder.balance);
         builder.bankTransactions.forEach(this.islandBank::loadTransaction);
 
@@ -496,7 +501,20 @@ public class SIsland implements Island {
     public boolean isBanned(SuperiorPlayer superiorPlayer) {
         Preconditions.checkNotNull(superiorPlayer, "superiorPlayer parameter cannot be null.");
 
-        return this.bannedPlayers.contains(superiorPlayer);
+        if (this.bannedPlayers.contains(superiorPlayer))
+            return true;
+
+        return !this.bannedPlayers.isEmpty() && isBanWholeAccount() && !isMember(superiorPlayer) &&
+                this.bannedPlayers.stream().anyMatch(bannedPlayer -> isSameAccount(bannedPlayer, superiorPlayer));
+    }
+
+    private static boolean isBanWholeAccount() {
+        return plugin.getProviders().getProfilesProvider().isEnabled() && plugin.getSettings().getProfiles().isBanWholeAccount();
+    }
+
+    private static boolean isSameAccount(SuperiorPlayer firstPlayer, SuperiorPlayer secondPlayer) {
+        ProfilesProvider profilesProvider = plugin.getProviders().getProfilesProvider();
+        return profilesProvider.getAccount(firstPlayer.getUniqueId()).equals(profilesProvider.getAccount(secondPlayer.getUniqueId()));
     }
 
     @Override
@@ -523,13 +541,19 @@ public class SIsland implements Island {
 
         plugin.getMenus().refreshIslandBannedPlayers(this);
 
-        superiorPlayer.runIfOnline(player -> {
-            try (ObjectsPools.Wrapper<Location> wrapper = ObjectsPools.LOCATION.obtain()) {
-                if (isInside(player.getLocation(wrapper.getHandle()))) {
-                    superiorPlayer.teleport(plugin.getGrid().getSpawnIsland());
+        // The player may be online with another profile of their account.
+        SuperiorPlayer activePlayer = !isBanWholeAccount() ? superiorPlayer : plugin.getPlayers().getPlayerOfAccount(
+                plugin.getProviders().getProfilesProvider().getAccount(superiorPlayer.getUniqueId()));
+
+        if (activePlayer != null && isBanned(activePlayer)) {
+            activePlayer.runIfOnline(player -> {
+                try (ObjectsPools.Wrapper<Location> wrapper = ObjectsPools.LOCATION.obtain()) {
+                    if (isInside(player.getLocation(wrapper.getHandle()))) {
+                        activePlayer.teleport(plugin.getGrid().getSpawnIsland());
+                    }
                 }
-            }
-        });
+            });
+        }
 
         IslandsDatabaseBridge.addBannedPlayer(this, superiorPlayer,
                 whom == null ? CONSOLE_UUID : whom.getUniqueId(), System.currentTimeMillis());
@@ -541,15 +565,18 @@ public class SIsland implements Island {
 
         Log.debug(Debug.UNBAN_PLAYER, this.owner.getName(), superiorPlayer.getName());
 
-        boolean unbannedPlayer = this.bannedPlayers.remove(superiorPlayer);
+        boolean unbannedPlayer = false;
 
-        // This player is not banned from the island.
-        if (!unbannedPlayer) {
-            return;
+        for (SuperiorPlayer bannedPlayer : getBannedPlayers()) {
+            if (bannedPlayer.equals(superiorPlayer) || (isBanWholeAccount() && isSameAccount(bannedPlayer, superiorPlayer))) {
+                this.bannedPlayers.remove(bannedPlayer);
+                IslandsDatabaseBridge.removeBannedPlayer(this, bannedPlayer);
+                unbannedPlayer = true;
+            }
         }
 
-        plugin.getMenus().refreshIslandBannedPlayers(this);
-        IslandsDatabaseBridge.removeBannedPlayer(this, superiorPlayer);
+        if (unbannedPlayer)
+            plugin.getMenus().refreshIslandBannedPlayers(this);
     }
 
     /*
@@ -573,6 +600,9 @@ public class SIsland implements Island {
         Preconditions.checkNotNull(superiorPlayer, "superiorPlayer parameter cannot be null.");
 
         Log.debug(Debug.ADD_COOP, this.owner.getName(), superiorPlayer.getName());
+
+        if (!IslandUtils.canShareIsland(this, superiorPlayer))
+            return;
 
         boolean addedCoop = this.coopPlayers.add(superiorPlayer);
 
@@ -665,6 +695,9 @@ public class SIsland implements Island {
 
         Log.debug(Debug.INVITE_MEMBER, this.owner.getName(), superiorPlayer.getName());
 
+        if (!IslandUtils.canShareIsland(this, superiorPlayer))
+            return;
+
         this.invitedPlayers.add(superiorPlayer);
         superiorPlayer.addInvite(this);
 
@@ -724,6 +757,9 @@ public class SIsland implements Island {
         Preconditions.checkNotNull(playerRole, "playerRole parameter cannot be null.");
 
         Log.debug(Debug.ADD_MEMBER, this.owner.getName(), superiorPlayer.getName(), playerRole);
+
+        if (!IslandUtils.canShareIsland(this, superiorPlayer))
+            return;
 
         boolean addedMember = this.members.writeAndGet(members -> members.add(superiorPlayer));
 
@@ -2038,6 +2074,10 @@ public class SIsland implements Island {
 
     @Override
     public void disbandIsland() {
+        disbandIsland(BuiltinModules.BANK.getConfiguration().hasDisbandRefund());
+    }
+
+    public void disbandIsland(boolean refundBank) {
         long profilerId = Profiler.start(ProfileType.DISBAND_ISLAND, 2);
 
         forEachIslandMember(EMPTY_IGNORED_MEMBERS, false, islandMember -> {
@@ -2052,9 +2092,16 @@ public class SIsland implements Island {
         invitedPlayers.forEach(invitedPlayer -> invitedPlayer.removeInvite(this));
         coopPlayers.forEach(coopPlayer -> coopPlayer.removeCoop(this));
 
-        if (BuiltinModules.BANK.getConfiguration().hasDisbandRefund()) {
+        if (refundBank) {
             BigDecimal disbandRefund = BuiltinModules.BANK.getConfiguration().getDisbandRefund();
-            plugin.getProviders().depositMoney(getOwner(), islandBank.getBalance().multiply(disbandRefund));
+            BigDecimal refund = islandBank.getBalance().multiply(disbandRefund);
+            if (refund.signum() > 0) {
+                // The money must return to the economy it came from.
+                EconomyProvider.EconomyResult result = plugin.getProviders().depositMoneyForBanks(getOwner(), refund);
+                if (result.hasFailed())
+                    Log.warn("Couldn't refund ", refund, " to ", getOwner().getName(),
+                            " for the bank of their disbanded island: ", result.getErrorMessage());
+            }
         }
 
         plugin.getMissions().getIslandMissions().forEach(this::resetMission);
@@ -2070,7 +2117,7 @@ public class SIsland implements Island {
     public boolean transferIsland(SuperiorPlayer superiorPlayer) {
         Preconditions.checkNotNull(superiorPlayer, "superiorPlayer parameter cannot be null.");
 
-        if (superiorPlayer.equals(owner))
+        if (superiorPlayer.equals(owner) || !IslandUtils.canShareIsland(this, superiorPlayer))
             return false;
 
         SuperiorPlayer previousOwner = getOwner();
@@ -2585,39 +2632,10 @@ public class SIsland implements Island {
     public boolean giveInterest(boolean checkOnlineOwner) {
         Log.debug(Debug.GIVE_BANK_INTEREST, this.owner.getName());
 
-        long currentTime = System.currentTimeMillis() / 1000;
+        // We must start the next interval first: whatever happens next, this interest cannot be given again.
+        setLastInterestTime(System.currentTimeMillis() / 1000);
 
-        int bankInterestRecentActive = BuiltinModules.BANK.getConfiguration().getBankInterestRecentActive();
-        if (checkOnlineOwner && bankInterestRecentActive > 0 && !this.owner.isOnline() &&
-                currentTime - this.owner.getLastTimeStatus() > bankInterestRecentActive) {
-            Log.debugResult(Debug.GIVE_BANK_INTEREST, "Return Cooldown", this.owner.getName());
-
-            return false;
-        }
-
-        int bankInterestPercentage = BuiltinModules.BANK.getConfiguration().getBankInterestPercentage();
-
-        BigDecimal balance = this.islandBank.getBalance().max(BigDecimal.ONE);
-        BigDecimal balanceToGive = balance.multiply(new BigDecimal(bankInterestPercentage / 100D));
-
-        // If the money that will be given exceeds limit, we want to give money later.
-        if (!this.islandBank.canDepositMoney(balanceToGive)) {
-            Log.debugResult(Debug.GIVE_BANK_INTEREST, "Return Cannot Deposit Money", this.owner.getName());
-
-            this.giveInterestFailed = true;
-
-            return false;
-        }
-
-        Log.debugResult(Debug.GIVE_BANK_INTEREST, "Return Success", this.owner.getName());
-
-        this.giveInterestFailed = false;
-
-        this.islandBank.depositAdminMoney(Bukkit.getConsoleSender(), balanceToGive);
-
-        setLastInterestTime(currentTime);
-
-        return true;
+        return this.islandBank.payInterest(checkOnlineOwner).getAction() == BankAction.INTEREST_COMPLETED;
     }
 
     @Override
@@ -2627,16 +2645,8 @@ public class SIsland implements Island {
 
     @Override
     public void setLastInterestTime(long lastInterest) {
-        if (this.lastInterest == lastInterest) {
-            return;
-        }
-
-        if (BuiltinModules.BANK.getConfiguration().isBankInterestEnabled()) {
-            long ticksToNextInterest = BuiltinModules.BANK.getConfiguration().getBankInterestInterval() * 20L;
-            resetBankInterestTask(ticksToNextInterest);
-        }
-
         this.lastInterest = lastInterest;
+        startBankInterest();
         IslandsDatabaseBridge.saveLastInterestTime(this);
     }
 
@@ -2671,7 +2681,10 @@ public class SIsland implements Island {
 
     @Override
     public BigDecimal getBankLimit() {
-        return this.bankLimit.readAndGet(Value::get);
+        return this.bankLimit.readAndGet(bankLimit -> {
+            BankTier bankTier = bankLimit.isSynced() ? BuiltinModules.BANK.getConfiguration().getTier(this.islandBank.getTier()) : null;
+            return bankTier == null ? bankLimit.get() : bankTier.getCapacity().max(IslandUpgradeConstants.NO_BANK_LIMIT_VALUE);
+        });
     }
 
     @Override
@@ -2693,10 +2706,6 @@ public class SIsland implements Island {
         if (!oldBankLimit.isSynced() &&
                 finalBankLimit.compareTo(Value.getNonSynced(oldBankLimit, IslandUpgradeConstants.SYNCED_BANK_LIMIT_VALUE)) == 0) {
             return;
-        }
-
-        if (hasGiveInterestFailed()) {
-            giveInterest(false);
         }
 
         IslandsDatabaseBridge.saveBankLimit(this);
@@ -5589,10 +5598,6 @@ public class SIsland implements Island {
         }, BukkitExecutor.SYNC_EXECUTOR);
     }
 
-    private boolean hasGiveInterestFailed() {
-        return this.giveInterestFailed;
-    }
-
     private void addPotionEffect(@Nullable Player player, PotionEffectType potionEffectType) {
         if (player == null) {
             return;
@@ -5833,7 +5838,7 @@ public class SIsland implements Island {
                 Message.TELEPORTED_TO_WARP.send(superiorPlayer);
                 if (superiorPlayer.isShownAsOnline()) {
                     IslandUtils.sendMessage(this, Message.TELEPORTED_TO_WARP_ANNOUNCEMENT,
-                            Collections.singletonList(superiorPlayer.getUniqueId()), superiorPlayer.getName(), islandWarp.getName());
+                            Collections.singletonList(superiorPlayer.getUniqueId()), PlayerNames.display(superiorPlayer), islandWarp.getName());
                 }
             }
         });
@@ -5987,9 +5992,19 @@ public class SIsland implements Island {
         return islandChests;
     }
 
-    private void startBankInterest() {
-        if (!BuiltinModules.BANK.getConfiguration().isBankInterestEnabled())
+    /**
+     * Schedule the next interest, instead of the one that is already scheduled.
+     */
+    public void startBankInterest() {
+        if (!BuiltinModules.BANK.getConfiguration().isBankInterestEnabled()) {
+            this.bankInterestTask.set(bankInterestTask -> {
+                if (bankInterestTask != null)
+                    bankInterestTask.cancel();
+
+                return null;
+            });
             return;
+        }
 
         int bankInterestInterval = BuiltinModules.BANK.getConfiguration().getBankInterestInterval();
         long currentTime = System.currentTimeMillis() / 1000;

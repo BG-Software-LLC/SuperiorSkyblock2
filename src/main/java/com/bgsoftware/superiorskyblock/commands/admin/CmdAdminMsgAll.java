@@ -7,6 +7,7 @@ import com.bgsoftware.superiorskyblock.api.wrappers.SuperiorPlayer;
 import com.bgsoftware.superiorskyblock.commands.IAdminIslandCommand;
 import com.bgsoftware.superiorskyblock.commands.arguments.CommandArguments;
 import com.bgsoftware.superiorskyblock.core.messages.Message;
+import com.bgsoftware.superiorskyblock.player.PlayerNames;
 import org.bukkit.command.CommandSender;
 
 import java.util.Collections;
@@ -69,7 +70,7 @@ public class CmdAdminMsgAll implements IAdminIslandCommand {
         } else if (targetPlayer == null) {
             Message.GLOBAL_MESSAGE_SENT_NAME.send(sender, islands.get(0).getName());
         } else {
-            Message.GLOBAL_MESSAGE_SENT.send(sender, targetPlayer.getName());
+            Message.GLOBAL_MESSAGE_SENT.send(sender, PlayerNames.display(targetPlayer));
         }
     }
 

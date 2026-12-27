@@ -21,13 +21,29 @@ ADMIN_HELP_FOOTER: '&e&lSuperiorSkyblock &7Fejlesztő: Ome_R'
 ADMIN_HELP_HEADER: '&e&lSuperiorSkyblock &7Admin parancsok [{0}/{1}]:'
 ADMIN_HELP_LINE: '&e/{0} &f- &7{1}'
 ADMIN_HELP_NEXT_PAGE: '&e&lSuperiorSkyblock &7A következő oldal megnyitásához használd: /is admin {0}.'
+ADMIN_PROFILE_INFO: |-
+  &e&lSziget | &7Játékos: {0}
+  &e* &7Profil: {1} ({2})
+  &e* &7Fiók: {3}
+  &e* &7Állapot: {4}
+  &e* &7Létrehozva: {5}
+  &e* &7Sziget: {6}
+ADMIN_PROFILE_PURGE_CONFIRM: '&e&lSziget | &7{0} régi fájl törlésre kerül. Megerősítés: /is admin profile purge confirm.'
+ADMIN_PROFILE_PURGED: '&e&lSziget | &7{0} régi fájl törölve.'
 ALREADY_IN_ISLAND: '&c&lHiba | &7Már egy sziget tagja vagy.'
 ALREADY_IN_ISLAND_OTHER: '&c&lHiba | &7Ez a játékos már a szigeted tagja.'
 BAN_ANNOUNCEMENT: '&e&lSziget | &7{1} kitiltotta {0} játékost a szigetről.'
 BAN_PLAYERS_WITH_LOWER_ROLE: '&c&lHiba | &7Csak nálad alacsonyabb rangú játékosokat tilthatsz ki.'
+BANK_CLOSED_FOR_WORKS: '&c&lError | &7The bank is closed during the works.'
 BANK_DEPOSIT_CUSTOM: '&e&lBank | &7Írd be a befizetni kívánt összeget:'
 BANK_DEPOSIT_COMPLETED: 'Befizetés sikeresen megtörtént.'
+BANK_INTEREST_COMPLETED: 'Interest Received'
 BANK_LIMIT_EXCEED: '&c&lHiba | &7Elérted a bank maximális kapacitását.'
+BANK_LOGS_EMPTY: '&e&lBank | &7There are no bank logs for the island of {0}.'
+BANK_LOGS_HEADER: '&e&lBank | &7Logs of {0}''s island &8({1}) &7[{2}/{3}]:'
+BANK_LOGS_LINE: '&e#{0} &8[{1}] &7{2} &f{3} &e${4} &c{5}'
+BANK_UPGRADE_ANNOUNCEMENT: '&e&lBank | &7{0} upgraded the island bank to tier {1} for ${2}!'
+BANK_UPGRADE_COMPLETED: 'Tier Upgraded'
 BANK_WITHDRAW_CUSTOM: '&e&lBank | &7Írd be a kivenni kívánt összeget:'
 BANK_WITHDRAW_COMPLETED: 'Pénzfelvétel sikeresen megtörtént.'
 BANNED_FROM_ISLAND: '&c&lHiba | &7Ki vagy tiltva erről a szigetről.'
@@ -54,6 +70,9 @@ CHANGE_PERMISSION_FOR_HIGHER_ROLE: '&c&lHiba | &7Csak nálad alacsonyabb rangok 
 CHANGED_BANK_LIMIT: '&e&lFejlesztések | &7Sikeresen frissítetted {0} szigetének banki limitjét.'
 CHANGED_BANK_LIMIT_ALL: '&e&lFejlesztések | &7Sikeresen frissítetted az összes sziget banki limitjét.'
 CHANGED_BANK_LIMIT_NAME: '&e&lFejlesztések | &7Sikeresen frissítetted {0} banki limitjét.'
+CHANGED_BANK_TIER: '&e&lBank | &7Successfully updated the bank tier of {0}''s island to {1}.'
+CHANGED_BANK_TIER_ALL: '&e&lBank | &7Successfully updated the bank tier of all the islands to {0}.'
+CHANGED_BANK_TIER_NAME: '&e&lBank | &7Successfully updated the bank tier of {0} to {1}.'
 CHANGED_BIOME: '&e&lSziget | &7Sikeresen átállítottad a biomot erre: {0} ({1} dimenzió).'
 CHANGED_BIOME_ALL: '&e&lSziget | &7Sikeresen átállítottad az összes sziget biomját erre: {0} a(z) {1} dimenzióban.'
 CHANGED_BIOME_NAME: '&e&lSziget | &7Sikeresen átállítottad a(z) {1} sziget biomját erre: {0} a(z) {2} dimenzióban.'
@@ -159,6 +178,7 @@ COMMAND_ARGUMENT_SCHEMATIC_NAME: 'schematic-név'
 COMMAND_ARGUMENT_SCHEMATIC_SAVE_AIR: 'levegő mentése'
 COMMAND_ARGUMENT_SETTINGS: 'beállítások'
 COMMAND_ARGUMENT_SIZE: 'méret'
+COMMAND_ARGUMENT_TIER: 'tier'
 COMMAND_ARGUMENT_TIME: 'idő'
 COMMAND_ARGUMENT_TITLE_DURATION: 'időtartam'
 COMMAND_ARGUMENT_TITLE_FADE_IN: 'beúszás'
@@ -188,8 +208,10 @@ COMMAND_DESCRIPTION_ADMIN_ADD_SIZE: 'Másik játékos szigetének méretének n�
 COMMAND_DESCRIPTION_ADMIN_ADD_SPAWNER_RATES: 'Másik játékos szigetének spawner szorzójának növelése.'
 COMMAND_DESCRIPTION_ADMIN_ADD_TEAM_LIMIT: 'Másik játékos szigetének taglimitjének növelése.'
 COMMAND_DESCRIPTION_ADMIN_ADD_WARPS_LIMIT: 'Egy sziget warp limitjének növelése.'
+COMMAND_DESCRIPTION_ADMIN_BANK_LOGS: 'Check the bank logs of an island.'
 COMMAND_DESCRIPTION_ADMIN_BONUS: 'Bónusz adása egy játékosnak.'
 COMMAND_DESCRIPTION_ADMIN_BYPASS: 'Bypass mód be- és kikapcsolása.'
+COMMAND_DESCRIPTION_ADMIN_CANCEL_UPGRADE: 'Cancel the works of an island, with or without a refund.'
 COMMAND_DESCRIPTION_ADMIN_CHEST: 'Másik sziget ládájának megnyitása.'
 COMMAND_DESCRIPTION_ADMIN_CLEAR_GENERATOR: 'Egy adott sziget generátor esélyeinek törlése.'
 COMMAND_DESCRIPTION_ADMIN_CLOSE: 'Sziget bezárása a nyilvánosság elől.'
@@ -213,6 +235,8 @@ COMMAND_DESCRIPTION_ADMIN_MSG_ALL: 'Üzenet küldése minden szigettagnak előta
 COMMAND_DESCRIPTION_ADMIN_NAME: 'Sziget nevének módosítása.'
 COMMAND_DESCRIPTION_ADMIN_OPEN: 'Sziget megnyitása a nyilvánosság számára.'
 COMMAND_DESCRIPTION_ADMIN_OPEN_MENU: 'Egyéni menü megnyitása egy játékosnak.'
+COMMAND_DESCRIPTION_ADMIN_OPEN_UPGRADES: 'Open the upgrades menu for a player (for NPCs).'
+COMMAND_DESCRIPTION_ADMIN_PROFILE: 'Információ egy profilról vagy a régi archívumok törlése.'
 COMMAND_DESCRIPTION_ADMIN_PROMOTE: 'Tag előléptetése egy másik játékos szigetén.'
 COMMAND_DESCRIPTION_ADMIN_PURGE: 'Szigetek tisztítása.'
 COMMAND_DESCRIPTION_ADMIN_RANKUP: 'Fejlesztés szintjének növelése egy szigeten.'
@@ -231,6 +255,7 @@ COMMAND_DESCRIPTION_ADMIN_RESET_SETTINGS: 'Egy adott sziget összes beállítás
 COMMAND_DESCRIPTION_ADMIN_RESET_WORLD: 'Egy sziget világának visszaállítása.'
 COMMAND_DESCRIPTION_ADMIN_SCHEMATIC: 'Schematicok létrehozása a plugin számára.'
 COMMAND_DESCRIPTION_ADMIN_SET_BANK_LIMIT: 'Másik játékos szigetének banki limitjének beállítása.'
+COMMAND_DESCRIPTION_ADMIN_SET_BANK_TIER: 'Set the bank tier of an island.'
 COMMAND_DESCRIPTION_ADMIN_SET_BIOME: 'Sziget biomjának beállítása.'
 COMMAND_DESCRIPTION_ADMIN_SET_BLOCK_AMOUNT: 'Blokkok számának beállítása egy adott helyen.'
 COMMAND_DESCRIPTION_ADMIN_SET_BLOCK_CATEGORY_LIMIT: 'Set block category limit for another player''s island.'
@@ -259,6 +284,7 @@ COMMAND_DESCRIPTION_ADMIN_SET_WARPS_LIMIT: 'Sziget warp limitjének beállítás
 COMMAND_DESCRIPTION_ADMIN_SETTINGS: 'A plugin beállításszerkesztőjének megnyitása.'
 COMMAND_DESCRIPTION_ADMIN_SHOW: 'Információk megjelenítése egy szigetről.'
 COMMAND_DESCRIPTION_ADMIN_SPAWN: 'Teleportálás a szerver spawn pontjára.'
+COMMAND_DESCRIPTION_ADMIN_SPEED_UPGRADE: 'Speed up or finish the works of an island.'
 COMMAND_DESCRIPTION_ADMIN_SPY: 'Chat figyelő mód be- és kikapcsolása.'
 COMMAND_DESCRIPTION_ADMIN_STATS: 'Plugin statisztikák megjelenítése.'
 COMMAND_DESCRIPTION_ADMIN_SYNC_BONUS: 'Sziget bónuszainak szinkronizálása a generált világokkal.'
@@ -268,6 +294,7 @@ COMMAND_DESCRIPTION_ADMIN_TITLE: 'Title küldése egy játékosnak.'
 COMMAND_DESCRIPTION_ADMIN_TITLE_ALL: 'Title küldése minden szigettagnak.'
 COMMAND_DESCRIPTION_ADMIN_UNIGNORE: 'Sziget visszahelyezése a toplistára.'
 COMMAND_DESCRIPTION_ADMIN_UNLOCK_WORLD: 'Világ feloldása egy sziget számára.'
+COMMAND_DESCRIPTION_ADMIN_UPGRADES_EDITOR: 'Edit the prices, items and durations of the upgrades.'
 COMMAND_DESCRIPTION_ADMIN_WITHDRAW: 'Pénz kivétele egy másik játékos szigetbankjából.'
 COMMAND_DESCRIPTION_BALANCE: 'A szigetbank egyenlegének megtekintése.'
 COMMAND_DESCRIPTION_BAN: 'Játékos kitiltása a szigetedről.'
@@ -405,7 +432,7 @@ GOT_INVITE:
   0:
     text: '&e&lSziget | &7{0} meghívott a szigetére.'
     tooltip: '&7Kattints az üzenetre a meghívás elfogadásához.'
-    command: '/is accept {0}'
+    command: '/is accept {1}'
 GOT_KICKED: '&e&lSziget | &7{0} kirúgott a szigetedről.'
 GOT_PROMOTED: '&e&lSziget | &7Előléptettek {0} rangra a szigeteden.'
 GOT_REVOKED: '&e&lSziget | &7{0} visszavonta a szigetére szóló meghívásodat.'
@@ -417,11 +444,13 @@ IGNORED_ISLAND_ALL: '&e&lIsland | &7Successfully ignored all islands from top is
 IGNORED_ISLAND_NAME: '&e&lSziget | &7A(z) {0} sziget mostantól nem szerepel a toplistán.'
 INTERACT_OUTSIDE_ISLAND: '&c&lHiba | &7A védett területen kívül nem léphetsz kapcsolatba blokkokkal.'
 INVALID_AMOUNT: '&c&lHiba | &7Érvénytelen mennyiség: {0}.'
+INVALID_BANK_TIER: '&c&lError | &7Invalid bank tier {0}. Available tiers: {1}.'
 INVALID_BIOME: '&c&lHiba | &7Érvénytelen biom: {0}.'
 INVALID_BLOCK: '&c&lHiba | &7Érvénytelen blokkhely: {0}.'
 INVALID_BLOCK_CATEGORY: '&c&lError | &7Invalid block category {0}.'
 INVALID_BORDER_COLOR: '&c&lHiba | &7Érvénytelen borderszín: {0}.'
 INVALID_COMMAND: '&c&lHiba | &7Érvénytelen parancs: {0}.'
+INVALID_DURATION: '&c&lError | &7Invalid duration {0}. Examples: 30m, 6h, 2d.'
 INVALID_EFFECT: '&c&lHiba | &7Érvénytelen effekt: {0}.'
 INVALID_ENTITY: '&c&lHiba | &7Érvénytelen entitás: {0}.'
 INVALID_ENTITY_CATEGORY: '&c&lError | &7Invalid entity category {0}.'
@@ -721,6 +750,9 @@ PLAYER_NOT_COOP: '&c&lHiba | &7Ez a játékos nem coop tag.'
 PLAYER_NOT_INSIDE_ISLAND: '&c&lHiba | &7Ez a játékos nincs a szigeteden.'
 PLAYER_NOT_ONLINE: '&c&lHiba | &7Ez a játékos nem elérhető!'
 PLAYER_QUIT_ANNOUNCEMENT: '&e&lSziget | &7{0} lelépett a szerverről.'
+PROFILE_NOT_ACTIVE: '&c&lHiba | &7Először válassz egy profilt.'
+PROFILE_OWN_ISLAND: '&c&lHiba | &7Nem léphetsz be egy másik profilod szigetére.'
+PROFILE_SAME_ISLAND: '&c&lHiba | &7Ez a profil nem csatlakozhat ehhez a szigethez: ugyanaz a játékos, vagy nem megfelelő profilmód.'
 PROMOTE_PLAYERS_WITH_LOWER_ROLE: '&c&lHiba | &7Csak nálad alacsonyabb rangú játékosokat léptethetsz elő.'
 PROMOTED_MEMBER: '&e&lSziget | &7Előléptetted {0} játékost {1} rangra a szigetén.'
 PURGE_CLEAR: '&e&lSziget | &7Sikeresen törölted az összes sorban álló szigettörlést.'
@@ -834,6 +866,69 @@ UNSAFE_WARP: '&e&lSziget | &7&oÚgy tűnik, ez a warp nem biztonságos. Próbál
 UPDATED_PERMISSION: '&e&lSziget | &7Frissítetted {0} jogosultságait.'
 UPDATED_SETTINGS: '&e&lSziget | &7Frissítetted a(z) {0} szigetbeállítást.'
 UPGRADE_COOLDOWN_FORMAT: '&c&lHiba | &7Legközelebb {0} múlva fejleszthetsz.'
+UPGRADE_ITEMS_KEPT: '&e&lUpgrades | &7Some items are waiting for you, you will get them once you have space in your inventory.'
+UPGRADE_ITEMS_MISSING: '&c&lError | &7You are missing items: {0} &7({1}/{2}).'
+UPGRADE_ITEMS_RETURNED: '&e&lUpgrades | &7The items of your works were returned to you.'
+UPGRADE_REQUIREMENT_MISSING: '&c&lError | &7{0}'
+UPGRADE_WORKS_ALREADY_STARTED: '&c&lError | &7{0}: works are already in progress.'
+UPGRADE_WORKS_CANCELLED: '&e&lUpgrades | &7{0}: the works were cancelled by an administrator.'
+UPGRADE_WORKS_CANCELLED_REFUND: '&e&lUpgrades | &7{0}: the works were cancelled, {1} was refunded.'
+UPGRADE_WORKS_CHANGED: '&e&lUpgrades | &7{0}: done.'
+UPGRADE_WORKS_COMPLETED: '&e&lUpgrades | &7{0}: your island is now level {1}!'
+UPGRADE_WORKS_LIMIT: '&c&lError | &7You cannot have more than {0} works at the same time.'
+UPGRADE_WORKS_NONE: '&c&lError | &7There are no works named {0}. In progress: {1}.'
+UPGRADE_WORKS_STARTED: '&e&lUpgrades | &7{0} started the works of {1} to level {2}. Duration: {3}.'
+UPGRADES_COMMAND_DISABLED: '&c&lError | &7Go see the engineer at spawn to upgrade your island!'
+UPGRADES_EDITOR_ADD_ITEM: |-
+  &aAdd an item
+  &7Click on an item of your
+  &7inventory to add it here.
+  &8The item is not taken.
+UPGRADES_EDITOR_ASK_DURATION: '&e&lUpgrades | &7Type the duration: 30m, 6h, 2d, or 0 for no duration (- to cancel).'
+UPGRADES_EDITOR_ASK_PERMISSION: '&e&lUpgrades | &7Type the permission, then its text. Example: &fskill.woodcutter.2 Requires Woodcutter 2 &7(- to cancel).'
+UPGRADES_EDITOR_ASK_PRICE: '&e&lUpgrades | &7Type the price (- to cancel).'
+UPGRADES_EDITOR_BACK: '&cBack'
+UPGRADES_EDITOR_DURATION: |-
+  &bDuration of the works
+  &7Current: &b{0}
+  &7
+  &eClick to type the duration!
+  &8Examples: 30m, 6h, 2d, or 0
+UPGRADES_EDITOR_FAILED: '&c&lError | &7The change couldn''t be saved. Check the console.'
+UPGRADES_EDITOR_ITEM: |-
+  &7
+  &7Amount: &f{0}
+  &eLeft click: &f+1   &eRight click: &f-1
+  &eShift + click: &f+16 / -16
+  &eDrop key: &fremove the item
+UPGRADES_EDITOR_LEVEL: |-
+  &aLevel {0} to {1}
+  &eClick to edit it!
+UPGRADES_EDITOR_PERMISSIONS: |-
+  &aRequired permissions
+  &eClick: &fadd one
+  &eDrop key: &fremove the last one
+  &7
+UPGRADES_EDITOR_PRICE: |-
+  &6Price
+  &7Current: &6{0}
+  &7
+  &eClick to type the price!
+UPGRADES_EDITOR_PRICE_LOCKED: |-
+  &6Price
+  &7This price is not money:
+  &7edit it in the config.
+UPGRADES_EDITOR_SIGN: |-
+  ^^^^^^^^
+  Write on the
+  first line
+UPGRADES_EDITOR_TIER: |-
+  &aTier {0}
+  &eClick to edit it!
+UPGRADES_EDITOR_TITLE: '&8Editor: {0} {1}'
+UPGRADES_EDITOR_UPGRADE: |-
+  &a{0}
+  &eClick to see its levels!
 VAULT_NOT_INSTALLED: '&c&lHiba | &7A Vault plugin nincs telepítve, ezért a pénzügyi tranzakciók nem érhetők el.'
 VISITOR_BLOCK_COMMAND: '&c&lHiba | &7Más játékos szigetén nem használhatod ezt a parancsot.'
 WARP_ALREADY_EXIST: '&c&lHiba | &7Már létezik ilyen nevű warp.'

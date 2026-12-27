@@ -5,6 +5,7 @@ import com.bgsoftware.superiorskyblock.api.island.Island;
 import com.bgsoftware.superiorskyblock.api.wrappers.SuperiorPlayer;
 import com.bgsoftware.superiorskyblock.commands.arguments.CommandArguments;
 import com.bgsoftware.superiorskyblock.core.messages.Message;
+import com.bgsoftware.superiorskyblock.player.PlayerNames;
 import org.bukkit.command.CommandSender;
 
 import java.util.ArrayList;
@@ -22,7 +23,7 @@ public interface IAdminPlayerCommand extends ISuperiorCommand {
                 Island playerIsland = targetPlayer.getIsland();
 
                 if (requireIsland() && playerIsland == null) {
-                    Message.INVALID_ISLAND_OTHER.send(sender, targetPlayer.getName());
+                    Message.INVALID_ISLAND_OTHER.send(sender, PlayerNames.display(targetPlayer));
                     return;
                 }
 

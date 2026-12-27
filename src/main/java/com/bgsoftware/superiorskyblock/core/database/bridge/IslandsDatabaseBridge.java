@@ -755,6 +755,15 @@ public class IslandsDatabaseBridge {
         });
     }
 
+    public static void saveBankTier(Island island) {
+        runOperationIfRunning(island.getDatabaseBridge(), databaseBridge -> {
+            try (ObjectsPools.Wrapper<DBColumn> wrapper = ObjectsPools.DB_COLUMN.obtain()) {
+                DBColumn column = wrapper.getHandle().withNameAndValue("bank_tier", island.getIslandBank().getTier());
+                databaseBridge.updateObject("islands_banks", createFilter("island", island), column);
+            }
+        });
+    }
+
     public static void saveBankTransaction(Island island, BankTransaction bankTransaction) {
         runOperationIfRunning(island.getDatabaseBridge(), databaseBridge -> {
             try (ObjectsPools.Batch<DBColumn> pool = ObjectsPools.DB_COLUMN_BATCH.obtain()) {
@@ -844,7 +853,8 @@ public class IslandsDatabaseBridge {
                 databaseBridge.insertObject("islands_banks",
                         pool.obtain().withNameAndValue("island", island.getUniqueId().toString()),
                         pool.obtain().withNameAndValue("balance", island.getIslandBank().getBalance() + ""),
-                        pool.obtain().withNameAndValue("last_interest_time", island.getLastInterestTime())
+                        pool.obtain().withNameAndValue("last_interest_time", island.getLastInterestTime()),
+                        pool.obtain().withNameAndValue("bank_tier", island.getIslandBank().getTier())
                 );
             }
         });

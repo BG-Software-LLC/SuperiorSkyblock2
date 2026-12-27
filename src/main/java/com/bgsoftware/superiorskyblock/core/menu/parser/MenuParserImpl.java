@@ -26,6 +26,7 @@ import org.bukkit.event.inventory.InventoryType;
 
 import java.io.File;
 import java.io.IOException;
+import java.nio.file.Files;
 import java.util.ArrayList;
 import java.util.Collections;
 import java.util.List;
@@ -45,6 +46,8 @@ public class MenuParserImpl implements MenuParser {
 
     @Override
     public <V extends MenuView<V, ?>> MenuParseResult<V> parseMenu(String callerName, YamlConfiguration cfg) throws MenuParseException {
+        MenuRowsParser.convertToPattern(callerName, cfg);
+
         String menuType = cfg.getString("type", "CHEST");
         boolean isDialog = menuType.equalsIgnoreCase("DIALOG");
 
@@ -73,6 +76,8 @@ public class MenuParserImpl implements MenuParser {
     @Override
     public <V extends PagedMenuView<V, ?, E>, E> MenuParseResult<V> parseMenu(
             String callerName, YamlConfiguration cfg, PagedMenuTemplateButton.Builder<V, E> pagedButtonBuilder) throws MenuParseException {
+        MenuRowsParser.convertToPattern(callerName, cfg);
+
         String menuType = cfg.getString("type", "CHEST");
         boolean isDialog = menuType.equalsIgnoreCase("DIALOG");
 
@@ -101,6 +106,8 @@ public class MenuParserImpl implements MenuParser {
             inventoryMenuLayoutBuilder.setCurrentPageSlots(parseButtonSlots(cfg, "current-page", menuSlotsMap));
             inventoryMenuLayoutBuilder.setNextPageSlots(parseButtonSlots(cfg, "next-page", menuSlotsMap));
             inventoryMenuLayoutBuilder.setPagedObjectSlots(parseButtonSlots(cfg, "slots", menuSlotsMap), pagedButtonBuilder);
+            // Only in menus with rows: the buttons of pages that do not exist look like the background.
+            inventoryMenuLayoutBuilder.setMissingPageItem(MenuParserUtils.getItemStack(callerName, cfg.getConfigurationSection("fill")));
 
             if (cfg.isList("custom-layout")) {
                 List<?> customLayout = cfg.getList("custom-layout");
@@ -175,6 +182,30 @@ public class MenuParserImpl implements MenuParser {
         }
 
         return null;
+    }
+
+    /**
+     * Menus that were rewritten don't support the files with a pattern anymore. The old file is kept with another name.
+     */
+    public void replacePatternMenu(String fileName) {
+        File file = new File(plugin.getDataFolder(), "menus/" + fileName);
+        YamlConfiguration cfg = new YamlConfiguration();
+
+        try {
+            if (!file.exists())
+                return;
+            cfg.load(file);
+            if (!cfg.contains("pattern") || cfg.contains("rows"))
+                return;
+
+            File oldFile = new File(file.getParentFile(), fileName.replace(".yml", "-old-" + System.currentTimeMillis() + ".yml"));
+            Files.move(file.toPath(), oldFile.toPath());
+            Log.info("The menu ", fileName, " was replaced with its new version. The old file was kept as ", oldFile.getName(), ".");
+        } catch (InvalidConfigurationException error) {
+            // Reported when the menu is loaded.
+        } catch (IOException error) {
+            Log.errorFromFile(error, fileName, "Couldn't rename the old file:");
+        }
     }
 
     @Nullable

@@ -2,7 +2,9 @@ package com.bgsoftware.superiorskyblock.core.menu;
 
 public class MenuIdentifiers {
 
+    public static final String MENU_BANK_DEPOSIT = "MenuBankDeposit";
     public static final String MENU_BANK_LOGS = "MenuBankLogs";
+    public static final String MENU_BANK_WITHDRAW = "MenuBankWithdraw";
     public static final String MENU_BIOMES = "MenuBiomes";
     public static final String MENU_BLANK = "MenuBlank";
     public static final String MENU_BORDER_COLOR = "MenuBorderColor";

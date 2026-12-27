@@ -7,6 +7,7 @@ import com.bgsoftware.superiorskyblock.api.wrappers.SuperiorPlayer;
 import com.bgsoftware.superiorskyblock.commands.IAdminIslandCommand;
 import com.bgsoftware.superiorskyblock.core.events.plugin.PluginEventsFactory;
 import com.bgsoftware.superiorskyblock.core.messages.Message;
+import com.bgsoftware.superiorskyblock.player.PlayerNames;
 import org.bukkit.command.CommandSender;
 
 import java.util.Arrays;
@@ -82,7 +83,7 @@ public class CmdAdminRemoveRatings implements IAdminIslandCommand {
         }
 
         if (!removingAllRatings) {
-            Message.RATE_REMOVE_ALL.send(sender, targetPlayer.getName());
+            Message.RATE_REMOVE_ALL.send(sender, PlayerNames.display(targetPlayer));
         } else if (islandsChangedCount == 1) {
             Message.RATE_REMOVE_ALL_ISLAND.send(sender, islands.get(0).getName());
         } else {

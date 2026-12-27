@@ -13,6 +13,7 @@ import com.bgsoftware.superiorskyblock.core.database.bridge.PlayersDatabaseBridg
 import com.bgsoftware.superiorskyblock.core.events.plugin.PluginEventsFactory;
 import com.bgsoftware.superiorskyblock.core.logging.Debug;
 import com.bgsoftware.superiorskyblock.core.logging.Log;
+import com.bgsoftware.superiorskyblock.external.profiles.ProfilesProvider;
 import com.google.common.base.Preconditions;
 import org.bukkit.Bukkit;
 import org.bukkit.command.CommandSender;
@@ -41,13 +42,67 @@ public class PlayersManagerImpl extends Manager implements PlayersManager {
     @Override
     public SuperiorPlayer getSuperiorPlayer(String name) {
         Preconditions.checkNotNull(name, "name parameter cannot be null.");
-        return this.playersContainer.getSuperiorPlayer(name);
+        ProfilesProvider profilesProvider = plugin.getProviders().getProfilesProvider();
+        return profilesProvider.isEnabled() ? getProfile(profilesProvider, name) : this.playersContainer.getSuperiorPlayer(name);
+    }
+
+    /**
+     * @param name A name for the active profile (or the last one) of a player, Name:Profile, or the uuid of a profile.
+     */
+    @Nullable
+    private SuperiorPlayer getProfile(ProfilesProvider profilesProvider, String name) {
+        int separator = name.indexOf(':');
+        String accountName = separator < 0 ? name : name.substring(0, separator);
+
+        // Old names are only updated when the profiles are loaded, so online players come first.
+        Player onlinePlayer = Bukkit.getPlayerExact(accountName);
+        SuperiorPlayer namedPlayer = onlinePlayer == null ? this.playersContainer.getSuperiorPlayer(accountName) : null;
+
+        if (onlinePlayer == null && namedPlayer == null) {
+            try {
+                return this.playersContainer.getSuperiorPlayer(UUID.fromString(name));
+            } catch (IllegalArgumentException error) {
+                return null;
+            }
+        }
+
+        UUID accountUUID = onlinePlayer != null ? onlinePlayer.getUniqueId() : profilesProvider.getAccount(namedPlayer.getUniqueId());
+
+        if (separator < 0)
+            return getPlayerOfAccount(accountUUID);
+
+        UUID profileUUID = profilesProvider.getProfile(accountUUID, name.substring(separator + 1));
+        return profileUUID == null ? null : getSuperiorPlayer(profileUUID);
+    }
+
+    /**
+     * Must be used instead of {@link #getSuperiorPlayer(UUID)} for uuids that come from Minecraft or from other plugins.
+     *
+     * @return The active profile of the account, the last one if they are offline, or null if they have none.
+     */
+    @Nullable
+    public SuperiorPlayer getPlayerOfAccount(UUID accountUUID) {
+        ProfilesProvider profilesProvider = plugin.getProviders().getProfilesProvider();
+        UUID profileUUID = profilesProvider.getActiveProfile(accountUUID);
+        if (profileUUID == null)
+            profileUUID = profilesProvider.getSelectedProfile(accountUUID);
+
+        if (profileUUID != null)
+            return getSuperiorPlayer(profileUUID);
+
+        // Players that didn't join since profiles were enabled.
+        return profilesProvider.getProfileName(accountUUID) != null ? null : this.playersContainer.getSuperiorPlayer(accountUUID);
     }
 
     @Override
     public SuperiorPlayer getSuperiorPlayer(Player player) {
         Preconditions.checkNotNull(player, "player parameter cannot be null.");
-        return player.hasMetadata("NPC") ? SuperiorNPCPlayer.obtain(player) : getSuperiorPlayer(player.getUniqueId());
+        if (player.hasMetadata("NPC"))
+            return SuperiorNPCPlayer.obtain(player);
+
+        // Players without an active profile are blocked by the profiles plugin, and must not change anything here.
+        UUID profileUUID = plugin.getProviders().getProfilesProvider().getActiveProfile(player.getUniqueId());
+        return profileUUID == null ? SuperiorNPCPlayer.obtain(player) : getSuperiorPlayer(profileUUID);
     }
 
     @Override
@@ -64,6 +119,16 @@ public class PlayersManagerImpl extends Manager implements PlayersManager {
     public SuperiorPlayer getSuperiorPlayer(UUID uuid, boolean createIfNotExists, boolean saveToDatabase) {
         Preconditions.checkNotNull(uuid, "uuid parameter cannot be null.");
         SuperiorPlayer superiorPlayer = this.playersContainer.getSuperiorPlayer(uuid);
+
+        if (superiorPlayer == null) {
+            // Other plugins only know the uuid of the account.
+            ProfilesProvider profilesProvider = plugin.getProviders().getProfilesProvider();
+            if (profilesProvider.isEnabled() && profilesProvider.getProfileName(uuid) == null) {
+                superiorPlayer = getPlayerOfAccount(uuid);
+                if (superiorPlayer != null)
+                    return superiorPlayer;
+            }
+        }
 
         if (createIfNotExists && superiorPlayer == null) {
             superiorPlayer = plugin.getFactory().createPlayer(uuid);
@@ -175,8 +240,11 @@ public class PlayersManagerImpl extends Manager implements PlayersManager {
 
     // Updating last time status
     public void savePlayers() {
-        for (Player player : Bukkit.getOnlinePlayers())
-            PlayersDatabaseBridge.saveLastTimeStatus(getSuperiorPlayer(player));
+        for (Player player : Bukkit.getOnlinePlayers()) {
+            SuperiorPlayer superiorPlayer = getSuperiorPlayer(player);
+            if (!(superiorPlayer instanceof SuperiorNPCPlayer))
+                PlayersDatabaseBridge.saveLastTimeStatus(superiorPlayer);
+        }
 
         List<SuperiorPlayer> modifiedPlayers = new SequentialListBuilder<SuperiorPlayer>()
                 .filter(PlayersDatabaseBridge::isModified)

@@ -12,6 +12,7 @@ import com.bgsoftware.superiorskyblock.core.menu.impl.MenuGlobalWarps;
 import com.bgsoftware.superiorskyblock.core.menu.view.MenuViewWrapper;
 import com.bgsoftware.superiorskyblock.core.messages.Message;
 import com.bgsoftware.superiorskyblock.api.menu.button.click.ButtonClickContext;
+import com.bgsoftware.superiorskyblock.player.PlayerNames;
 import org.bukkit.inventory.ItemStack;
 
 import java.util.Locale;
@@ -29,7 +30,7 @@ public class GlobalWarpsPagedObjectButton extends AbstractPagedMenuButton<MenuGl
         if (Menus.MENU_GLOBAL_WARPS.isVisitorWarps()) {
             menuView.setPreviousMove(false);
             plugin.getCommands().dispatchSubCommand(menuView.getInventoryViewer().asPlayer(),
-                    "visit", pagedObject.getOwner().getName());
+                    "visit", PlayerNames.argument(pagedObject.getOwner()));
         } else {
             plugin.getProviders().getMenusProvider().openWarpCategories(
                     menuView.getInventoryViewer(), MenuViewWrapper.fromView(menuView), pagedObject);
@@ -38,7 +39,7 @@ public class GlobalWarpsPagedObjectButton extends AbstractPagedMenuButton<MenuGl
 
     @Override
     public ItemStack modifyViewItem(ItemBuilder itemBuilder) {
-        String ownerName = pagedObject.getOwner().getName();
+        String ownerName = PlayerNames.display(pagedObject.getOwner());
         String islandName = pagedObject.getName().isEmpty() ? ownerName : pagedObject.getName();
 
         Locale locale = menuView.getInventoryViewer().getUserLocale();

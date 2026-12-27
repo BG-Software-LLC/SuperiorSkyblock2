@@ -5,6 +5,7 @@ import com.bgsoftware.superiorskyblock.api.wrappers.SuperiorPlayer;
 import com.bgsoftware.superiorskyblock.commands.CommandTabCompletes;
 import com.bgsoftware.superiorskyblock.commands.ISuperiorCommand;
 import com.bgsoftware.superiorskyblock.core.messages.Message;
+import com.bgsoftware.superiorskyblock.player.PlayerNames;
 import org.bukkit.ChatColor;
 import org.bukkit.command.CommandSender;
 import org.bukkit.entity.Player;
@@ -71,7 +72,7 @@ public class CmdAdminSpawn implements ISuperiorCommand {
 
         targetPlayer.teleport(plugin.getGrid().getSpawnIsland());
 
-        Message.SPAWN_TELEPORT_SUCCESS.send(sender, targetPlayer.getName());
+        Message.SPAWN_TELEPORT_SUCCESS.send(sender, PlayerNames.display(targetPlayer));
     }
 
     @Override

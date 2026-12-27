@@ -11,6 +11,7 @@ import com.bgsoftware.superiorskyblock.core.events.args.PluginEventArgs;
 import com.bgsoftware.superiorskyblock.core.events.plugin.PluginEvent;
 import com.bgsoftware.superiorskyblock.core.events.plugin.PluginEventsFactory;
 import com.bgsoftware.superiorskyblock.core.messages.Message;
+import com.bgsoftware.superiorskyblock.player.PlayerNames;
 import org.bukkit.command.CommandSender;
 
 import java.util.Collections;
@@ -117,7 +118,7 @@ public class CmdAdminAddSize implements IAdminIslandCommand {
         } else if (targetPlayer == null) {
             Message.CHANGED_ISLAND_SIZE_NAME.send(sender, changedIsland.getName());
         } else {
-            Message.CHANGED_ISLAND_SIZE.send(sender, targetPlayer.getName());
+            Message.CHANGED_ISLAND_SIZE.send(sender, PlayerNames.display(targetPlayer));
         }
 
         if (plugin.getSettings().isBuildOutsideIsland()) {

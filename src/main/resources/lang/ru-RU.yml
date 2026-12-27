@@ -20,13 +20,29 @@ ADMIN_HELP_FOOTER: '&e&lSuperiorSkyblock &7Разработано Ome_R'
 ADMIN_HELP_HEADER: '&e&lSuperiorSkyblock &7Список команд администратора [{0}/{1}]:'
 ADMIN_HELP_LINE: '&e/{0} &f- &7{1}'
 ADMIN_HELP_NEXT_PAGE: '&e&lSuperiorSkyblock &7Используйте /is admin {0} для следующей страницы.'
+ADMIN_PROFILE_INFO: |-
+  &e&lОстров | &7Игрок: {0}
+  &e* &7Профиль: {1} ({2})
+  &e* &7Аккаунт: {3}
+  &e* &7Состояние: {4}
+  &e* &7Создан: {5}
+  &e* &7Остров: {6}
+ADMIN_PROFILE_PURGE_CONFIRM: '&e&lОстров | &7Будет удалено старых файлов: {0}. Подтвердите: /is admin profile purge confirm.'
+ADMIN_PROFILE_PURGED: '&e&lОстров | &7Удалено старых файлов: {0}.'
 ALREADY_IN_ISLAND: '&c&lОшибка | &7Вы уже на острове.'
 ALREADY_IN_ISLAND_OTHER: '&c&lОшибка | &7Этот игрок уже является членом вашего острова.'
 BAN_ANNOUNCEMENT: '&e&lОстров | &7{0} был ЗАБАНЕН на острове {1}.'
 BAN_PLAYERS_WITH_LOWER_ROLE: '&c&lОшибка | &7Вы можете банить только игроков с более низкой ролью на острове.'
+BANK_CLOSED_FOR_WORKS: '&c&lError | &7The bank is closed during the works.'
 BANK_DEPOSIT_CUSTOM: '&e&lБанк | &7Введите сумму, которую хотите внести:'
 BANK_DEPOSIT_COMPLETED: 'Внесение завершено'
+BANK_INTEREST_COMPLETED: 'Interest Received'
 BANK_LIMIT_EXCEED: '&c&lОшибка | &7Вы превысили лимит банка.'
+BANK_LOGS_EMPTY: '&e&lBank | &7There are no bank logs for the island of {0}.'
+BANK_LOGS_HEADER: '&e&lBank | &7Logs of {0}''s island &8({1}) &7[{2}/{3}]:'
+BANK_LOGS_LINE: '&e#{0} &8[{1}] &7{2} &f{3} &e${4} &c{5}'
+BANK_UPGRADE_ANNOUNCEMENT: '&e&lBank | &7{0} upgraded the island bank to tier {1} for ${2}!'
+BANK_UPGRADE_COMPLETED: 'Tier Upgraded'
 BANK_WITHDRAW_CUSTOM: '&e&lБанк | &7Введите сумму, которую хотите снять:'
 BANK_WITHDRAW_COMPLETED: 'Снятие завершено'
 BANNED_FROM_ISLAND: '&c&lОшибка | &7Вы забанены на этом острове.'
@@ -53,6 +69,9 @@ CHANGE_PERMISSION_FOR_HIGHER_ROLE: '&c&lОшибка | &7Вы можете из�
 CHANGED_BANK_LIMIT: '&e&lУлучшения | &7Успешно обновлен лимит банка для острова {0}.'
 CHANGED_BANK_LIMIT_ALL: '&e&lУлучшения | &7Успешно обновлен лимит банка для всех островов.'
 CHANGED_BANK_LIMIT_NAME: '&e&lУлучшения | &7Успешно обновлен лимит банка для {0}.'
+CHANGED_BANK_TIER: '&e&lBank | &7Successfully updated the bank tier of {0}''s island to {1}.'
+CHANGED_BANK_TIER_ALL: '&e&lBank | &7Successfully updated the bank tier of all the islands to {0}.'
+CHANGED_BANK_TIER_NAME: '&e&lBank | &7Successfully updated the bank tier of {0} to {1}.'
 CHANGED_BIOME: '&e&lIsland | &7Successfully changed biome to {0} in {1} dimension.'
 CHANGED_BIOME_ALL: '&e&lIsland | &7Successfully changed biome to {0} in {1} dimension for all the islands.'
 CHANGED_BIOME_NAME: '&e&lIsland | &7Successfully changed biome to {0} in {2} dimension for the island {1}.'
@@ -158,6 +177,7 @@ COMMAND_ARGUMENT_SCHEMATIC_NAME: 'название-схемы'
 COMMAND_ARGUMENT_SCHEMATIC_SAVE_AIR: 'save-air'
 COMMAND_ARGUMENT_SETTINGS: 'настройки'
 COMMAND_ARGUMENT_SIZE: 'размер'
+COMMAND_ARGUMENT_TIER: 'tier'
 COMMAND_ARGUMENT_TIME: 'время'
 COMMAND_ARGUMENT_TITLE_DURATION: 'длительность'
 COMMAND_ARGUMENT_TITLE_FADE_IN: 'появление'
@@ -187,8 +207,10 @@ COMMAND_DESCRIPTION_ADMIN_ADD_SIZE: 'Расширить размер остро�
 COMMAND_DESCRIPTION_ADMIN_ADD_SPAWNER_RATES: 'Увеличить множитель ставок спавнера для острова другого игрока.'
 COMMAND_DESCRIPTION_ADMIN_ADD_TEAM_LIMIT: 'Увеличить лимит участников для острова другого игрока.'
 COMMAND_DESCRIPTION_ADMIN_ADD_WARPS_LIMIT: 'Увеличить лимит варпов для острова.'
+COMMAND_DESCRIPTION_ADMIN_BANK_LOGS: 'Check the bank logs of an island.'
 COMMAND_DESCRIPTION_ADMIN_BONUS: 'Предоставить бонус игроку.'
 COMMAND_DESCRIPTION_ADMIN_BYPASS: 'Включить/выключить режим обхода.'
+COMMAND_DESCRIPTION_ADMIN_CANCEL_UPGRADE: 'Cancel the works of an island, with or without a refund.'
 COMMAND_DESCRIPTION_ADMIN_CHEST: 'Открыть сундук острова другого игрока.'
 COMMAND_DESCRIPTION_ADMIN_CLEAR_GENERATOR: 'Очистить ставки генератора для конкретного острова.'
 COMMAND_DESCRIPTION_ADMIN_CLOSE: 'Закрыть остров для публики.'
@@ -212,6 +234,8 @@ COMMAND_DESCRIPTION_ADMIN_MSG_ALL: 'Отправить сообщение все
 COMMAND_DESCRIPTION_ADMIN_NAME: 'Изменить имя острова.'
 COMMAND_DESCRIPTION_ADMIN_OPEN: 'Открыть остров для публики.'
 COMMAND_DESCRIPTION_ADMIN_OPEN_MENU: 'Открыть пользовательское меню для игрока.'
+COMMAND_DESCRIPTION_ADMIN_OPEN_UPGRADES: 'Open the upgrades menu for a player (for NPCs).'
+COMMAND_DESCRIPTION_ADMIN_PROFILE: 'Информация о профиле или удаление старых архивов.'
 COMMAND_DESCRIPTION_ADMIN_PROMOTE: 'Повысить участника на острове другого игрока.'
 COMMAND_DESCRIPTION_ADMIN_PURGE: 'Очистить острова.'
 COMMAND_DESCRIPTION_ADMIN_RANKUP: 'Повысить уровень улучшения для острова.'
@@ -230,6 +254,7 @@ COMMAND_DESCRIPTION_ADMIN_RESET_SETTINGS: 'Reset all island settings for a speci
 COMMAND_DESCRIPTION_ADMIN_RESET_WORLD: 'Сбросить мир для острова.'
 COMMAND_DESCRIPTION_ADMIN_SCHEMATIC: 'Создать схемы для плагина.'
 COMMAND_DESCRIPTION_ADMIN_SET_BANK_LIMIT: 'Set the bank limit for another player''s island.'
+COMMAND_DESCRIPTION_ADMIN_SET_BANK_TIER: 'Set the bank tier of an island.'
 COMMAND_DESCRIPTION_ADMIN_SET_BIOME: 'Установить биом для острова.'
 COMMAND_DESCRIPTION_ADMIN_SET_BLOCK_AMOUNT: 'Установить количество блоков в конкретном месте.'
 COMMAND_DESCRIPTION_ADMIN_SET_BLOCK_CATEGORY_LIMIT: 'Set block category limit for another player''s island.'
@@ -258,6 +283,7 @@ COMMAND_DESCRIPTION_ADMIN_SET_WARPS_LIMIT: 'Установить лимит ва
 COMMAND_DESCRIPTION_ADMIN_SETTINGS: 'Открыть редактор настроек плагина.'
 COMMAND_DESCRIPTION_ADMIN_SHOW: 'Получить информацию об острове.'
 COMMAND_DESCRIPTION_ADMIN_SPAWN: 'Телепортироваться к месту спавна.'
+COMMAND_DESCRIPTION_ADMIN_SPEED_UPGRADE: 'Speed up or finish the works of an island.'
 COMMAND_DESCRIPTION_ADMIN_SPY: 'Включить/выключить режим шпионства в чате.'
 COMMAND_DESCRIPTION_ADMIN_STATS: 'Показать статистику о плагине.'
 COMMAND_DESCRIPTION_ADMIN_SYNC_BONUS: 'Синхронизировать бонус острова с генерируемыми мирами.'
@@ -267,6 +293,7 @@ COMMAND_DESCRIPTION_ADMIN_TITLE: 'Отправить игроку титул.'
 COMMAND_DESCRIPTION_ADMIN_TITLE_ALL: 'Отправить титул всем участникам острова.'
 COMMAND_DESCRIPTION_ADMIN_UNIGNORE: 'Удалить игнорирование острова из списка лучших.'
 COMMAND_DESCRIPTION_ADMIN_UNLOCK_WORLD: 'Разблокировать мир для острова.'
+COMMAND_DESCRIPTION_ADMIN_UPGRADES_EDITOR: 'Edit the prices, items and durations of the upgrades.'
 COMMAND_DESCRIPTION_ADMIN_WITHDRAW: 'Снять деньги с банка острова другого игрока.'
 COMMAND_DESCRIPTION_BALANCE: 'Проверить количество денег в банке острова.'
 COMMAND_DESCRIPTION_BAN: 'Забанить игрока на своем острове.'
@@ -404,7 +431,7 @@ GOT_INVITE:
   0:
     text: '&e&lОстров | &7{0} пригласил вас на свой остров.'
     tooltip: '&7Нажмите на сообщение, чтобы принять приглашение.'
-    command: '/is accept {0}'
+    command: '/is accept {1}'
 GOT_KICKED: '&e&lОстров | &7Вы были выгнаны с вашего острова {0}.'
 GOT_PROMOTED: '&e&lОстров | &7Вы были повышены до {0} на вашем острове.'
 GOT_REVOKED: '&e&lОстров | &7{0} отменил ваше приглашение на его остров.'
@@ -416,11 +443,13 @@ IGNORED_ISLAND_ALL: '&e&lIsland | &7Successfully ignored all islands from top is
 IGNORED_ISLAND_NAME: '&e&lОстров | &7Остров {0} теперь игнорируется в списке лучших островов.'
 INTERACT_OUTSIDE_ISLAND: '&c&lОшибка | &7Вы не можете взаимодействовать за пределами своей зоны защиты.'
 INVALID_AMOUNT: '&c&lОшибка | &7Недопустимая сумма {0}.'
+INVALID_BANK_TIER: '&c&lError | &7Invalid bank tier {0}. Available tiers: {1}.'
 INVALID_BIOME: '&c&lОшибка | &7Недопустимый биом {0}.'
 INVALID_BLOCK: '&c&lОшибка | &7Недопустимое местоположение блока {0}.'
 INVALID_BLOCK_CATEGORY: '&c&lError | &7Invalid block category {0}.'
 INVALID_BORDER_COLOR: '&c&lОшибка | &7Недопустимый цвет границы {0}.'
 INVALID_COMMAND: '&c&lError | &7Invalid command {0}.'
+INVALID_DURATION: '&c&lError | &7Invalid duration {0}. Examples: 30m, 6h, 2d.'
 INVALID_EFFECT: '&c&lОшибка | &7Недопустимый эффект {0}.'
 INVALID_ENTITY: '&c&lОшибка | &7Недопустимое существо {0}.'
 INVALID_ENTITY_CATEGORY: '&c&lError | &7Invalid entity category {0}.'
@@ -720,6 +749,9 @@ PLAYER_NOT_COOP: '&c&lОшибка | &7Этот игрок не в коопер�
 PLAYER_NOT_INSIDE_ISLAND: '&c&lОшибка | &7Этот игрок не на вашем острове.'
 PLAYER_NOT_ONLINE: '&c&lОшибка | &7Этот игрок не онлайн!'
 PLAYER_QUIT_ANNOUNCEMENT: '&e&lОстров | &7{0} покинул сервер.'
+PROFILE_NOT_ACTIVE: '&c&lОшибка | &7Сначала вы должны выбрать профиль.'
+PROFILE_OWN_ISLAND: '&c&lОшибка | &7Вы не можете войти на остров другого своего профиля.'
+PROFILE_SAME_ISLAND: '&c&lОшибка | &7Этот профиль не может вступить на этот остров: тот же игрок или несовместимый режим профиля.'
 PROMOTE_PLAYERS_WITH_LOWER_ROLE: '&c&lОшибка | &7Вы можете повышать только игроков с более низкой ролью острова.'
 PROMOTED_MEMBER: '&e&lОстров | &7Вы повысили {0} до {1} на его острове.'
 PURGE_CLEAR: '&e&lОстров | &7Успешно очищены все запланированные для удаления острова.'
@@ -833,6 +865,69 @@ UNSAFE_WARP: '&e&lОстров | &7&oПохоже, этот варп небез�
 UPDATED_PERMISSION: '&e&lОстров | &7Обновлены права для {0}.'
 UPDATED_SETTINGS: '&e&lОстров | &7Обновлены настройки острова {0}.'
 UPGRADE_COOLDOWN_FORMAT: '&c&lОшибка | &7Вы можете улучшить только через {0}.'
+UPGRADE_ITEMS_KEPT: '&e&lUpgrades | &7Some items are waiting for you, you will get them once you have space in your inventory.'
+UPGRADE_ITEMS_MISSING: '&c&lError | &7You are missing items: {0} &7({1}/{2}).'
+UPGRADE_ITEMS_RETURNED: '&e&lUpgrades | &7The items of your works were returned to you.'
+UPGRADE_REQUIREMENT_MISSING: '&c&lError | &7{0}'
+UPGRADE_WORKS_ALREADY_STARTED: '&c&lError | &7{0}: works are already in progress.'
+UPGRADE_WORKS_CANCELLED: '&e&lUpgrades | &7{0}: the works were cancelled by an administrator.'
+UPGRADE_WORKS_CANCELLED_REFUND: '&e&lUpgrades | &7{0}: the works were cancelled, {1} was refunded.'
+UPGRADE_WORKS_CHANGED: '&e&lUpgrades | &7{0}: done.'
+UPGRADE_WORKS_COMPLETED: '&e&lUpgrades | &7{0}: your island is now level {1}!'
+UPGRADE_WORKS_LIMIT: '&c&lError | &7You cannot have more than {0} works at the same time.'
+UPGRADE_WORKS_NONE: '&c&lError | &7There are no works named {0}. In progress: {1}.'
+UPGRADE_WORKS_STARTED: '&e&lUpgrades | &7{0} started the works of {1} to level {2}. Duration: {3}.'
+UPGRADES_COMMAND_DISABLED: '&c&lError | &7Go see the engineer at spawn to upgrade your island!'
+UPGRADES_EDITOR_ADD_ITEM: |-
+  &aAdd an item
+  &7Click on an item of your
+  &7inventory to add it here.
+  &8The item is not taken.
+UPGRADES_EDITOR_ASK_DURATION: '&e&lUpgrades | &7Type the duration: 30m, 6h, 2d, or 0 for no duration (- to cancel).'
+UPGRADES_EDITOR_ASK_PERMISSION: '&e&lUpgrades | &7Type the permission, then its text. Example: &fskill.woodcutter.2 Requires Woodcutter 2 &7(- to cancel).'
+UPGRADES_EDITOR_ASK_PRICE: '&e&lUpgrades | &7Type the price (- to cancel).'
+UPGRADES_EDITOR_BACK: '&cBack'
+UPGRADES_EDITOR_DURATION: |-
+  &bDuration of the works
+  &7Current: &b{0}
+  &7
+  &eClick to type the duration!
+  &8Examples: 30m, 6h, 2d, or 0
+UPGRADES_EDITOR_FAILED: '&c&lError | &7The change couldn''t be saved. Check the console.'
+UPGRADES_EDITOR_ITEM: |-
+  &7
+  &7Amount: &f{0}
+  &eLeft click: &f+1   &eRight click: &f-1
+  &eShift + click: &f+16 / -16
+  &eDrop key: &fremove the item
+UPGRADES_EDITOR_LEVEL: |-
+  &aLevel {0} to {1}
+  &eClick to edit it!
+UPGRADES_EDITOR_PERMISSIONS: |-
+  &aRequired permissions
+  &eClick: &fadd one
+  &eDrop key: &fremove the last one
+  &7
+UPGRADES_EDITOR_PRICE: |-
+  &6Price
+  &7Current: &6{0}
+  &7
+  &eClick to type the price!
+UPGRADES_EDITOR_PRICE_LOCKED: |-
+  &6Price
+  &7This price is not money:
+  &7edit it in the config.
+UPGRADES_EDITOR_SIGN: |-
+  ^^^^^^^^
+  Write on the
+  first line
+UPGRADES_EDITOR_TIER: |-
+  &aTier {0}
+  &eClick to edit it!
+UPGRADES_EDITOR_TITLE: '&8Editor: {0} {1}'
+UPGRADES_EDITOR_UPGRADE: |-
+  &a{0}
+  &eClick to see its levels!
 VAULT_NOT_INSTALLED: '&c&lError | &7Server doesn''t have vault installed so transactions are disabled.'
 VISITOR_BLOCK_COMMAND: '&c&lОшибка | &7Вы не можете использовать эту команду на других островах.'
 WARP_ALREADY_EXIST: '&c&lОшибка | &7Варп с таким именем уже существует.'

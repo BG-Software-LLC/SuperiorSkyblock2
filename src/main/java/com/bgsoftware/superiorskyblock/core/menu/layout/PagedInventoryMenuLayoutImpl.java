@@ -9,6 +9,7 @@ import com.bgsoftware.superiorskyblock.api.menu.layout.PagedInventoryMenuLayout;
 import com.bgsoftware.superiorskyblock.api.menu.view.PagedMenuView;
 import com.bgsoftware.superiorskyblock.core.itemstack.ItemBuilder;
 import com.bgsoftware.superiorskyblock.core.logging.Log;
+import com.bgsoftware.superiorskyblock.core.menu.TemplateItem;
 import com.bgsoftware.superiorskyblock.core.menu.button.impl.CurrentPageButton;
 import com.bgsoftware.superiorskyblock.core.menu.button.impl.NextPageButton;
 import com.bgsoftware.superiorskyblock.core.menu.button.impl.PreviousPageButton;
@@ -28,10 +29,13 @@ public class PagedInventoryMenuLayoutImpl<V extends PagedMenuView<V, ?, E>, E> e
     @Nullable
     private final PagedLayout<V> customLayoutOrder;
     private final int objectsPerPageCount;
+    @Nullable
+    private final TemplateItem missingPageItem;
 
     private PagedInventoryMenuLayoutImpl(Builder<V, E> builder) {
         super(builder);
         this.customLayoutOrder = builder.layoutOrder;
+        this.missingPageItem = builder.missingPageItem;
         this.objectsPerPageCount = builder.layoutOrder == null ? countPagedButtons(buttons) : builder.layoutOrder.getObjectsPerPageCount();
         if (this.customLayoutOrder != null) {
             // Update button indexes with the custom layout order
@@ -134,12 +138,24 @@ public class PagedInventoryMenuLayoutImpl<V extends PagedMenuView<V, ?, E>, E> e
             return null;
         }
 
+        int pagesCount = this.objectsPerPageCount <= 0 ? 1 :
+                Math.max(1, (pagedObjects.size() + this.objectsPerPageCount - 1) / this.objectsPerPageCount);
+
+        if (this.missingPageItem != null && ((button instanceof PreviousPageButton && currentPage <= 1) ||
+                (button instanceof NextPageButton && currentPage >= pagesCount))) {
+            return this.missingPageItem.build(menuView.getInventoryViewer());
+        }
+
         if (button instanceof PreviousPageButton) {
             return new ItemBuilder(buttonItem)
+                    .replaceAll("{page}", (currentPage - 1) + "")
+                    .replaceAll("{pages}", pagesCount + "")
                     .replaceAll("{0}", (currentPage == 1 ? "&c" : "&a"))
                     .build(menuView.getInventoryViewer());
         } else if (button instanceof NextPageButton) {
             return new ItemBuilder(buttonItem)
+                    .replaceAll("{page}", (currentPage + 1) + "")
+                    .replaceAll("{pages}", pagesCount + "")
                     .replaceAll("{0}", (pagedObjects.size() > currentPage * this.objectsPerPageCount ? "&a" : "&c"))
                     .build(menuView.getInventoryViewer());
         } else if (button instanceof CurrentPageButton) {
@@ -161,6 +177,16 @@ public class PagedInventoryMenuLayoutImpl<V extends PagedMenuView<V, ?, E>, E> e
 
         @Nullable
         private PagedLayout<V> layoutOrder;
+        @Nullable
+        private TemplateItem missingPageItem;
+
+        /**
+         * The item of the page buttons when there is no page to go to. If null, they always keep their own item.
+         */
+        public Builder<V, E> setMissingPageItem(@Nullable TemplateItem missingPageItem) {
+            this.missingPageItem = missingPageItem;
+            return this;
+        }
 
         @Override
         public Builder<V, E> setPreviousPageSlots(List<Integer> slots) {

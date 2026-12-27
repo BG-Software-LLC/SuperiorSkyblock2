@@ -11,7 +11,6 @@ import com.bgsoftware.superiorskyblock.api.service.placeholders.PlaceholdersServ
 import com.bgsoftware.superiorskyblock.api.upgrades.UpgradeLevel;
 import com.bgsoftware.superiorskyblock.api.upgrades.cost.UpgradeCost;
 import com.bgsoftware.superiorskyblock.api.world.Dimension;
-import com.bgsoftware.superiorskyblock.api.world.GameSound;
 import com.bgsoftware.superiorskyblock.api.wrappers.SuperiorPlayer;
 import com.bgsoftware.superiorskyblock.core.LazyReference;
 import com.bgsoftware.superiorskyblock.core.collections.EnumerateMap;
@@ -19,13 +18,14 @@ import com.bgsoftware.superiorskyblock.core.collections.view.Int2IntMapView;
 import com.bgsoftware.superiorskyblock.core.key.Keys;
 import com.bgsoftware.superiorskyblock.core.key.category.KeyCategoryId;
 import com.bgsoftware.superiorskyblock.core.logging.Log;
-import com.bgsoftware.superiorskyblock.core.menu.TemplateItem;
 import com.bgsoftware.superiorskyblock.core.value.DoubleValue;
 import com.bgsoftware.superiorskyblock.core.value.IntValue;
 import com.bgsoftware.superiorskyblock.core.value.Value;
 import com.bgsoftware.superiorskyblock.island.role.SPlayerRole;
+import com.bgsoftware.superiorskyblock.module.upgrades.works.LevelRequirements;
 import com.google.common.base.Preconditions;
 import org.bukkit.OfflinePlayer;
+import org.bukkit.configuration.ConfigurationSection;
 import org.bukkit.entity.EntityType;
 import org.bukkit.potion.PotionEffectType;
 
@@ -53,7 +53,7 @@ public class SUpgradeLevel implements UpgradeLevel {
     };
 
     private final int level;
-    private final List<UpgradeCost> costs;
+    private volatile List<UpgradeCost> costs;
     private final List<String> commands;
     private final String permission;
     private final Set<UpgradeRequirement> requirements;
@@ -78,8 +78,9 @@ public class SUpgradeLevel implements UpgradeLevel {
     @Nullable
     private volatile CategoryLimitsCache entityCategoryLimitsCache;
 
+    private volatile LevelRequirements worksRequirements = LevelRequirements.EMPTY;
     @Nullable
-    private ItemData itemData;
+    private volatile ConfigurationSection config;
 
     public SUpgradeLevel(int level, List<UpgradeCost> costs, List<String> commands, String permission, Set<UpgradeRequirement> requirements,
                          Value<OptionalDouble> cropGrowth, Value<OptionalDouble> spawnerRates, Value<OptionalDouble> mobDrops,
@@ -486,37 +487,29 @@ public class SUpgradeLevel implements UpgradeLevel {
         return roleLimitsConverted.isEmpty() ? Collections.emptyMap() : Collections.unmodifiableMap(roleLimitsConverted);
     }
 
-    public void setItemData(TemplateItem hasNextLevel, TemplateItem noNextLevel,
-                            GameSound hasNextLevelSound, GameSound noNextLevelSound,
-                            List<String> hasNextLevelCommands, List<String> noNextLevelCommands) {
-        this.itemData = new ItemData(hasNextLevel, noNextLevel, hasNextLevelSound, noNextLevelSound, hasNextLevelCommands, noNextLevelCommands);
+    /**
+     * What the works to leave this level need, in addition to its costs.
+     */
+    public LevelRequirements getWorksRequirements() {
+        return worksRequirements;
     }
 
+    /**
+     * Set the values that admins can edit in the game.
+     */
+    public void setWorks(List<UpgradeCost> costs, LevelRequirements worksRequirements, ConfigurationSection config) {
+        this.config = config;
+        this.costs = Collections.unmodifiableList(costs);
+        this.worksRequirements = worksRequirements;
+    }
+
+    /**
+     * Get a value as it is written in the config of the level, such as "block-limits.HOPPER".
+     */
     @Nullable
-    public ItemData getItemData() {
-        return itemData;
-    }
-
-    public static class ItemData {
-
-        public TemplateItem hasNextLevel;
-        public TemplateItem noNextLevel;
-        public GameSound hasNextLevelSound;
-        public GameSound noNextLevelSound;
-        public List<String> hasNextLevelCommands;
-        public List<String> noNextLevelCommands;
-
-        public ItemData(TemplateItem hasNextLevel, TemplateItem noNextLevel,
-                        GameSound hasNextLevelSound, GameSound noNextLevelSound,
-                        List<String> hasNextLevelCommands, List<String> noNextLevelCommands) {
-            this.hasNextLevel = hasNextLevel;
-            this.noNextLevel = noNextLevel;
-            this.hasNextLevelSound = hasNextLevelSound;
-            this.noNextLevelSound = noNextLevelSound;
-            this.hasNextLevelCommands = hasNextLevelCommands;
-            this.noNextLevelCommands = noNextLevelCommands;
-        }
-
+    public Object getConfigValue(String path) {
+        ConfigurationSection config = this.config;
+        return config == null || config.isConfigurationSection(path) ? null : config.get(path);
     }
 
     private static class CategoryLimitsCache {

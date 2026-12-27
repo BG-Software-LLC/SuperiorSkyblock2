@@ -7,6 +7,7 @@ import com.bgsoftware.superiorskyblock.api.wrappers.SuperiorPlayer;
 import com.bgsoftware.superiorskyblock.commands.IAdminIslandCommand;
 import com.bgsoftware.superiorskyblock.core.events.plugin.PluginEventsFactory;
 import com.bgsoftware.superiorskyblock.core.messages.Message;
+import com.bgsoftware.superiorskyblock.player.PlayerNames;
 import org.bukkit.command.CommandSender;
 
 import java.util.Collections;
@@ -76,7 +77,7 @@ public class CmdAdminResetSettings implements IAdminIslandCommand {
         else if (targetPlayer == null)
             Message.SETTINGS_RESET_NAME.send(sender, islands.get(0).getName());
         else
-            Message.SETTINGS_RESET.send(sender, targetPlayer.getName());
+            Message.SETTINGS_RESET.send(sender, PlayerNames.display(targetPlayer));
     }
 
 }

@@ -86,7 +86,7 @@ public class NovaHook {
                 return true;
             }
 
-            SuperiorPlayer superiorPlayer = plugin.getPlayers().getSuperiorPlayer(player.getUniqueId());
+            SuperiorPlayer superiorPlayer = plugin.getPlayers().getPlayerOfAccount(player.getUniqueId());
 
             if (superiorPlayer == null) {
                 return true;
@@ -105,7 +105,7 @@ public class NovaHook {
                 return true;
             }
 
-            SuperiorPlayer superiorPlayer = plugin.getPlayers().getSuperiorPlayer(player.getUniqueId());
+            SuperiorPlayer superiorPlayer = plugin.getPlayers().getPlayerOfAccount(player.getUniqueId());
 
             if (superiorPlayer == null) {
                 return true;
@@ -124,7 +124,7 @@ public class NovaHook {
                 return true;
             }
 
-            SuperiorPlayer superiorPlayer = plugin.getPlayers().getSuperiorPlayer(player.getUniqueId());
+            SuperiorPlayer superiorPlayer = plugin.getPlayers().getPlayerOfAccount(player.getUniqueId());
 
             if (superiorPlayer == null) {
                 return true;
@@ -148,7 +148,7 @@ public class NovaHook {
                 return true;
             }
 
-            SuperiorPlayer superiorPlayer = plugin.getPlayers().getSuperiorPlayer(player.getUniqueId());
+            SuperiorPlayer superiorPlayer = plugin.getPlayers().getPlayerOfAccount(player.getUniqueId());
 
             if (superiorPlayer == null) {
                 return true;
@@ -167,7 +167,7 @@ public class NovaHook {
                 return true;
             }
 
-            SuperiorPlayer superiorPlayer = plugin.getPlayers().getSuperiorPlayer(player.getUniqueId());
+            SuperiorPlayer superiorPlayer = plugin.getPlayers().getPlayerOfAccount(player.getUniqueId());
 
             if (superiorPlayer == null) {
                 return true;

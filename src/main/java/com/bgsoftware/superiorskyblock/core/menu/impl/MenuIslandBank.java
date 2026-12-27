@@ -1,33 +1,32 @@
 package com.bgsoftware.superiorskyblock.core.menu.impl;
 
-import com.bgsoftware.superiorskyblock.core.menu.parser.MenuParserUtils;
-import com.bgsoftware.superiorskyblock.core.menu.MenuSlotsMap;
 import com.bgsoftware.common.annotations.Nullable;
 import com.bgsoftware.superiorskyblock.api.island.Island;
-import com.bgsoftware.superiorskyblock.api.menu.layout.MenuLayout;
 import com.bgsoftware.superiorskyblock.api.menu.view.MenuView;
-import com.bgsoftware.superiorskyblock.api.world.GameSound;
 import com.bgsoftware.superiorskyblock.api.wrappers.SuperiorPlayer;
-import com.bgsoftware.superiorskyblock.core.menu.parser.MenuParserImpl;
+import com.bgsoftware.superiorskyblock.core.EnumHelper;
+import com.bgsoftware.superiorskyblock.core.collections.view.CharIterator;
+import com.bgsoftware.superiorskyblock.core.logging.Log;
 import com.bgsoftware.superiorskyblock.core.menu.AbstractMenu;
 import com.bgsoftware.superiorskyblock.core.menu.MenuIdentifiers;
 import com.bgsoftware.superiorskyblock.core.menu.MenuParseResult;
-import com.bgsoftware.superiorskyblock.core.menu.button.impl.BankBalanceButton;
-import com.bgsoftware.superiorskyblock.core.menu.button.impl.BankCustomDepositButton;
-import com.bgsoftware.superiorskyblock.core.menu.button.impl.BankCustomWithdrawButton;
-import com.bgsoftware.superiorskyblock.core.menu.button.impl.BankDepositButton;
-import com.bgsoftware.superiorskyblock.core.menu.button.impl.BankWithdrawButton;
-import com.bgsoftware.superiorskyblock.core.menu.button.impl.OpenBankLogsButton;
-import com.bgsoftware.superiorskyblock.core.menu.view.impl.IslandMenuView;
+import com.bgsoftware.superiorskyblock.core.menu.button.impl.BankActionButton;
+import com.bgsoftware.superiorskyblock.core.menu.button.impl.BankBackButton;
+import com.bgsoftware.superiorskyblock.core.menu.parser.MenuParserImpl;
 import com.bgsoftware.superiorskyblock.core.menu.view.args.IslandViewArgs;
-import org.bukkit.configuration.file.YamlConfiguration;
+import com.bgsoftware.superiorskyblock.core.menu.view.impl.IslandMenuView;
+import org.bukkit.configuration.ConfigurationSection;
 
 import java.util.List;
+import java.util.Locale;
 
+/**
+ * The main menu of the bank, and the menus for depositing and withdrawing money.
+ */
 public class MenuIslandBank extends AbstractMenu<IslandMenuView, IslandViewArgs> {
 
-    private MenuIslandBank(MenuParseResult<IslandMenuView> parseResult) {
-        super(MenuIdentifiers.MENU_ISLAND_BANK, parseResult);
+    private MenuIslandBank(String identifier, MenuParseResult<IslandMenuView> parseResult) {
+        super(identifier, parseResult);
     }
 
     @Override
@@ -42,63 +41,53 @@ public class MenuIslandBank extends AbstractMenu<IslandMenuView, IslandViewArgs>
 
     @Nullable
     public static MenuIslandBank createInstance() {
-        MenuParseResult<IslandMenuView> menuParseResult = MenuParserImpl.getInstance().loadMenu("island-bank.yml",
-                null);
+        MenuParserImpl.getInstance().replacePatternMenu("island-bank.yml");
+        return createInstance(MenuIdentifiers.MENU_ISLAND_BANK, "island-bank.yml");
+    }
 
-        if (menuParseResult == null) {
+    @Nullable
+    public static MenuIslandBank createDepositInstance() {
+        return createInstance(MenuIdentifiers.MENU_BANK_DEPOSIT, "bank-deposit.yml");
+    }
+
+    @Nullable
+    public static MenuIslandBank createWithdrawInstance() {
+        return createInstance(MenuIdentifiers.MENU_BANK_WITHDRAW, "bank-withdraw.yml");
+    }
+
+    @Nullable
+    private static MenuIslandBank createInstance(String identifier, String fileName) {
+        MenuParseResult<IslandMenuView> menuParseResult = MenuParserImpl.getInstance().loadMenu(fileName, null);
+
+        if (menuParseResult == null)
             return null;
-        }
 
-        MenuSlotsMap menuSlotsMap = menuParseResult.getPatternSlots();
-        YamlConfiguration cfg = menuParseResult.getConfig();
-        MenuLayout.Builder<IslandMenuView> patternBuilder = menuParseResult.getLayoutBuilder();
+        CharIterator itemChars = menuParseResult.getPatternSlots().getChars();
+        while (itemChars.hasNext()) {
+            char itemChar = itemChars.next();
 
-        if (cfg.isConfigurationSection("items")) {
-            for (String itemChar : cfg.getConfigurationSection("items").getKeys(false)) {
-                if (cfg.isConfigurationSection("items." + itemChar + ".bank-action")) {
-                    List<Integer> slots = menuSlotsMap.getSlots(itemChar);
+            ConfigurationSection itemSection = menuParseResult.getConfig().getConfigurationSection("items." + itemChar);
+            if (itemSection == null)
+                continue;
 
-                    if (slots.isEmpty()) {
-                        continue;
-                    }
+            List<Integer> slots = menuParseResult.getSlotsForChar(itemChar);
+            String actionName = itemSection.getString("action", "NONE").toUpperCase(Locale.ENGLISH);
 
-                    GameSound successSound = MenuParserUtils.getSound(cfg.getConfigurationSection("sounds." + itemChar + ".success-sound"));
-                    GameSound failSound = MenuParserUtils.getSound(cfg.getConfigurationSection("sounds." + itemChar + ".fail-sound"));
-
-                    if (cfg.isDouble("items." + itemChar + ".bank-action.withdraw")) {
-                        double withdrawPercentage = cfg.getDouble("items." + itemChar + ".bank-action.withdraw");
-                        if (withdrawPercentage <= 0) {
-                            patternBuilder.mapButtons(slots, new BankCustomWithdrawButton.Builder()
-                                    .setFailSound(failSound).setSuccessSound(successSound));
-                        } else {
-                            patternBuilder.mapButtons(slots, new BankWithdrawButton.Builder(withdrawPercentage)
-                                    .setFailSound(failSound).setSuccessSound(successSound));
-                        }
-                    } else if (cfg.isList("items." + itemChar + ".bank-action.withdraw")) {
-                        List<String> withdrawCommands = cfg.getStringList("items." + itemChar + ".bank-action.withdraw");
-                        patternBuilder.mapButtons(slots, new BankWithdrawButton.Builder(withdrawCommands)
-                                .setFailSound(failSound).setSuccessSound(successSound));
-                    } else if (cfg.isDouble("items." + itemChar + ".bank-action.deposit")) {
-                        double depositPercentage = cfg.getDouble("items." + itemChar + ".bank-action.deposit");
-                        if (depositPercentage <= 0) {
-                            patternBuilder.mapButtons(slots, new BankCustomDepositButton.Builder()
-                                    .setFailSound(failSound).setSuccessSound(successSound));
-                        } else {
-                            patternBuilder.mapButtons(slots, new BankDepositButton.Builder(depositPercentage)
-                                    .setFailSound(failSound).setSuccessSound(successSound));
-                        }
-                    }
-                }
+            if (actionName.equals("BACK")) {
+                menuParseResult.getLayoutBuilder().mapButtons(slots, new BankBackButton.Builder<>());
+                continue;
             }
+
+            BankActionButton.Action action = EnumHelper.getEnum(BankActionButton.Action.class, actionName);
+            if (action == null) {
+                Log.warnFromFile(fileName, "Invalid action '", actionName, "' at ", itemSection.getCurrentPath(), ", skipping...");
+                action = BankActionButton.Action.NONE;
+            }
+
+            menuParseResult.getLayoutBuilder().mapButtons(slots, new BankActionButton.Builder("menus/" + fileName, action, itemSection));
         }
 
-        patternBuilder.mapButtons(MenuParserImpl.getInstance().parseButtonSlots(cfg, "balance", menuSlotsMap),
-                new BankBalanceButton.Builder());
-
-        patternBuilder.mapButtons(MenuParserImpl.getInstance().parseButtonSlots(cfg, "logs", menuSlotsMap),
-                new OpenBankLogsButton.Builder());
-
-        return new MenuIslandBank(menuParseResult);
+        return new MenuIslandBank(identifier, menuParseResult);
     }
 
 }
