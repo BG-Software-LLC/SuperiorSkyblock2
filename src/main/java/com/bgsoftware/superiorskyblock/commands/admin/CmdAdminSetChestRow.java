@@ -101,8 +101,7 @@ public class CmdAdminSetChestRow implements IAdminIslandCommand {
 
     @Override
     public List<String> adminTabComplete(SuperiorSkyblockPlugin plugin, CommandSender sender, @Nullable Island island, String[] args) {
-        return args.length == 5 && island != null ? CommandTabCompletes.getIntegersInRange(args[4], 1, 6) :
-                Collections.emptyList();
+        return args.length == 5 ? CommandTabCompletes.getIntegersInRange(args[4], 1, 6) : Collections.emptyList();
     }
 
 }
