@@ -115,7 +115,7 @@ public class CmdValue implements ISuperiorCommand {
 
     @Override
     public List<String> tabComplete(SuperiorSkyblockPlugin plugin, CommandSender sender, String[] args) {
-        return args.length == 2 ? CommandTabCompletes.getMaterials(args[1]) : Collections.emptyList();
+        return args.length == 2 ? CommandTabCompletes.getBlockMaterials(args[1]) : Collections.emptyList();
     }
 
 }

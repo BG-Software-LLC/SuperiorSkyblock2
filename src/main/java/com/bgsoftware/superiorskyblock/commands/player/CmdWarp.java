@@ -132,7 +132,7 @@ public class CmdWarp implements ISuperiorCommand {
 
         switch (args.length) {
             case 2: {
-                List<String> tabCompletes = new LinkedList<>(CommandTabCompletes.getPlayerIslandsExceptSender(plugin, sender, args[1], true,
+                List<String> tabCompletes = new LinkedList<>(CommandTabCompletes.getOnlinePlayersAndIslandsExceptSender(plugin, sender, args[1], true,
                         (player, island) -> island.getIslandWarps().values().stream().anyMatch(islandWarp ->
                                 island.isMember(superiorPlayer) || !islandWarp.hasPrivateFlag())));
 

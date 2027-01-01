@@ -42,7 +42,6 @@ import org.bukkit.Location;
 import org.bukkit.Material;
 import org.bukkit.attribute.Attribute;
 import org.bukkit.attribute.AttributeModifier;
-import org.bukkit.block.Biome;
 import org.bukkit.block.data.Ageable;
 import org.bukkit.block.data.BlockData;
 import org.bukkit.command.defaults.BukkitCommand;
@@ -83,18 +82,6 @@ public abstract class AbstractNMSAlgorithms implements NMSAlgorithms {
     private static final ReflectField<String> TITLE_FIELD = new ReflectField<String>(
             new ClassInfo("inventory.CraftInventoryCustom$MinecraftInventory",
                     ClassInfo.PackageType.CRAFTBUKKIT), String.class, "title").removeFinal();
-
-    private static final EnumBridge<Biome> BIOME_ENUM_BRIDGE = new EnumBridge<>() {
-        @Override
-        public Biome[] getValues() {
-            return Biome.values();
-        }
-
-        @Override
-        public String getName(Biome enumValue) {
-            return enumValue.name();
-        }
-    };
 
     static final int DATA_VERSION = ((CraftMagicNumbers) new ReflectField<>(
             CraftMagicNumbers.class, Object.class, "INSTANCE").get(null)).getDataVersion();
@@ -321,11 +308,6 @@ public abstract class AbstractNMSAlgorithms implements NMSAlgorithms {
     @Override
     public void hideAttributes(ItemMeta itemMeta) {
         itemMeta.setAttributeModifiers(EMPTY_ATTRIBUTES_MAP);
-    }
-
-    @Override
-    public EnumBridge<Biome> getBiomeBridge() {
-        return BIOME_ENUM_BRIDGE;
     }
 
     @Override

@@ -16,11 +16,10 @@ import com.bgsoftware.superiorskyblock.api.upgrades.Upgrade;
 import com.bgsoftware.superiorskyblock.api.world.Dimension;
 import com.bgsoftware.superiorskyblock.api.wrappers.SuperiorPlayer;
 import com.bgsoftware.superiorskyblock.core.Materials;
-import com.bgsoftware.superiorskyblock.core.SequentialListBuilder;
 import com.bgsoftware.superiorskyblock.core.menu.MenuIdentifiers;
-import com.bgsoftware.superiorskyblock.nms.NMSAlgorithms;
 import com.bgsoftware.superiorskyblock.world.BukkitEntities;
 import org.bukkit.Bukkit;
+import org.bukkit.Material;
 import org.bukkit.World;
 import org.bukkit.block.Biome;
 import org.bukkit.command.CommandSender;
@@ -28,6 +27,7 @@ import org.bukkit.entity.EntityType;
 import org.bukkit.entity.Player;
 import org.bukkit.potion.PotionEffectType;
 
+import java.util.ArrayList;
 import java.util.Arrays;
 import java.util.Collection;
 import java.util.Collections;
@@ -37,8 +37,6 @@ import java.util.Locale;
 import java.util.function.BiPredicate;
 import java.util.function.Function;
 import java.util.function.Predicate;
-import java.util.stream.IntStream;
-import java.util.stream.Stream;
 
 public class CommandTabCompletes {
 
@@ -46,326 +44,345 @@ public class CommandTabCompletes {
 
     }
 
-    public static List<String> getPlayerIslandsExceptSender(SuperiorSkyblockPlugin plugin, CommandSender sender, String argument, boolean hideVanish) {
-        return getPlayerIslandsExceptSender(plugin, sender, argument, hideVanish, (onlinePlayer, onlineIsland) -> true);
+    /*
+     * Island tab completes.
+     */
+
+    public static List<String> getIslandBannedPlayers(Island island, String argument) {
+        return getTabCompletes(island.getBannedPlayers(), SuperiorPlayer::getName, argument);
     }
 
-    public static List<String> getPlayerIslandsExceptSender(SuperiorSkyblockPlugin plugin, CommandSender sender,
-                                                            String argument, boolean hideVanish,
-                                                            BiPredicate<SuperiorPlayer, Island> islandPredicate) {
-        SuperiorPlayer superiorPlayer = sender instanceof Player ? plugin.getPlayers().getSuperiorPlayer(sender) : null;
-        Island island = superiorPlayer == null ? null : superiorPlayer.getIsland();
-        return getOnlinePlayersAndIslands(plugin, argument, hideVanish, (onlinePlayer, onlineIsland) ->
-                onlineIsland != null && (superiorPlayer == null || island == null || !island.equals(onlineIsland)) &&
-                        islandPredicate.test(onlinePlayer, onlineIsland));
-    }
-
-    public static List<String> getIslandMembersWithLowerRole(Island island, String argument, PlayerRole maxRole) {
-        return getIslandMembers(island, argument, islandMember -> islandMember.getPlayerRole().isLessThan(maxRole));
-    }
-
-    public static List<String> getIslandMembers(Island island, String argument, Predicate<SuperiorPlayer> predicate) {
-        return getPlayers(island.getIslandMembers(false), argument, predicate);
+    public static List<String> getIslandCoopPlayers(Island island, String argument) {
+        return getTabCompletes(island.getCoopPlayers(), SuperiorPlayer::getName, argument);
     }
 
     public static List<String> getIslandMembers(Island island, String argument) {
-        return getPlayers(island.getIslandMembers(false), argument);
+        return getIslandMembers(island, argument, null);
     }
 
-    public static List<String> getOnlinePlayersWithIsland(SuperiorSkyblockPlugin plugin, String argument, boolean hideVanished,
-                                                          Predicate<SuperiorPlayer> predicate) {
-        return getOnlinePlayers(plugin, argument, hideVanished, (onlinePlayer) ->
-                onlinePlayer != null && onlinePlayer.hasIsland() && predicate.test(onlinePlayer));
+    public static List<String> getIslandMembers(Island island, String argument, @Nullable Predicate<SuperiorPlayer> predicate) {
+        return getTabCompletes(island.getIslandMembers(false), predicate, SuperiorPlayer::getName, argument);
     }
 
-    public static List<String> getOnlinePlayers(SuperiorSkyblockPlugin plugin, String argument, boolean hideVanish) {
-        String lowerArgument = argument.toLowerCase(Locale.ENGLISH);
-        return new SequentialListBuilder<SuperiorPlayer>()
-                .filter(onlinePlayer -> (!hideVanish || onlinePlayer.isShownAsOnline()) &&
-                        onlinePlayer.getName().toLowerCase(Locale.ENGLISH).contains(lowerArgument))
-                .map(getOnlineSuperiorPlayers(plugin), SuperiorPlayer::getName);
+    public static List<String> getIslandRatedPlayers(SuperiorSkyblockPlugin plugin, Island island, String argument) {
+        return getTabCompletes(island.getRatings().keySet(), uuid ->
+                plugin.getPlayers().getSuperiorPlayer(uuid).getName(), argument);
     }
 
-    public static List<String> getOnlinePlayers(SuperiorSkyblockPlugin plugin, String argument, boolean hideVanish, Predicate<SuperiorPlayer> predicate) {
-        String lowerArgument = argument.toLowerCase(Locale.ENGLISH);
-        return new SequentialListBuilder<SuperiorPlayer>()
-                .filter(onlinePlayer -> (!hideVanish || onlinePlayer.isShownAsOnline()) &&
-                        predicate.test(onlinePlayer) && onlinePlayer.getName().toLowerCase(Locale.ENGLISH).contains(lowerArgument))
-                .map(getOnlineSuperiorPlayers(plugin), SuperiorPlayer::getName);
+    public static List<String> getIslandVisitors(Island island, String argument, boolean hideVanish) {
+        return getTabCompletes(island.getIslandVisitors(!hideVanish), SuperiorPlayer::getName, argument);
     }
 
-    public static List<String> getOnlinePlayersAndIslands(SuperiorSkyblockPlugin plugin, String argument, boolean hideVanish,
+    public static List<String> getIslandWarps(Island island, String argument) {
+        return getTabCompletes(island.getIslandWarps().keySet(), argument);
+    }
+
+    public static List<String> getOnlinePlayersAndIslandsExceptSender(SuperiorSkyblockPlugin plugin, CommandSender sender,
+                                                                      String argument, boolean hideVanished) {
+        return getOnlinePlayersAndIslandsExceptSender(plugin, sender, argument, hideVanished, null);
+    }
+
+    public static List<String> getOnlinePlayersAndIslandsExceptSender(SuperiorSkyblockPlugin plugin, CommandSender sender,
+                                                                      String argument, boolean hideVanished,
+                                                                      @Nullable BiPredicate<SuperiorPlayer, Island> predicate) {
+        SuperiorPlayer senderPlayer = sender instanceof Player ? plugin.getPlayers().getSuperiorPlayer(sender) : null;
+        Island senderIsland = senderPlayer == null ? null : senderPlayer.getIsland();
+
+        if (senderIsland == null) {
+            return getOnlinePlayersAndIslands(plugin, argument, hideVanished, predicate);
+        }
+
+        return getOnlinePlayersAndIslands(plugin, argument, hideVanished, (superiorPlayer, island) ->
+                !senderIsland.equals(island) && (predicate == null || predicate.test(superiorPlayer, island)));
+    }
+
+    public static List<String> getOnlinePlayersAndIslands(SuperiorSkyblockPlugin plugin, String argument, boolean hideVanished,
                                                           @Nullable BiPredicate<SuperiorPlayer, Island> predicate) {
-        List<String> tabArguments = new LinkedList<>();
+        List<String> tabCompletes = new LinkedList<>();
         String lowerArgument = argument.toLowerCase(Locale.ENGLISH);
 
         for (Player player : Bukkit.getOnlinePlayers()) {
-            SuperiorPlayer onlinePlayer = plugin.getPlayers().getSuperiorPlayer(player);
-            if (!hideVanish || onlinePlayer.isShownAsOnline()) {
-                Island onlineIsland = onlinePlayer.getIsland();
-                if (onlineIsland != null && (predicate == null || predicate.test(onlinePlayer, onlineIsland))) {
-                    if (onlinePlayer.getName().toLowerCase(Locale.ENGLISH).contains(lowerArgument))
-                        tabArguments.add(onlinePlayer.getName());
-                    if (onlineIsland.getStrippedName().toLowerCase(Locale.ENGLISH).contains(lowerArgument))
-                        tabArguments.add(onlineIsland.getStrippedName());
+            SuperiorPlayer superiorPlayer = plugin.getPlayers().getSuperiorPlayer(player);
+
+            if (!hideVanished || superiorPlayer.isShownAsOnline()) {
+                Island island = superiorPlayer.getIsland();
+
+                if (island != null && (predicate == null || predicate.test(superiorPlayer, island))) {
+                    if (superiorPlayer.getName().toLowerCase(Locale.ENGLISH).contains(lowerArgument)) {
+                        tabCompletes.add(superiorPlayer.getName());
+                    }
+                    if (island.getStrippedName().toLowerCase(Locale.ENGLISH).contains(lowerArgument)) {
+                        tabCompletes.add(island.getStrippedName());
+                    }
                 }
             }
         }
 
-        return Collections.unmodifiableList(tabArguments);
+        return tabCompletes.isEmpty() ? Collections.emptyList() : Collections.unmodifiableList(tabCompletes);
     }
 
     public static List<String> getOnlinePlayersAndMultipleIslands(SuperiorSkyblockPlugin plugin, String argument, boolean hideVanish,
-                                                          @Nullable BiPredicate<SuperiorPlayer, Island> predicate) {
-        List<String> onlinePlayersAndIslands = getOnlinePlayersAndIslands(plugin, argument, hideVanish, predicate);
+                                                                  @Nullable BiPredicate<SuperiorPlayer, Island> predicate) {
+        List<String> tabCompletes = getOnlinePlayersAndIslands(plugin, argument, hideVanish, predicate);
 
-        if (!"*".contains(argument) || !hasMatchingIsland(plugin, predicate))
-            return onlinePlayersAndIslands;
+        if (!"*".contains(argument) || !hasMatchingIsland(plugin, predicate)) {
+            return tabCompletes;
+        }
 
-        // Same order as IAdminIslandCommand#tabComplete: "*" comes first.
-        List<String> tabArguments = new LinkedList<>();
-        tabArguments.add("*");
-        tabArguments.addAll(onlinePlayersAndIslands);
+        List<String> finalTabCompletes = new ArrayList<>(tabCompletes.size() + 1);
+        finalTabCompletes.add("*");
+        finalTabCompletes.addAll(tabCompletes);
 
-        return Collections.unmodifiableList(tabArguments);
+        return Collections.unmodifiableList(finalTabCompletes);
     }
 
     private static boolean hasMatchingIsland(SuperiorSkyblockPlugin plugin, @Nullable BiPredicate<SuperiorPlayer, Island> predicate) {
-        if (predicate == null)
+        if (predicate == null) {
             return !plugin.getGrid().getIslands().isEmpty();
+        }
 
         for (Island island : plugin.getGrid().getIslands()) {
-            if (predicate.test(island.getOwner(), island))
+            if (predicate.test(island.getOwner(), island)) {
                 return true;
+            }
         }
 
         return false;
     }
 
-    public static List<String> getIslandWarps(Island island, String argument) {
-        return filterByArgument(island.getIslandWarps().keySet(), argument.toLowerCase(Locale.ENGLISH));
+    /*
+     * Player tab completes.
+     */
+
+    public static List<String> getOnlinePlayersWithoutIsland(SuperiorSkyblockPlugin plugin, String argument, boolean hideVanished) {
+        return getOnlinePlayers(plugin, argument, hideVanished, superiorPlayer -> !superiorPlayer.hasIsland());
     }
 
-    public static List<String> getIslandVisitors(Island island, String argument, boolean hideVanish) {
-        return getPlayers(island.getIslandVisitors(!hideVanish), argument);
+    public static List<String> getOnlinePlayersWithIsland(SuperiorSkyblockPlugin plugin, String argument, boolean hideVanished,
+                                                          @Nullable Predicate<SuperiorPlayer> predicate) {
+        return getOnlinePlayers(plugin, argument, hideVanished, (superiorPlayer) ->
+                superiorPlayer.hasIsland() && (predicate == null || predicate.test(superiorPlayer)));
     }
 
-    public static List<String> getCustomComplete(String argument, String... tabVariables) {
-        return getCustomComplete(argument, Arrays.asList(tabVariables));
+    public static List<String> getOnlinePlayers(SuperiorSkyblockPlugin plugin, String argument, boolean hideVanished) {
+        return getOnlinePlayers(plugin, argument, hideVanished, null);
     }
 
-    public static List<String> getCustomComplete(String argument, Collection<String> tabVariables) {
-        return filterByArgument(tabVariables, argument.toLowerCase(Locale.ENGLISH));
-    }
-
-    public static List<String> getCustomComplete(String argument, Predicate<String> predicate, String... tabVariables) {
+    public static List<String> getOnlinePlayers(SuperiorSkyblockPlugin plugin, String argument, boolean hideVanished,
+                                                @Nullable Predicate<SuperiorPlayer> predicate) {
+        List<String> tabCompletes = new LinkedList<>();
         String lowerArgument = argument.toLowerCase(Locale.ENGLISH);
-        return new SequentialListBuilder<String>()
-                .filter(var -> var.contains(lowerArgument) && predicate.test(var))
-                .build(Arrays.asList(tabVariables));
-    }
 
-    public static List<String> getCustomComplete(String argument, IntStream tabVariables) {
-        String lowerArgument = argument.toLowerCase(Locale.ENGLISH);
-        return new SequentialListBuilder<String>()
-                .filter(var -> var.contains(lowerArgument))
-                .build(tabVariables.mapToObj(i -> i + ""));
-    }
+        for (Player player : Bukkit.getOnlinePlayers()) {
+            SuperiorPlayer superiorPlayer = plugin.getPlayers().getSuperiorPlayer(player);
 
-    public static List<String> getSchematics(SuperiorSkyblockPlugin plugin, String argument) {
-        String lowerArgument = argument.toLowerCase(Locale.ENGLISH);
-        return new SequentialListBuilder<String>()
-                .filter(schematic -> !plugin.getSchematics().isDimensionSchematic(schematic)
-                        && schematic.toLowerCase(Locale.ENGLISH).contains(lowerArgument))
-                .build(plugin.getSchematics().getSchematics());
-    }
-
-    public static List<String> getIslandBannedPlayers(Island island, String argument) {
-        return getPlayers(island.getBannedPlayers(), argument);
-    }
-
-    public static List<String> getUpgrades(SuperiorSkyblockPlugin plugin, String argument) {
-        return filterByArgument(plugin.getUpgrades().getUpgrades(), Upgrade::getName, argument.toLowerCase(Locale.ENGLISH));
-    }
-
-    public static List<String> getPlayerRoles(SuperiorSkyblockPlugin plugin, String argument, Predicate<PlayerRole> predicate) {
-        String lowerArgument = argument.toLowerCase(Locale.ENGLISH);
-        return new SequentialListBuilder<PlayerRole>()
-                .filter(playerRole -> (predicate == null || predicate.test(playerRole)) &&
-                        playerRole.toString().toLowerCase(Locale.ENGLISH).contains(lowerArgument))
-                .map(plugin.getRoles().getRoles(), PlayerRole::getName);
-    }
-
-    public static List<String> getMaterials(String argument) {
-        String lowerArgument = argument.toLowerCase(Locale.ENGLISH);
-        return new SequentialListBuilder<String>().build(Materials.getBlocksNonLegacy().stream()
-                .filter(material -> material.isBlock() && !Materials.isLegacy(material))
-                .map(material -> material.name().toLowerCase(Locale.ENGLISH))
-                .filter(materialName -> materialName.contains(lowerArgument)));
-    }
-
-    public static List<String> getPotionEffects(String argument) {
-        String lowerArgument = argument.toLowerCase(Locale.ENGLISH);
-        return new SequentialListBuilder<PotionEffectType>()
-                .filter(potionEffectType -> {
-                    try {
-                        return potionEffectType != null && potionEffectType.getName().toLowerCase(Locale.ENGLISH).contains(lowerArgument);
-                    } catch (Exception ex) {
-                        return false;
+            if (!hideVanished || superiorPlayer.isShownAsOnline()) {
+                if (predicate == null || predicate.test(superiorPlayer)) {
+                    if (superiorPlayer.getName().toLowerCase(Locale.ENGLISH).contains(lowerArgument)) {
+                        tabCompletes.add(superiorPlayer.getName());
                     }
-                })
-                .map(PotionEffectType.values(), potionEffectType -> {
-                    String name = potionEffectType.getName();
-                    if (name.startsWith("minecraft:")) {
-                        name = name.substring("minecraft:".length()).toLowerCase(Locale.ENGLISH);
-                    } else {
-                        name = name.toLowerCase(Locale.ENGLISH);
-                    }
-                    return name;
-                });
+                }
+            }
+        }
+
+        return tabCompletes.isEmpty() ? Collections.emptyList() : Collections.unmodifiableList(tabCompletes);
     }
 
-    public static List<String> getEntityCategories(SuperiorSkyblockPlugin plugin, String argument) {
-        return getCategories(plugin.getSettings().getEntityCategoriesMapping().getCategories(), argument);
-    }
+    /*
+     * Object tab completes.
+     */
 
     public static List<String> getBlockCategories(SuperiorSkyblockPlugin plugin, String argument) {
-        return getCategories(plugin.getSettings().getBlockCategoriesMapping().getCategories(), argument);
+        return getLoweredTabCompletes(plugin.getSettings().getBlockCategoriesMapping().getCategories(),
+                KeyCategory::getName, argument);
     }
 
-    private static List<String> getCategories(List<KeyCategory> categories, String argument) {
-        String lowerArgument = argument.toLowerCase(Locale.ENGLISH);
-        return new SequentialListBuilder<String>().build(categories.stream()
-                .map(category -> category.getName().toLowerCase(Locale.ENGLISH))
-                .filter(categoryName -> categoryName.contains(lowerArgument)));
+    public static List<String> getBlockMaterials(String argument) {
+        return getLoweredTabCompletes(Materials.getBlocksNonLegacy(), Material::name, argument);
     }
 
-    public static List<String> getEntitiesForLimit(String argument) {
-        String lowerArgument = argument.toLowerCase(Locale.ENGLISH);
-        return new SequentialListBuilder<String>().build(Stream.of(EntityType.values())
-                .filter(BukkitEntities::canHaveLimit)
-                .map(entityType -> entityType.name().toLowerCase(Locale.ENGLISH))
-                .filter(entityTypeName -> entityTypeName.contains(lowerArgument)));
-    }
-
-    public static List<String> getMaterialsForGenerators(String argument) {
-        String lowerArgument = argument.toLowerCase(Locale.ENGLISH);
-        return new SequentialListBuilder<String>().build(Materials.getSolids().stream()
-                .map(material -> material.name().toLowerCase(Locale.ENGLISH))
-                .filter(materialName -> materialName.contains(lowerArgument)));
-    }
-
-    public static List<String> getMissions(SuperiorSkyblockPlugin plugin, String argument, Predicate<Mission<?>> predicate) {
-        String lowerArgument = argument.toLowerCase(Locale.ENGLISH);
-        return new SequentialListBuilder<String>().build(plugin.getMissions().getAllMissions().stream()
-                .filter(mission -> predicate.test(mission) &&
-                        mission.getName().toLowerCase(Locale.ENGLISH).contains(lowerArgument))
-                .map(mission -> mission.getName().toLowerCase(Locale.ENGLISH)));
-    }
-
-    public static List<String> getMissionCategories(SuperiorSkyblockPlugin plugin, String argument, Predicate<MissionCategory> predicate) {
-        String lowerArgument = argument.toLowerCase(Locale.ENGLISH);
-        return new SequentialListBuilder<String>().build(plugin.getMissions().getMissionCategories().stream()
-                .filter(category -> predicate.test(category) &&
-                        category.getName().toLowerCase(Locale.ENGLISH).contains(lowerArgument))
-                .map(category -> category.getName().toLowerCase(Locale.ENGLISH)));
-    }
-
-    public static List<String> getCustomMenus(SuperiorSkyblockPlugin plugin, String argument) {
-        return filterByArgument(plugin.getMenus().getCustomMenus().values(), menu ->
-                        menu.getIdentifier().substring(MenuIdentifiers.MENU_CUSTOM_PREFIX.length()),
-                argument.toLowerCase(Locale.ENGLISH));
-    }
-
-    public static List<String> getBiomes(SuperiorSkyblockPlugin plugin, String argument) {
-        NMSAlgorithms.EnumBridge<Biome> biomeEnumBridge = plugin.getNMSAlgorithms().getBiomeBridge();
-        return filterByArgument(biomeEnumBridge.getValues(), biomeEnumBridge::getName, argument.toLowerCase(Locale.ENGLISH));
-    }
-
-    public static List<String> getWorlds(String argument) {
-        return filterByArgument(Bukkit.getWorlds(), World::getName, argument.toLowerCase(Locale.ENGLISH));
-    }
-
-    public static List<String> getIslandPrivileges(String argument) {
-        String lowerArgument = argument.toLowerCase(Locale.ENGLISH);
-        return new SequentialListBuilder<String>()
-                .filter(name -> name.contains(lowerArgument))
-                .build(IslandPrivilege.values(), islandPrivilege -> islandPrivilege.getName().toLowerCase(Locale.ENGLISH));
-    }
-
-    public static List<String> getRatedPlayers(SuperiorSkyblockPlugin plugin, Island island, String argument) {
-        return filterByArgument(island.getRatings().keySet(),
-                playerUUID -> plugin.getPlayers().getSuperiorPlayer(playerUUID).getName(),
-                argument.toLowerCase(Locale.ENGLISH));
-    }
-
-    public static List<String> getRatings(String argument) {
-        return getFromEnum(Arrays.asList(Rating.values()), argument.toLowerCase(Locale.ENGLISH));
-    }
-
-    public static List<String> getIslandFlags(String argument) {
-        String lowerArgument = argument.toLowerCase(Locale.ENGLISH);
-        return new SequentialListBuilder<String>()
-                .filter(name -> name.contains(lowerArgument))
-                .build(IslandFlag.values(), islandFlag -> islandFlag.getName().toLowerCase(Locale.ENGLISH));
-    }
-
-    public static List<String> getDimensions(SuperiorSkyblockPlugin plugin, String argument) {
-        String lowerArgument = argument.toLowerCase(Locale.ENGLISH);
-        return new SequentialListBuilder<String>().build(Dimension.values().stream()
-                .filter(dimension -> plugin.getProviders().getWorldsProvider().isDimensionEnabled(dimension) &&
-                        dimension.getName().toLowerCase(Locale.ENGLISH).contains(lowerArgument))
-                .map(dimension -> dimension.getName().toLowerCase(Locale.ENGLISH)));
+    public static List<String> getBiomes(String argument) {
+        // In 1.21.4+, Biome is no longer an enum, so we cannot use Biome::name directly.
+        // noinspection Convert2MethodRef
+        return getLoweredTabCompletes(Biome.values(), biome -> biome.name(), argument);
     }
 
     public static List<String> getBorderColors(String argument) {
-        return getFromEnum(Arrays.asList(BorderColor.values()), argument.toLowerCase(Locale.ENGLISH));
+        return getLoweredTabCompletes(BorderColor.values(), BorderColor::name, argument);
+    }
+
+    public static List<String> getCustomMenus(SuperiorSkyblockPlugin plugin, String argument) {
+        return getTabCompletes(plugin.getMenus().getCustomMenus().values(), menu ->
+                menu.getIdentifier().substring(MenuIdentifiers.MENU_CUSTOM_PREFIX.length()), argument);
+    }
+
+    public static List<String> getDimensions(SuperiorSkyblockPlugin plugin, String argument) {
+        return getLoweredTabCompletes(Dimension.values(), dimension ->
+                plugin.getProviders().getWorldsProvider().isDimensionEnabled(dimension), Dimension::getName, argument);
+    }
+
+    public static List<String> getEntityCategories(SuperiorSkyblockPlugin plugin, String argument) {
+        return getLoweredTabCompletes(plugin.getSettings().getEntityCategoriesMapping().getCategories(),
+                KeyCategory::getName, argument);
+    }
+
+    public static List<String> getIslandFlags(String argument) {
+        return getLoweredTabCompletes(IslandFlag.values(), IslandFlag::getName, argument);
+    }
+
+    public static List<String> getIslandPrivileges(String argument) {
+        return getLoweredTabCompletes(IslandPrivilege.values(), IslandPrivilege::getName, argument);
+    }
+
+    public static List<String> getLimitableEntityTypes(String argument) {
+        return getLoweredTabCompletes(BukkitEntities.getLimitableEntityTypes(), EntityType::name, argument);
+    }
+
+    public static List<String> getMissionCategories(SuperiorSkyblockPlugin plugin, String argument, Predicate<MissionCategory> predicate) {
+        return getLoweredTabCompletes(plugin.getMissions().getMissionCategories(), predicate, MissionCategory::getName, argument);
+    }
+
+    public static List<String> getMissions(SuperiorSkyblockPlugin plugin, String argument, Predicate<Mission<?>> predicate) {
+        return getLoweredTabCompletes(plugin.getMissions().getAllMissions(), predicate, Mission::getName, argument);
     }
 
     public static List<String> getModules(SuperiorSkyblockPlugin plugin, String argument) {
-        return filterByArgument(plugin.getModules().getModules(), PluginModule::getName, argument.toLowerCase(Locale.ENGLISH));
+        return getTabCompletes(plugin.getModules().getModules(), PluginModule::getName, argument);
     }
 
-    private static List<String> getPlayers(Collection<SuperiorPlayer> players, String argument) {
-        return filterByArgument(players, SuperiorPlayer::getName, argument.toLowerCase(Locale.ENGLISH));
+    public static List<String> getPlayerRoles(SuperiorSkyblockPlugin plugin, String argument, Predicate<PlayerRole> predicate) {
+        return getTabCompletes(plugin.getRoles().getRoles(), predicate, PlayerRole::getName, argument);
     }
 
-    private static List<String> getPlayers(Collection<SuperiorPlayer> players, String argument, Predicate<SuperiorPlayer> predicate) {
+    public static List<String> getPotionEffectTypes(String argument) {
+        List<String> tabCompletes = new LinkedList<>();
         String lowerArgument = argument.toLowerCase(Locale.ENGLISH);
-        return new SequentialListBuilder<SuperiorPlayer>()
-                .filter(player -> predicate.test(player) && player.getName().toLowerCase(Locale.ENGLISH).contains(lowerArgument))
-                .map(players, SuperiorPlayer::getName);
+
+        for (PotionEffectType potionEffectType : PotionEffectType.values()) {
+            if (potionEffectType == null) {
+                continue;
+            }
+
+            String name = potionEffectType.getName().toLowerCase(Locale.ENGLISH);
+
+            if (name.startsWith("minecraft:")) {
+                name = name.substring("minecraft:".length());
+            }
+
+            if (name.contains(lowerArgument)) {
+                tabCompletes.add(name);
+            }
+        }
+
+        return tabCompletes.isEmpty() ? Collections.emptyList() : Collections.unmodifiableList(tabCompletes);
     }
 
-    private static List<SuperiorPlayer> getOnlineSuperiorPlayers(SuperiorSkyblockPlugin plugin) {
-        return new SequentialListBuilder<SuperiorPlayer>()
-                .mutable()
-                .build(Bukkit.getOnlinePlayers(), player -> plugin.getPlayers().getSuperiorPlayer(player));
+    public static List<String> getRatings(String argument) {
+        return getLoweredTabCompletes(Rating.values(), Rating::name, argument);
     }
 
-    private static List<String> filterByArgument(Collection<String> collection, String argument) {
-        return new SequentialListBuilder<String>()
-                .filter(name -> name.toLowerCase(Locale.ENGLISH).contains(argument))
-                .build(collection);
+    public static List<String> getSchematics(SuperiorSkyblockPlugin plugin, String argument) {
+        return getTabCompletes(plugin.getSchematics().getSchematics(), schematic ->
+                !plugin.getSchematics().isDimensionSchematic(schematic), Function.identity(), argument);
     }
 
-    private static <E> List<String> filterByArgument(Collection<E> collection, Function<E, String> mapper, String argument) {
-        return new SequentialListBuilder<String>()
-                .filter(name -> name.toLowerCase(Locale.ENGLISH).contains(argument))
-                .build(collection, mapper);
+    public static List<String> getSolidMaterials(String argument) {
+        return getLoweredTabCompletes(Materials.getSolids(), Material::name, argument);
     }
 
-    private static <E> List<String> filterByArgument(E[] collection, Function<E, String> mapper, String argument) {
-        return new SequentialListBuilder<String>()
-                .filter(name -> name.toLowerCase(Locale.ENGLISH).contains(argument))
-                .build(collection, mapper);
+    public static List<String> getUpgrades(SuperiorSkyblockPlugin plugin, String argument) {
+        return getTabCompletes(plugin.getUpgrades().getUpgrades(), Upgrade::getName, argument);
     }
 
-    private static List<String> getFromEnum(Collection<Enum<?>> enums, String argument) {
+    public static List<String> getWorlds(String argument) {
+        return getTabCompletes(Bukkit.getWorlds(), World::getName, argument);
+    }
+
+    /*
+     * Custom tab completes.
+     */
+
+    public static List<String> getCustomComplete(String argument, String... variables) {
+        return getCustomComplete(argument, Arrays.asList(variables));
+    }
+
+    public static List<String> getCustomComplete(String argument, Collection<String> variables) {
+        return getTabCompletes(variables, argument);
+    }
+
+    public static List<String> getCustomComplete(String argument, Predicate<String> predicate, String... variables) {
+        return getTabCompletes(Arrays.asList(variables), predicate, Function.identity(), argument);
+    }
+
+    public static List<String> getIntegersInRange(String argument, int min, int max) {
+        List<String> tabCompletes = new LinkedList<>();
         String lowerArgument = argument.toLowerCase(Locale.ENGLISH);
-        return new SequentialListBuilder<String>()
-                .filter(name -> name.contains(lowerArgument))
-                .build(enums, enumElement -> enumElement.name().toLowerCase(Locale.ENGLISH));
+
+        for (int i = min; i <= max; i++) {
+            String value = String.valueOf(i);
+
+            if (value.contains(lowerArgument)) {
+                tabCompletes.add(value);
+            }
+        }
+
+        return tabCompletes.isEmpty() ? Collections.emptyList() : Collections.unmodifiableList(tabCompletes);
+    }
+
+    /*
+     * Helpers.
+     */
+
+    private static List<String> getTabCompletes(Collection<String> collection, String argument) {
+        return getTabCompletes(collection, null, Function.identity(), argument);
+    }
+
+    private static <E> List<String> getTabCompletes(Collection<E> collection, Function<E, String> mapper, String argument) {
+        return getTabCompletes(collection, null, mapper, argument);
+    }
+
+    private static <E> List<String> getTabCompletes(Collection<E> collection, @Nullable Predicate<E> predicate,
+                                                    Function<E, String> mapper, String argument) {
+        List<String> tabCompletes = new LinkedList<>();
+        String lowerArgument = argument.toLowerCase(Locale.ENGLISH);
+
+        for (E element : collection) {
+            if (predicate == null || predicate.test(element)) {
+                String name = mapper.apply(element);
+
+                if (name.toLowerCase(Locale.ENGLISH).contains(lowerArgument)) {
+                    tabCompletes.add(name);
+                }
+            }
+        }
+
+        return tabCompletes.isEmpty() ? Collections.emptyList() : Collections.unmodifiableList(tabCompletes);
+    }
+
+    private static <E> List<String> getLoweredTabCompletes(E[] collection, Function<E, String> mapper, String argument) {
+        return getLoweredTabCompletes(Arrays.asList(collection), null, mapper, argument);
+    }
+
+    private static <E> List<String> getLoweredTabCompletes(Collection<E> collection, Function<E, String> mapper, String argument) {
+        return getLoweredTabCompletes(collection, null, mapper, argument);
+    }
+
+    private static <E> List<String> getLoweredTabCompletes(Collection<E> collection, @Nullable Predicate<E> predicate,
+                                                           Function<E, String> mapper, String argument) {
+        List<String> tabCompletes = new LinkedList<>();
+        String lowerArgument = argument.toLowerCase(Locale.ENGLISH);
+
+        for (E element : collection) {
+            if (predicate == null || predicate.test(element)) {
+                String name = mapper.apply(element).toLowerCase(Locale.ENGLISH);
+
+                if (name.contains(lowerArgument)) {
+                    tabCompletes.add(name);
+                }
+            }
+        }
+
+        return tabCompletes.isEmpty() ? Collections.emptyList() : Collections.unmodifiableList(tabCompletes);
     }
 
 }

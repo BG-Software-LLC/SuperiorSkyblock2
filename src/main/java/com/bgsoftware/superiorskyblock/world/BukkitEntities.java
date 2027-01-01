@@ -31,8 +31,11 @@ import org.bukkit.projectiles.ProjectileSource;
 
 import java.util.Arrays;
 import java.util.Collections;
+import java.util.EnumSet;
 import java.util.LinkedList;
 import java.util.List;
+import java.util.Set;
+import java.util.function.Predicate;
 
 public class BukkitEntities {
 
@@ -45,6 +48,8 @@ public class BukkitEntities {
     private static final EntityType NAUTILUS_TYPE = EnumHelper.getEnum(EntityType.class, "NAUTILUS");
     @Nullable
     private static final EntityType ZOMBIE_NAUTILUS_TYPE = EnumHelper.getEnum(EntityType.class, "ZOMBIE_NAUTILUS");
+
+    private static final EnumSet<EntityType> LIMITABLE_ENTITY_TYPES = allOf(BukkitEntities::canHaveLimit);
 
     private static final boolean ABSTRACT_HORSE_SUPPORT = isAbstractHorseSupported();
 
@@ -140,6 +145,10 @@ public class BukkitEntities {
         return player == null ? null : plugin.getPlayers().getSuperiorPlayer(player);
     }
 
+    public static Set<EntityType> getLimitableEntityTypes() {
+        return Collections.unmodifiableSet(LIMITABLE_ENTITY_TYPES);
+    }
+
     public static boolean canHaveBlock(EntityType entityType) {
         Class<?> entityClass = entityType.getEntityClass();
 
@@ -193,6 +202,12 @@ public class BukkitEntities {
         } catch (ClassNotFoundException error) {
             return false;
         }
+    }
+
+    private static EnumSet<EntityType> allOf(Predicate<EntityType> predicate) {
+        EnumSet<EntityType> enumSet = EnumSet.noneOf(EntityType.class);
+        Arrays.stream(EntityType.values()).filter(predicate).forEach(enumSet::add);
+        return enumSet;
     }
 
 }

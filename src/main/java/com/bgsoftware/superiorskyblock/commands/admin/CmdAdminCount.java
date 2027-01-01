@@ -120,11 +120,11 @@ public class CmdAdminCount implements IAdminIslandCommand {
     }
 
     @Override
-    public List<String> adminTabComplete(SuperiorSkyblockPlugin plugin, CommandSender sender, Island island, String[] args) {
+    public List<String> adminTabComplete(SuperiorSkyblockPlugin plugin, CommandSender sender, @Nullable Island island, String[] args) {
         if (args.length != 4)
             return Collections.emptyList();
 
-        List<String> list = new LinkedList<>(CommandTabCompletes.getMaterials(args[3]));
+        List<String> list = new LinkedList<>(CommandTabCompletes.getBlockMaterials(args[3]));
 
         if ("*".contains(args[3]))
             list.add("*");

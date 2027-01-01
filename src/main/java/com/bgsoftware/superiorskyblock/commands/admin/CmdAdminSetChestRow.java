@@ -15,7 +15,6 @@ import org.bukkit.command.CommandSender;
 
 import java.util.Collections;
 import java.util.List;
-import java.util.stream.IntStream;
 
 public class CmdAdminSetChestRow implements IAdminIslandCommand {
 
@@ -101,12 +100,9 @@ public class CmdAdminSetChestRow implements IAdminIslandCommand {
     }
 
     @Override
-    public List<String> adminTabComplete(SuperiorSkyblockPlugin plugin, CommandSender sender, Island island, String[] args) {
-        return args.length == 4 && island != null ?
-                CommandTabCompletes.getCustomComplete(args[3], IntStream.range(1, island.getChestSize() + 1)) :
-                args.length == 5 && island != null ?
-                        CommandTabCompletes.getCustomComplete(args[4], IntStream.range(1, 7)) :
-                        Collections.emptyList();
+    public List<String> adminTabComplete(SuperiorSkyblockPlugin plugin, CommandSender sender, @Nullable Island island, String[] args) {
+        return args.length == 5 && island != null ? CommandTabCompletes.getIntegersInRange(args[4], 1, 6) :
+                Collections.emptyList();
     }
 
 }

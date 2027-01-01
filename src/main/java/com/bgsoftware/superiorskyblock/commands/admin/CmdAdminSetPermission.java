@@ -85,7 +85,7 @@ public class CmdAdminSetPermission implements IAdminIslandCommand {
     }
 
     @Override
-    public List<String> adminTabComplete(SuperiorSkyblockPlugin plugin, CommandSender sender, Island island, String[] args) {
+    public List<String> adminTabComplete(SuperiorSkyblockPlugin plugin, CommandSender sender, @Nullable Island island, String[] args) {
         switch (args.length) {
             case 4:
                 return CommandTabCompletes.getIslandPrivileges(args[3]);

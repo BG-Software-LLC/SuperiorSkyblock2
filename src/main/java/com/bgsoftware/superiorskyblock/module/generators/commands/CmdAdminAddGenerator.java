@@ -147,8 +147,8 @@ public class CmdAdminAddGenerator implements IAdminIslandCommand {
     }
 
     @Override
-    public List<String> adminTabComplete(SuperiorSkyblockPlugin plugin, CommandSender sender, Island island, String[] args) {
-        return args.length == 4 ? CommandTabCompletes.getMaterialsForGenerators(args[3]) :
+    public List<String> adminTabComplete(SuperiorSkyblockPlugin plugin, CommandSender sender, @Nullable Island island, String[] args) {
+        return args.length == 4 ? CommandTabCompletes.getSolidMaterials(args[3]) :
                 args.length == 6 ? CommandTabCompletes.getDimensions(plugin, args[5]) : Collections.emptyList();
     }
 

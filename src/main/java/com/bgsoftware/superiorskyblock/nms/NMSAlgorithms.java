@@ -24,18 +24,6 @@ import java.util.Optional;
 
 public interface NMSAlgorithms {
 
-    EnumBridge<Biome> BIOME_ENUM_BRIDGE = new EnumBridge<Biome>() {
-        @Override
-        public Biome[] getValues() {
-            return Biome.values();
-        }
-
-        @Override
-        public String getName(Biome enumValue) {
-            return enumValue.name();
-        }
-    };
-
     void setTitle(Inventory inventory, String title);
 
     void registerCommand(BukkitCommand command);
@@ -103,24 +91,12 @@ public interface NMSAlgorithms {
 
     }
 
-    default EnumBridge<Biome> getBiomeBridge() {
-        return BIOME_ENUM_BRIDGE;
-    }
-
     default BukkitEventsListener.GameEventCreator getGenericGameCreator() {
         throw new UnsupportedOperationException("Not supported in this version");
     }
 
     default boolean isSoftExplosion(EntityExplodeEvent e) {
         return false;
-    }
-
-    interface EnumBridge<T> {
-
-        T[] getValues();
-
-        String getName(T enumValue);
-
     }
 
 }
