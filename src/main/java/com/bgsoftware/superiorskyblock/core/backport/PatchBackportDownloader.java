@@ -11,6 +11,8 @@ import java.io.File;
 
 public class PatchBackportDownloader {
 
+    public static final String MODULE_NAME = "patch-backport";
+
     private static final RemoteHubDownloader DOWNLOADER = new RemoteHubDownloader(
             "https://hub.bg-software.com/job/SuperiorSkyblock2%20-%20PatchBackport%20Module%20-%20Dev%20Builds/lastSuccessfulBuild/");
 
@@ -34,7 +36,7 @@ public class PatchBackportDownloader {
     }
 
     private static void deleteExistingModule(SuperiorSkyblockPlugin plugin) {
-        PluginModule module = plugin.getModules().getModule("patch-backport");
+        PluginModule module = plugin.getModules().getModule(MODULE_NAME);
 
         if (module == null)
             return;

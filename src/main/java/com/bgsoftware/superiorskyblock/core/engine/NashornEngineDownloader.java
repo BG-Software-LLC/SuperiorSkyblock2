@@ -9,6 +9,10 @@ import java.io.File;
 
 public class NashornEngineDownloader {
 
+    public static final String MODULE_NAME = "nashorn-engine";
+    // The prefix of the name of the downloaded jar file.
+    public static final String FILE_NAME_PREFIX = "SuperiorSkyblock2-NashornEngine-";
+
     private static final RemoteHubDownloader DOWNLOADER = new RemoteHubDownloader(
             "https://hub.bg-software.com/job/SuperiorSkyblock2%20-%20NashornEngine%20Module%20-%20Dev%20Builds/lastSuccessfulBuild/");
 
@@ -18,7 +22,7 @@ public class NashornEngineDownloader {
             File modulesDir = new File(plugin.getDataFolder(), "modules");
             File engineFile = DOWNLOADER.download(modulesDir, () -> deleteExistingModule(plugin));
             Log.info("Successfully downloaded the nashorn engine file, enabling it...");
-            PluginModule pluginModule = plugin.getModules().registerModule(engineFile);
+            PluginModule pluginModule = plugin.getModules().registerModule(engineFile, false);
             plugin.getModules().enableModule(pluginModule);
             return true;
         } catch (Throwable error) {
@@ -28,7 +32,7 @@ public class NashornEngineDownloader {
     }
 
     private static void deleteExistingModule(SuperiorSkyblockPlugin plugin) {
-        PluginModule nashornEngineModule = plugin.getModules().getModule("nashorn-engine");
+        PluginModule nashornEngineModule = plugin.getModules().getModule(MODULE_NAME);
 
         if (nashornEngineModule == null)
             return;

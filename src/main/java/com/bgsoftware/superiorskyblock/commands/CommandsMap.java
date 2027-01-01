@@ -18,6 +18,7 @@ import java.util.Locale;
 import java.util.Map;
 import java.util.Set;
 import java.util.TreeMap;
+import java.util.function.Predicate;
 
 public abstract class CommandsMap {
 
@@ -73,6 +74,30 @@ public abstract class CommandsMap {
         removeCommand(label);
 
         PluginEventsFactory.callCommandsUpdateEvent();
+    }
+
+    /**
+     * Remove all commands that match the given filter.
+     *
+     * @param filter The filter to check commands with.
+     * @return The amount of removed commands.
+     */
+    public int removeCommandsIf(Predicate<SuperiorCommand> filter) {
+        int sizeBefore = this.subCommands.size();
+        this.subCommands.values().removeIf(filter);
+        int removed = sizeBefore - this.subCommands.size();
+
+        for (List<SuperiorCommand> commandsList : this.aliasesToCommand.values()) {
+            int aliasesSizeBefore = commandsList.size();
+            commandsList.removeIf(filter);
+            removed += aliasesSizeBefore - commandsList.size();
+        }
+        this.aliasesToCommand.values().removeIf(List::isEmpty);
+
+        if (removed > 0)
+            PluginEventsFactory.callCommandsUpdateEvent();
+
+        return removed;
     }
 
     @Nullable

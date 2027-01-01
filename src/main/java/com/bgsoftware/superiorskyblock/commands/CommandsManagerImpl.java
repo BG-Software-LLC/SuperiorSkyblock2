@@ -42,6 +42,7 @@ import java.util.Map;
 import java.util.Set;
 import java.util.UUID;
 import java.util.concurrent.TimeUnit;
+import java.util.function.Predicate;
 
 @SuppressWarnings("UnstableApiUsage")
 public class CommandsManagerImpl extends Manager implements CommandsManager {
@@ -124,6 +125,16 @@ public class CommandsManagerImpl extends Manager implements CommandsManager {
 
         Preconditions.checkNotNull(superiorCommand, "superiorCommand parameter cannot be null.");
         adminCommandsMap.registerCommand(superiorCommand);
+    }
+
+    /**
+     * Remove all player and admin commands that match the given filter.
+     *
+     * @param filter The filter to check commands with.
+     * @return The amount of removed commands.
+     */
+    public int removeCommandsIf(Predicate<SuperiorCommand> filter) {
+        return playerCommandsMap.removeCommandsIf(filter) + adminCommandsMap.removeCommandsIf(filter);
     }
 
     @Override

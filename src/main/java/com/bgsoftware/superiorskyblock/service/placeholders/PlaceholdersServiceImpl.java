@@ -41,6 +41,7 @@ import org.bukkit.potion.PotionEffectType;
 
 import java.math.BigDecimal;
 import java.time.Duration;
+import java.util.Collection;
 import java.util.Date;
 import java.util.HashMap;
 import java.util.LinkedList;
@@ -50,6 +51,7 @@ import java.util.Map;
 import java.util.Optional;
 import java.util.concurrent.ConcurrentHashMap;
 import java.util.function.Function;
+import java.util.function.Predicate;
 import java.util.function.ToDoubleFunction;
 import java.util.regex.Matcher;
 import java.util.regex.Pattern;
@@ -455,6 +457,26 @@ public class PlaceholdersServiceImpl implements PlaceholdersService, IService {
 
     public void register(List<PlaceholdersProvider> placeholdersProviders) {
         this.placeholdersProviders.addAll(placeholdersProviders);
+    }
+
+    /**
+     * Remove all placeholders and placeholders providers that match the given filter.
+     *
+     * @param filter The filter to check placeholder parsers and providers with.
+     * @return The amount of removed placeholders and providers.
+     */
+    public int removePlaceholdersIf(Predicate<Object> filter) {
+        int removed = 0;
+        removed += removeIf(this.customIslandPlaceholderParsers.values(), filter);
+        removed += removeIf(this.customPlayerPlaceholdersParsers.values(), filter);
+        removed += removeIf(this.placeholdersProviders, filter);
+        return removed;
+    }
+
+    private static int removeIf(Collection<?> collection, Predicate<Object> filter) {
+        int sizeBefore = collection.size();
+        collection.removeIf(filter);
+        return sizeBefore - collection.size();
     }
 
     @Override

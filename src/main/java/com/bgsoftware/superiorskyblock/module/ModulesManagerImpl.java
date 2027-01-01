@@ -8,6 +8,8 @@ import com.bgsoftware.superiorskyblock.api.modules.ModuleLoadTime;
 import com.bgsoftware.superiorskyblock.api.modules.PluginModule;
 import com.bgsoftware.superiorskyblock.core.Either;
 import com.bgsoftware.superiorskyblock.core.Manager;
+import com.bgsoftware.superiorskyblock.core.backport.PatchBackportDownloader;
+import com.bgsoftware.superiorskyblock.core.engine.NashornEngineDownloader;
 import com.bgsoftware.superiorskyblock.core.io.FileClassLoader;
 import com.bgsoftware.superiorskyblock.core.io.Files;
 import com.bgsoftware.superiorskyblock.core.io.JarFiles;
@@ -25,10 +27,15 @@ import java.lang.reflect.Constructor;
 import java.net.URLClassLoader;
 import java.util.Collection;
 import java.util.List;
+import java.util.Map;
+import java.util.Set;
+import java.util.concurrent.ConcurrentHashMap;
 import java.util.stream.Stream;
 
 public class ModulesManagerImpl extends Manager implements ModulesManager {
 
+    private final Map<ClassLoader, ModuleClassLoaderExposer.Handle> exposedClassLoaders = new ConcurrentHashMap<>();
+    private final Set<String> pluginLoadedModuleClasses = ConcurrentHashMap.newKeySet();
     private final ModulesContainer modulesContainer;
     private final File modulesFolder;
     private final File dataFolder;
@@ -61,28 +68,77 @@ public class ModulesManagerImpl extends Manager implements ModulesManager {
 
     @Override
     public PluginModule registerModule(File moduleFile) throws IOException, ReflectiveOperationException {
+        return registerModule(moduleFile, true);
+    }
+
+    /**
+     * Register a module from a file.
+     *
+     * @param moduleFile    The jar file of the module.
+     * @param exposeClasses Whether to make the classes of the module visible to other plugins.
+     *                      The nashorn engine is never exposed: on servers where classes of modules are defined
+     *                      by the plugin's class loader, it cannot find its resource bundles.
+     */
+    public PluginModule registerModule(File moduleFile, boolean exposeClasses) throws IOException, ReflectiveOperationException {
         Preconditions.checkArgument(moduleFile.exists(), "The file " + moduleFile.getName() + " does not exist.");
         Preconditions.checkArgument(moduleFile.getName().endsWith(".jar"), "The file " + moduleFile.getName() + " is not a valid jar file.");
 
         FileClassLoader moduleClassLoader = new FileClassLoader(moduleFile, plugin.getPluginClassLoader(),
                 plugin.getNMSAlgorithms().getClassProcessor());
 
-        Either<Class<?>, Throwable> moduleClassLookup = JarFiles.getClass(moduleFile.toURL(), PluginModule.class, moduleClassLoader);
+        // Make the classes of the module visible to other plugins.
+        ModuleClassLoaderExposer.Handle exposedHandle = !exposeClasses ? null : ModuleClassLoaderExposer.expose(plugin,
+                plugin.getPluginClassLoader(), moduleFile.getName(), moduleFile, moduleClassLoader);
 
-        if (moduleClassLookup.getRight() != null)
-            throw new RuntimeException("An error occurred while reading " + moduleFile.getName(), moduleClassLookup.getRight());
+        boolean registered = false;
 
-        Class<?> moduleClass = moduleClassLookup.getLeft();
+        try {
+            Either<Class<?>, Throwable> moduleClassLookup = JarFiles.getClass(moduleFile.toURL(), PluginModule.class, moduleClassLoader);
 
-        if (moduleClass == null)
-            throw new RuntimeException("The module file " + moduleFile.getName() + " is not valid.");
+            if (moduleClassLookup.getRight() != null)
+                throw new RuntimeException("An error occurred while reading " + moduleFile.getName(), moduleClassLookup.getRight());
 
-        PluginModule pluginModule = createInstance(moduleClass);
-        pluginModule.initModuleLoader(moduleFile, moduleClassLoader);
+            Class<?> moduleClass = moduleClassLookup.getLeft();
 
-        registerModule(pluginModule);
+            if (moduleClass == null)
+                throw new RuntimeException("The module file " + moduleFile.getName() + " is not valid.");
 
-        return pluginModule;
+            if (moduleClass.getClassLoader() == plugin.getPluginClassLoader() &&
+                    !this.pluginLoadedModuleClasses.add(moduleClass.getName())) {
+                // On servers where classes of modules are defined by the plugin's class loader, they cannot be
+                // unloaded: loading a module again uses the classes of the first time it was loaded.
+                Log.warn("The classes of the module ", moduleFile.getName(), " were already loaded before; ",
+                        "changes to the module will only be applied after restarting the server.");
+            }
+
+            PluginModule pluginModule = createInstance(moduleClass);
+
+            if (exposedHandle != null && isNashornEngineModule(pluginModule.getName())) {
+                if (exposedHandle.isDefiningInPluginClassLoader()) {
+                    Log.warn("The nashorn engine module (", moduleFile.getName(), ") was loaded as a regular ",
+                            "module; it may fail to find its resources until the server restarts.");
+                } else {
+                    exposedHandle.unregister();
+                    exposedHandle = null;
+                }
+            }
+            pluginModule.initModuleLoader(moduleFile, moduleClassLoader);
+
+            if (exposedHandle != null)
+                this.exposedClassLoaders.put(moduleClassLoader, exposedHandle);
+
+            registerModule(pluginModule);
+
+            // The container doesn't throw if the module failed to initialize, it just doesn't register it.
+            registered = getModule(pluginModule.getName()) == pluginModule;
+
+            return pluginModule;
+        } finally {
+            if (!registered && exposedHandle != null) {
+                this.exposedClassLoaders.remove(moduleClassLoader);
+                exposedHandle.unregister();
+            }
+        }
     }
 
     @Override
@@ -106,6 +162,16 @@ public class ModulesManagerImpl extends Manager implements ModulesManager {
 
         // We now want to unload the ClassLoader and free the held handles for the file.
         ClassLoader classLoader = pluginModule.getClassLoader();
+
+        // Remove references to objects of the module that were left in registries, so its classes can be unloaded.
+        if (classLoader != null && classLoader != plugin.getPluginClassLoader())
+            ModuleLeftoversCleaner.cleanup(plugin, pluginModule.getName(), classLoader);
+
+        // Hide the classes of the module from other plugins before closing its ClassLoader.
+        ModuleClassLoaderExposer.Handle exposedHandle = this.exposedClassLoaders.remove(classLoader);
+        if (exposedHandle != null)
+            exposedHandle.unregister();
+
         if (classLoader != plugin.getPluginClassLoader() && classLoader instanceof URLClassLoader) {
             try {
                 ((URLClassLoader) classLoader).close();
@@ -230,6 +296,14 @@ public class ModulesManagerImpl extends Manager implements ModulesManager {
         });
     }
 
+    private static boolean isNashornEngineFile(String fileName) {
+        return fileName.startsWith(NashornEngineDownloader.FILE_NAME_PREFIX);
+    }
+
+    private static boolean isNashornEngineModule(String moduleName) {
+        return moduleName.equals(NashornEngineDownloader.MODULE_NAME);
+    }
+
     private void registerExternalModules() {
         List<File> folderFiles = Files.listFolderFiles(modulesFolder, false, file -> file.getName().endsWith(".jar"));
         if (folderFiles.isEmpty())
@@ -239,7 +313,8 @@ public class ModulesManagerImpl extends Manager implements ModulesManager {
             for (File file : folderFiles) {
                 String fileName = file.getName();
                 try {
-                    registerModule(filesLookup.getFile(fileName));
+                    // Internal modules downloaded by the plugin are not exposed to other plugins.
+                    registerModule(filesLookup.getFile(fileName), !isNashornEngineFile(fileName));
                 } catch (Throwable error) {
                     Log.error(error, "An unexpected error occurred while registering module ", fileName, ":");
                 }
