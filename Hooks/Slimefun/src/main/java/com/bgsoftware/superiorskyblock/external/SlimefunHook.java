@@ -64,27 +64,42 @@ public class SlimefunHook {
         }
     };
     private static SuperiorSkyblockPlugin plugin;
+    // Slimefun has no way to unregister a protection module, so it must be registered only once,
+    // even when the hooks are registered again (e.g. on /is admin reload).
+    private static boolean protectionModuleRegistered = false;
 
     public static void register(SuperiorSkyblockPlugin plugin) {
         SlimefunHook.plugin = plugin;
 
-        if (isClassLoaded("me.mrCookieSlime.Slimefun.SlimefunPlugin")) {
-            ProtectionModule_RC13.register(plugin, SlimefunHook::checkPermission);
-        } else if (isClassLoaded("io.github.thebusybiscuit.slimefun4.libraries.dough.protection.ProtectionModule")) {
-            ProtectionModule_Dev999.register(plugin, SlimefunHook::checkPermission);
-        } else if (isClassLoaded("io.github.thebusybiscuit.slimefun4.implementation.SlimefunPlugin")) {
-            // Dev 744 version, which is the one we use here.
-            new ProtectionModuleImpl(plugin).register();
-        } else if (isClassLoaded("io.github.thebusybiscuit.slimefun5.implementation.Slimefun")) {
-            Slimefun5Hook.register(plugin, SlimefunHook::checkPermission,
-                    SlimefunHook::onSlimefunAndroidMine, SlimefunHook::onSlimefunBlockPlace);
+        // Slimefun5 is checked first, as it may ship compatibility classes of Slimefun4.
+        boolean isSlimefun5 = isClassLoaded("io.github.thebusybiscuit.slimefun5.implementation.Slimefun");
+
+        if (!protectionModuleRegistered) {
+            protectionModuleRegistered = true;
+            if (isSlimefun5) {
+                Slimefun5Hook.registerProtectionModule(plugin, SlimefunHook::checkPermission);
+            } else if (isClassLoaded("me.mrCookieSlime.Slimefun.SlimefunPlugin")) {
+                ProtectionModule_RC13.register(plugin, SlimefunHook::checkPermission);
+            } else if (isClassLoaded("io.github.thebusybiscuit.slimefun4.libraries.dough.protection.ProtectionModule")) {
+                ProtectionModule_Dev999.register(plugin, SlimefunHook::checkPermission);
+            } else if (isClassLoaded("io.github.thebusybiscuit.slimefun4.implementation.SlimefunPlugin")) {
+                // Dev 744 version, which is the one we use here.
+                new ProtectionModuleImpl(plugin).register();
+            } else {
+                protectionModuleRegistered = false;
+            }
         }
 
-        if (isClassLoaded("io.github.thebusybiscuit.slimefun4.api.events.AndroidMineEvent"))
-            plugin.getServer().getPluginManager().registerEvents(new AndroidMineListener(), plugin);
+        if (isSlimefun5) {
+            Slimefun5Hook.registerListeners(plugin, SlimefunHook::onSlimefunAndroidMine,
+                    SlimefunHook::onSlimefunBlockPlace);
+        } else {
+            if (isClassLoaded("io.github.thebusybiscuit.slimefun4.api.events.AndroidMineEvent"))
+                plugin.getServer().getPluginManager().registerEvents(new AndroidMineListener(), plugin);
 
-        if (isClassLoaded("io.github.thebusybiscuit.slimefun4.api.events.BlockPlacerPlaceEvent"))
-            plugin.getServer().getPluginManager().registerEvents(new AutoPlacerPlaceListener(), plugin);
+            if (isClassLoaded("io.github.thebusybiscuit.slimefun4.api.events.BlockPlacerPlaceEvent"))
+                plugin.getServer().getPluginManager().registerEvents(new AutoPlacerPlaceListener(), plugin);
+        }
 
         if (BLOCK_STORAGE_CLEAR_ALL_BLOCK_INFO_AT_CHUNK_METHOD.isValid())
             plugin.getServer().getPluginManager().registerEvents(new ChunkWipeListener(), plugin);

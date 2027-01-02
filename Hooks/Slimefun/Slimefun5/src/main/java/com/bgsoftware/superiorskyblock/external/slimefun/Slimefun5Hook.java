@@ -23,10 +23,12 @@ public class Slimefun5Hook {
     private Slimefun5Hook() {
     }
 
-    public static void register(Plugin plugin, PermissionCheck permissionCheck,
-                                Predicate<Block> androidMineHandler, Consumer<Block> blockPlaceHandler) {
+    public static void registerProtectionModule(Plugin plugin, PermissionCheck permissionCheck) {
         new ProtectionModuleImpl(plugin, permissionCheck).register();
+    }
 
+    public static void registerListeners(Plugin plugin, Predicate<Block> androidMineHandler,
+                                         Consumer<Block> blockPlaceHandler) {
         plugin.getServer().getPluginManager().registerEvents(new AndroidMineListener(androidMineHandler), plugin);
         plugin.getServer().getPluginManager().registerEvents(new AutoPlacerPlaceListener(blockPlaceHandler), plugin);
     }

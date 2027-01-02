@@ -1,12 +1,7 @@
 group 'Slimefun5'
 
-repositories {
-    maven { url 'https://jitpack.io' }
-}
-
 dependencies {
-    // JitPack's module metadata for Slimefun5 has no compile files, so request the jar directly.
-    compileOnly 'com.github.Slimefun5.Slimefun5:core:5.3.3.8@jar'
+    compileOnly 'io.github.thebusybiscuit:Slimefun:5.3.3.8'
     compileOnly "org.spigotmc:v1_8_R3-Taco:latest"
     compileOnly project(":API")
     compileOnly project(":")
