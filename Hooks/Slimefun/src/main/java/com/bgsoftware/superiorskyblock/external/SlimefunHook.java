@@ -20,6 +20,7 @@ import com.bgsoftware.superiorskyblock.core.logging.Log;
 import com.bgsoftware.superiorskyblock.core.threads.BukkitExecutor;
 import com.bgsoftware.superiorskyblock.external.slimefun.ProtectionModule_Dev999;
 import com.bgsoftware.superiorskyblock.external.slimefun.ProtectionModule_RC13;
+import com.bgsoftware.superiorskyblock.external.slimefun.Slimefun5Hook;
 import com.bgsoftware.superiorskyblock.island.flag.IslandFlags;
 import com.bgsoftware.superiorskyblock.service.region.ProtectionHelper;
 import com.bgsoftware.superiorskyblock.service.stackedblocks.StackedBlocksServiceHelper;
@@ -33,6 +34,7 @@ import org.bukkit.Bukkit;
 import org.bukkit.Location;
 import org.bukkit.OfflinePlayer;
 import org.bukkit.World;
+import org.bukkit.block.Block;
 import org.bukkit.event.EventHandler;
 import org.bukkit.event.EventPriority;
 import org.bukkit.event.Listener;
@@ -62,23 +64,42 @@ public class SlimefunHook {
         }
     };
     private static SuperiorSkyblockPlugin plugin;
+    // Slimefun has no way to unregister a protection module, so it must be registered only once,
+    // even when the hooks are registered again (e.g. on /is admin reload).
+    private static boolean protectionModuleRegistered = false;
 
     public static void register(SuperiorSkyblockPlugin plugin) {
         SlimefunHook.plugin = plugin;
 
-        if (isClassLoaded("me.mrCookieSlime.Slimefun.SlimefunPlugin")) {
-            ProtectionModule_RC13.register(plugin, SlimefunHook::checkPermission);
-        } else if (isClassLoaded("io.github.thebusybiscuit.slimefun4.libraries.dough.protection.ProtectionModule")) {
-            ProtectionModule_Dev999.register(plugin, SlimefunHook::checkPermission);
-        } else if (isClassLoaded("io.github.thebusybiscuit.slimefun4.implementation.SlimefunPlugin")) {
-            // Dev 744 version, which is the one we use here.
-            new ProtectionModuleImpl(plugin).register();
+        // Slimefun5 is checked first, as it may ship compatibility classes of Slimefun4.
+        boolean isSlimefun5 = isClassLoaded("io.github.thebusybiscuit.slimefun5.implementation.Slimefun");
+
+        if (!protectionModuleRegistered) {
+            protectionModuleRegistered = true;
+            if (isSlimefun5) {
+                Slimefun5Hook.registerProtectionModule(plugin, SlimefunHook::checkPermission);
+            } else if (isClassLoaded("me.mrCookieSlime.Slimefun.SlimefunPlugin")) {
+                ProtectionModule_RC13.register(plugin, SlimefunHook::checkPermission);
+            } else if (isClassLoaded("io.github.thebusybiscuit.slimefun4.libraries.dough.protection.ProtectionModule")) {
+                ProtectionModule_Dev999.register(plugin, SlimefunHook::checkPermission);
+            } else if (isClassLoaded("io.github.thebusybiscuit.slimefun4.implementation.SlimefunPlugin")) {
+                // Dev 744 version, which is the one we use here.
+                new ProtectionModuleImpl(plugin).register();
+            } else {
+                protectionModuleRegistered = false;
+            }
         }
 
-        plugin.getServer().getPluginManager().registerEvents(new AndroidMineListener(), plugin);
+        if (isSlimefun5) {
+            Slimefun5Hook.registerListeners(plugin, SlimefunHook::onSlimefunAndroidMine,
+                    SlimefunHook::onSlimefunBlockPlace);
+        } else {
+            if (isClassLoaded("io.github.thebusybiscuit.slimefun4.api.events.AndroidMineEvent"))
+                plugin.getServer().getPluginManager().registerEvents(new AndroidMineListener(), plugin);
 
-        if (isClassLoaded("io.github.thebusybiscuit.slimefun4.api.events.BlockPlacerPlaceEvent"))
-            plugin.getServer().getPluginManager().registerEvents(new AutoPlacerPlaceListener(), plugin);
+            if (isClassLoaded("io.github.thebusybiscuit.slimefun4.api.events.BlockPlacerPlaceEvent"))
+                plugin.getServer().getPluginManager().registerEvents(new AutoPlacerPlaceListener(), plugin);
+        }
 
         if (BLOCK_STORAGE_CLEAR_ALL_BLOCK_INFO_AT_CHUNK_METHOD.isValid())
             plugin.getServer().getPluginManager().registerEvents(new ChunkWipeListener(), plugin);
@@ -140,20 +161,31 @@ public class SlimefunHook {
         return true;
     }
 
+    private static boolean onSlimefunAndroidMine(Block block) {
+        try (ObjectsPools.Wrapper<Location> wrapper = ObjectsPools.LOCATION.obtain()) {
+            Log.debug(Debug.BLOCK_BREAK, block.getLocation(wrapper.getHandle()), block.getType());
+        }
+
+        InteractionResult interactionResult = stackedBlocksInteractionService.get()
+                .handleStackedBlockBreak(block, null);
+        if (StackedBlocksServiceHelper.shouldCancelOriginalEvent(interactionResult)) {
+            return true;
+        }
+
+        worldRecordService.get().recordBlockBreak(block, REGULAR_RECORD_FLAGS);
+        return false;
+    }
+
+    private static void onSlimefunBlockPlace(Block block) {
+        worldRecordService.get().recordBlockPlace(block, 1, null, REGULAR_RECORD_FLAGS);
+    }
+
     private static class AndroidMineListener implements Listener {
 
         @EventHandler(priority = EventPriority.HIGHEST, ignoreCancelled = true)
         public void onAndroidMiner(AndroidMineEvent e) {
-            try (ObjectsPools.Wrapper<Location> wrapper = ObjectsPools.LOCATION.obtain()) {
-                Log.debug(Debug.BLOCK_BREAK, e.getBlock().getLocation(wrapper.getHandle()), e.getBlock().getType());
-            }
-
-            InteractionResult interactionResult = stackedBlocksInteractionService.get()
-                    .handleStackedBlockBreak(e.getBlock(), null);
-            if (StackedBlocksServiceHelper.shouldCancelOriginalEvent(interactionResult)) {
+            if (onSlimefunAndroidMine(e.getBlock())) {
                 e.setCancelled(true);
-            } else {
-                worldRecordService.get().recordBlockBreak(e.getBlock(), REGULAR_RECORD_FLAGS);
             }
         }
 
@@ -163,7 +195,7 @@ public class SlimefunHook {
 
         @EventHandler(priority = EventPriority.MONITOR, ignoreCancelled = true)
         public void onAutoPlacerPlaceBlock(BlockPlacerPlaceEvent e) {
-            worldRecordService.get().recordBlockPlace(e.getBlock(), 1, null, REGULAR_RECORD_FLAGS);
+            onSlimefunBlockPlace(e.getBlock());
         }
 
     }
