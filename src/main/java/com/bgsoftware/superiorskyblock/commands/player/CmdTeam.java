@@ -108,7 +108,7 @@ public class CmdTeam implements ISuperiorCommand {
 
     @Override
     public List<String> tabComplete(SuperiorSkyblockPlugin plugin, CommandSender sender, String[] args) {
-        return args.length == 2 ? CommandTabCompletes.getPlayerIslandsExceptSender(plugin, sender, args[1],
+        return args.length == 2 ? CommandTabCompletes.getOnlinePlayersAndIslandsExceptSender(plugin, sender, args[1],
                 plugin.getSettings().isTabCompleteHideVanished()) : Collections.emptyList();
     }
 

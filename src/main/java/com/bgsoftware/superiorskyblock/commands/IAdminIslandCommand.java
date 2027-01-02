@@ -19,38 +19,43 @@ public interface IAdminIslandCommand extends ISuperiorCommand {
     default void execute(SuperiorSkyblockPlugin plugin, CommandSender sender, String[] args) {
         if (!supportMultipleIslands()) {
             IslandArgument arguments = CommandArguments.getIsland(plugin, sender, args[2]);
-            if (arguments.getIsland() != null)
+
+            if (arguments.getIsland() != null) {
                 execute(plugin, sender, arguments.getSuperiorPlayer(), arguments.getIsland(), args);
+            }
         } else {
             IslandsListArgument arguments = CommandArguments.getMultipleIslands(plugin, sender, args[2]);
-            if (!arguments.getIslands().isEmpty())
+
+            if (!arguments.getIslands().isEmpty()) {
                 execute(plugin, sender, arguments.getSuperiorPlayer(), arguments.getIslands(), args);
+            }
         }
     }
 
     @Override
     default List<String> tabComplete(SuperiorSkyblockPlugin plugin, CommandSender sender, String[] args) {
-        List<String> tabVariables = new LinkedList<>();
+        List<String> tabCompletes = new LinkedList<>();
 
         if (args.length == 3) {
-            if (supportMultipleIslands() && "*".contains(args[2]))
-                tabVariables.add("*");
-            tabVariables.addAll(CommandTabCompletes.getOnlinePlayersAndIslands(plugin, args[2], false, null));
+            if (supportMultipleIslands()) {
+                tabCompletes.addAll(CommandTabCompletes.getOnlinePlayersAndMultipleIslands(plugin, args[2], false, null));
+            } else {
+                tabCompletes.addAll(CommandTabCompletes.getOnlinePlayersAndIslands(plugin, args[2], false, null));
+            }
         } else if (args.length > 3) {
             if (supportMultipleIslands()) {
-                tabVariables = adminTabComplete(plugin, sender, null, args);
+                tabCompletes = adminTabComplete(plugin, sender, null, args);
             } else {
                 SuperiorPlayer targetPlayer = plugin.getPlayers().getSuperiorPlayer(args[2]);
                 Island island = targetPlayer == null ? plugin.getGrid().getIsland(args[2]) : targetPlayer.getIsland();
+
                 if (island != null) {
-                    tabVariables = adminTabComplete(plugin, sender, island, args);
-                    if (tabVariables.isEmpty())
-                        tabVariables = adminTabComplete(plugin, sender, island, args);
+                    tabCompletes = adminTabComplete(plugin, sender, island, args);
                 }
             }
         }
 
-        return tabVariables == null ? Collections.emptyList() : Collections.unmodifiableList(tabVariables);
+        return tabCompletes == null ? Collections.emptyList() : Collections.unmodifiableList(tabCompletes);
     }
 
     boolean supportMultipleIslands();
@@ -65,7 +70,7 @@ public interface IAdminIslandCommand extends ISuperiorCommand {
         // Not all commands should implement this method.
     }
 
-    default List<String> adminTabComplete(SuperiorSkyblockPlugin plugin, CommandSender sender, Island island, String[] args) {
+    default List<String> adminTabComplete(SuperiorSkyblockPlugin plugin, CommandSender sender, @Nullable Island island, String[] args) {
         return Collections.emptyList();
     }
 

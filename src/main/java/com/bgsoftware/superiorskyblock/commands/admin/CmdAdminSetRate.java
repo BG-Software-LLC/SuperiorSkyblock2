@@ -86,11 +86,11 @@ public class CmdAdminSetRate implements IAdminIslandCommand {
     }
 
     @Override
-    public List<String> adminTabComplete(SuperiorSkyblockPlugin plugin, CommandSender sender, Island island, String[] args) {
+    public List<String> adminTabComplete(SuperiorSkyblockPlugin plugin, CommandSender sender, @Nullable Island island, String[] args) {
         switch (args.length) {
             case 4: {
                 List<String> tabCompletes = new LinkedList<>();
-                tabCompletes.addAll(CommandTabCompletes.getRatedPlayers(plugin, island, args[3]));
+                tabCompletes.addAll(CommandTabCompletes.getIslandRatedPlayers(plugin, island, args[3]));
                 tabCompletes.addAll(CommandTabCompletes.getOnlinePlayers(plugin, args[3], false));
                 return tabCompletes.isEmpty() ? Collections.emptyList() : tabCompletes;
             }
