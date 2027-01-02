@@ -27,8 +27,9 @@ public enum Materials {
     ENDER_EYE("EYE_OF_ENDER");
 
     private static final EnumMap<Material, EnumSet<Tag>> MATERIAL_TAGS = setupMaterialTags();
-    private static final EnumSet<Material> BLOCK_NON_LEGACY_MATERIALS = allOf(material -> material.isBlock() && !isLegacy(material));
-    private static final EnumSet<Material> SOLID_MATERIALS = allOf(Material::isSolid);
+    private static final Set<Material> BLOCK_NON_LEGACY_MATERIALS = filterToUnmodifiableSet(material ->
+            material.isBlock() && !isLegacy(material));
+    private static final Set<Material> SOLID_MATERIALS = filterToUnmodifiableSet(Material::isSolid);
     private static final Map<String, String> PATCHED_MATERIAL_NAMES = setupPatchedMaterialNames();
 
     private final Material material;
@@ -155,21 +156,21 @@ public enum Materials {
     }
 
     public static Set<Material> getBlocksNonLegacy() {
-        return Collections.unmodifiableSet(BLOCK_NON_LEGACY_MATERIALS);
+        return BLOCK_NON_LEGACY_MATERIALS;
     }
 
     public static Set<Material> getSolids() {
-        return Collections.unmodifiableSet(SOLID_MATERIALS);
+        return SOLID_MATERIALS;
     }
 
     public static String patchOldMaterialName(String type) {
         return PATCHED_MATERIAL_NAMES.getOrDefault(type, type);
     }
 
-    private static EnumSet<Material> allOf(Predicate<Material> predicate) {
+    private static Set<Material> filterToUnmodifiableSet(Predicate<Material> predicate) {
         EnumSet<Material> enumSet = EnumSet.noneOf(Material.class);
         Arrays.stream(Material.values()).filter(predicate).forEach(enumSet::add);
-        return enumSet;
+        return Collections.unmodifiableSet(enumSet);
     }
 
     private static EnumMap<Material, EnumSet<Tag>> setupMaterialTags() {
